@@ -1,0 +1,8 @@
+{
+  "name": "kanbase",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
