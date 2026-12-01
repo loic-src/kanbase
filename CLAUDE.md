@@ -15,7 +15,7 @@ Depuis la racine :
 | Commande | Effet |
 | --- | --- |
 | `npm install` | installe tout, compile `packages/shared` et génère le client Prisma (postinstall) |
-| `podman compose up -d` | démarre Postgres (bases `kanbase` et `kanbase_test`) |
+| `podman compose up -d` | démarre Postgres (base de dev `kanbase`) |
 | `npm run build` | build shared puis API |
 | `npm run lint` | oxlint (type-aware) sur l'API |
 | `npm run typecheck` | `tsc --noEmit` sur chaque workspace |
@@ -31,7 +31,7 @@ Swagger : http://localhost:3000/docs.
 
 - **TDD** sur tout comportement (routes, services, logique) : test rouge d'abord, vérifier qu'il échoue pour la bonne raison, puis code minimal. La config (compose, Dockerfile, CI) se vérifie en lançant les commandes.
 - **Tests e2e** : surtout des tests de routes sur un vrai Postgres, pas de mocks de Prisma. Toujours démarrer l'app via `test/support/app.ts` (`createTestApp`), qui applique `configureApp()` comme `main.ts`.
-- **Base de test** : `kanbase_test`, migrée automatiquement avant la suite e2e (`test/support/global-setup.ts`). Les fichiers e2e tournent en série. Variables de test définies dans `vitest.config.e2e.ts` (`TEST_DATABASE_URL` pour surcharger).
+- **Base de test** : `kanbase_test`, créée si besoin puis migrée automatiquement avant la suite e2e (`test/support/global-setup.ts`). Garde-fou : le setup refuse toute base dont le nom ne finit pas par `_test`. Les fichiers e2e tournent en série. Variables de test définies dans `vitest.config.e2e.ts` (`TEST_DATABASE_URL` pour surcharger).
 - **Tests unitaires** : `src/**/*.spec.ts`, pour la logique pure.
 - Imports relatifs ESM avec extension `.js` (`./app.module.js`).
 - Toute la config globale (pipes, CORS, middlewares) va dans `src/app.setup.ts`.
