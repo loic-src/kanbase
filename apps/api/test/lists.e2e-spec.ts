@@ -160,6 +160,13 @@ describe('Lists (e2e)', () => {
       expect(titles(await getBoard(grace, graceBoard.id))[0]).toBe('À faire');
     });
 
+    it.each([
+      ['a null title', { title: null }],
+      ['a null position', { position: null }],
+    ])('returns 400 for %s', async (_label, body) => {
+      await ada.patch(`/lists/${board.lists[0].id}`).send(body).expect(400);
+    });
+
     it('returns 404 for an unknown list', async () => {
       await ada.patch(`/lists/${UNKNOWN_ID}`).send({ title: 'x' }).expect(404);
     });

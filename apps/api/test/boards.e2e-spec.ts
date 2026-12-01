@@ -164,6 +164,11 @@ describe('Boards (e2e)', () => {
       const board = await createBoard(ada);
       await ada.patch(`/boards/${board.id}`).send({ title: '' }).expect(400);
     });
+
+    it('returns 400 for a null title', async () => {
+      const board = await createBoard(ada);
+      await ada.patch(`/boards/${board.id}`).send({ title: null }).expect(400);
+    });
   });
 
   describe('DELETE /boards/:id', () => {
