@@ -15,7 +15,8 @@ Depuis la racine :
 | Commande | Effet |
 | --- | --- |
 | `npm install` | installe tout, compile `packages/shared` et génère le client Prisma (postinstall) |
-| `podman compose up -d` | démarre Postgres (base de dev `kanbase`) |
+| `podman compose up -d db` | démarre Postgres seul (base de dev `kanbase`), pour travailler avec `npm run start:dev` |
+| `podman compose up -d --build` | stack complète en conteneurs : Postgres, migrations (`migrate`), API sur `API_PORT` (3000 par défaut) |
 | `npm run build` | build shared puis API |
 | `npm run lint` | oxlint (type-aware) sur l'API |
 | `npm run typecheck` | `tsc --noEmit` sur chaque workspace |
@@ -40,7 +41,6 @@ Swagger : http://localhost:3000/docs.
 - Types exposés au front : dans `packages/shared`. Après modification, `npm run build -w @kanbase/shared`.
 - Vitest utilise `unplugin-swc` pour émettre les métadonnées de décorateurs (injection NestJS). Un fichier qui utilise des décorateurs class-validator hors de Nest importe `reflect-metadata`.
 - Prisma 7 : config dans `apps/api/prisma.config.ts`, client généré dans `src/generated/prisma` (ignoré par Git), adaptateur `@prisma/adapter-pg`. Importer depuis `../generated/prisma/client.js`. Accès base via `PrismaService` (module global).
-
 - **Auth** : `AuthGuard` global (`APP_GUARD`), toute route exige le cookie `access_token` sauf celles marquées `@Public()`. Récupérer l'utilisateur avec `@CurrentUser()`. Ne jamais renvoyer une entité `User` brute : passer par `UserResponseDto.from()` (exclut `passwordHash`).
 - Tests e2e authentifiés : `signUp(app, email?)` (`test/support/auth.ts`) renvoie un agent Supertest qui garde le cookie ; `resetDb(app)` (`test/support/db.ts`) vide la base dans `beforeEach`. Chaque route métier a un test d'isolation : un 2e utilisateur reçoit 404 et la ressource reste intacte.
 - **Propriété** : toute requête métier filtre par l'utilisateur connecté (`userId`, ou via la relation jusqu'au tableau). Ressource d'un autre utilisateur : 404, jamais 403. Paramètres `:id` validés par `ParseUUIDPipe` (400 si ce n'est pas un UUID).
@@ -48,6 +48,11 @@ Swagger : http://localhost:3000/docs.
 - Fixtures e2e : `createBoard(agent)` et `getBoard(agent, id)` dans `test/support/fixtures.ts`.
 - Champ optionnel non nullable : `@Omittable()` (absent accepté, `null` refusé). `@IsOptional()` laisse passer `null` : le réserver aux champs effaçables (`description`, `dueDate`). Ne pas utiliser `PartialType()` pour la même raison.
 - Champs texte des DTO : `@TextField(maxLength)` (`src/common/text-field.decorator.ts`) : trim, non vide, longueur max.
+
+## Docker et CI
+
+- `apps/api/Dockerfile` : multi-stage, construit depuis la racine (`docker build -f apps/api/Dockerfile .`). Image `node:22-alpine`, utilisateur `node`, démarre avec `node dist/main.js`. Elle contient le CLI Prisma pour `npx prisma migrate deploy` (commande de pré-déploiement Railway) : c'est l'essentiel de son poids (~600 Mo). Optimisation possible : une cible séparée pour les migrations.
+- `.github/workflows/ci.yml` : jobs Quality (lint, format, typecheck), Unit tests, API e2e tests (service Postgres, `TEST_DATABASE_URL`), Build (build + image Docker). Node 22.
 
 ## Workflow
 
