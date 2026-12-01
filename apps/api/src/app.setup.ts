@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import cookieParser from 'cookie-parser';
 import { Env } from './config/env.js';
 
 /**
@@ -8,6 +9,8 @@ import { Env } from './config/env.js';
  */
 export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService<Env, true>);
+
+  app.use(cookieParser());
 
   app.enableCors({
     origin: config.get('CORS_ORIGIN', { infer: true }),

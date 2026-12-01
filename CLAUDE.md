@@ -39,8 +39,10 @@ Swagger : http://localhost:3000/docs.
 - Entrées validées par DTO class-validator (`whitelist` + `forbidNonWhitelisted`) : une propriété inconnue renvoie 400.
 - Types exposés au front : dans `packages/shared`. Après modification, `npm run build -w @kanbase/shared`.
 - Vitest utilise `unplugin-swc` pour émettre les métadonnées de décorateurs (injection NestJS). Un fichier qui utilise des décorateurs class-validator hors de Nest importe `reflect-metadata`.
-
 - Prisma 7 : config dans `apps/api/prisma.config.ts`, client généré dans `src/generated/prisma` (ignoré par Git), adaptateur `@prisma/adapter-pg`. Importer depuis `../generated/prisma/client.js`. Accès base via `PrismaService` (module global).
+
+- **Auth** : `AuthGuard` global (`APP_GUARD`), toute route exige le cookie `access_token` sauf celles marquées `@Public()`. Récupérer l'utilisateur avec `@CurrentUser()`. Ne jamais renvoyer une entité `User` brute : passer par `UserResponseDto.from()` (exclut `passwordHash`).
+- Tests e2e authentifiés : `request.agent(app.getHttpServer())` garde le cookie entre les requêtes ; `resetDb(app)` (`test/support/db.ts`) vide la base dans `beforeEach`.
 
 ## Workflow
 
@@ -52,6 +54,8 @@ Swagger : http://localhost:3000/docs.
 ## Décisions
 
 - Swagger servi sur `/docs` (et non `/api`) : le front relaie `/api/*` vers l'API, un chemin `/api` côté API prêterait à confusion.
+- Session : JWT (`sub` = id utilisateur) valable 7 jours dans un cookie `httpOnly`, `sameSite=lax`, `secure` en production. Le guard recharge l'utilisateur à chaque requête : un compte supprimé perd l'accès immédiatement.
+- Mots de passe : argon2id, 8 à 128 caractères. Emails normalisés (trim + minuscules). Login : même 401 et même temps de réponse que l'email existe ou non.
 - CORS : origine unique `CORS_ORIGIN` avec `credentials: true`.
 - Ordre des listes, cartes et éléments de checklist : champ `position` (float). Les ID sont des UUID. Suppression en cascade de User jusqu'à ChecklistItem.
 - Le filtre des cartes (texte, priorité) se fait côté front sur `GET /boards/:id`.
