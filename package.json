@@ -6,7 +6,7 @@
     "packages/*"
   ],
   "scripts": {
-    "postinstall": "npm run build -w @kanbase/shared",
+    "postinstall": "npm run build -w @kanbase/shared && npm run prisma:generate -w @kanbase/api",
     "build": "npm run build -w @kanbase/shared && npm run build -w @kanbase/api",
     "lint": "npm run lint -w @kanbase/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
