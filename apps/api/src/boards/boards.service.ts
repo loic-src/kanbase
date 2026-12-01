@@ -1,0 +1,77 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
+
+const DEFAULT_LISTS = ['À faire', 'En cours', 'Terminé'];
+
+/** Board fields exposed by the API (userId stays internal). */
+const boardFields = { id: true, title: true, createdAt: true } as const;
+
+@Injectable()
+export class BoardsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findAll(userId: string) {
+    return this.prisma.board.findMany({
+      where: { userId },
+      select: boardFields,
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  create(userId: string, { title }: CreateBoardDto) {
+    return this.prisma.board.create({
+      data: {
+        userId,
+        title,
+        lists: {
+          create: DEFAULT_LISTS.map((listTitle, index) => ({
+            title: listTitle,
+            position: index + 1,
+          })),
+        },
+      },
+      select: boardFields,
+    });
+  }
+
+  async findOne(userId: string, id: string) {
+    const board = await this.prisma.board.findFirst({
+      where: { id, userId },
+      select: {
+        ...boardFields,
+        lists: {
+          orderBy: { position: 'asc' },
+          include: {
+            cards: {
+              orderBy: { position: 'asc' },
+              include: { checklist: { orderBy: { position: 'asc' } } },
+            },
+          },
+        },
+      },
+    });
+    if (!board) throw new NotFoundException('Board not found');
+    return board;
+  }
+
+  async update(userId: string, id: string, data: UpdateBoardDto) {
+    await this.assertOwned(userId, id);
+    return this.prisma.board.update({
+      where: { id },
+      data,
+      select: boardFields,
+    });
+  }
+
+  async remove(userId: string, id: string): Promise<void> {
+    await this.assertOwned(userId, id);
+    await this.prisma.board.delete({ where: { id } });
+  }
+
+  /** 404 rather than 403: another user's board must look nonexistent. */
+  async assertOwned(userId: string, id: string): Promise<void> {
+    const count = await this.prisma.board.count({ where: { id, userId } });
+    if (count === 0) throw new NotFoundException('Board not found');
+  }
+}

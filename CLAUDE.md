@@ -42,7 +42,9 @@ Swagger : http://localhost:3000/docs.
 - Prisma 7 : config dans `apps/api/prisma.config.ts`, client généré dans `src/generated/prisma` (ignoré par Git), adaptateur `@prisma/adapter-pg`. Importer depuis `../generated/prisma/client.js`. Accès base via `PrismaService` (module global).
 
 - **Auth** : `AuthGuard` global (`APP_GUARD`), toute route exige le cookie `access_token` sauf celles marquées `@Public()`. Récupérer l'utilisateur avec `@CurrentUser()`. Ne jamais renvoyer une entité `User` brute : passer par `UserResponseDto.from()` (exclut `passwordHash`).
-- Tests e2e authentifiés : `request.agent(app.getHttpServer())` garde le cookie entre les requêtes ; `resetDb(app)` (`test/support/db.ts`) vide la base dans `beforeEach`.
+- Tests e2e authentifiés : `signUp(app, email?)` (`test/support/auth.ts`) renvoie un agent Supertest qui garde le cookie ; `resetDb(app)` (`test/support/db.ts`) vide la base dans `beforeEach`. Chaque route métier a un test d'isolation : un 2e utilisateur reçoit 404 et la ressource reste intacte.
+- **Propriété** : toute requête métier filtre par l'utilisateur connecté (`userId`, ou via la relation jusqu'au tableau). Ressource d'un autre utilisateur : 404, jamais 403. Paramètres `:id` validés par `ParseUUIDPipe` (400 si ce n'est pas un UUID).
+- Champs texte des DTO : `@TextField(maxLength)` (`src/common/text-field.decorator.ts`) : trim, non vide, longueur max.
 
 ## Workflow
 
@@ -58,4 +60,6 @@ Swagger : http://localhost:3000/docs.
 - Mots de passe : argon2id, 8 à 128 caractères. Emails normalisés (trim + minuscules). Login : même 401 et même temps de réponse que l'email existe ou non.
 - CORS : origine unique `CORS_ORIGIN` avec `credentials: true`.
 - Ordre des listes, cartes et éléments de checklist : champ `position` (float). Les ID sont des UUID. Suppression en cascade de User jusqu'à ChecklistItem.
+- Un nouveau tableau reçoit les listes « À faire », « En cours », « Terminé » (positions 1, 2, 3). Titres de tableau : 100 caractères max.
+- `GET /boards/:id` renvoie le tableau complet (listes → cartes → checklist, triés par `position`), cartes archivées comprises : le front les masque.
 - Le filtre des cartes (texte, priorité) se fait côté front sur `GET /boards/:id`.

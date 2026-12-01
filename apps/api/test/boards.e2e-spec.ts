@@ -1,0 +1,187 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import TestAgent from 'supertest/lib/agent.js';
+import { App } from 'supertest/types.js';
+import { createTestApp } from './support/app.js';
+import { signUp } from './support/auth.js';
+import { resetDb } from './support/db.js';
+
+const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+
+describe('Boards (e2e)', () => {
+  let app: INestApplication<App>;
+  let ada: TestAgent;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDb(app);
+    ada = await signUp(app);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  async function createBoard(agent: TestAgent, title = 'Projet') {
+    const res = await agent.post('/boards').send({ title }).expect(201);
+    return res.body as { id: string; title: string; createdAt: string };
+  }
+
+  it('requires authentication', async () => {
+    await request(app.getHttpServer()).get('/boards').expect(401);
+    await request(app.getHttpServer())
+      .post('/boards')
+      .send({ title: 'x' })
+      .expect(401);
+  });
+
+  describe('POST /boards', () => {
+    it('creates a board and returns it', async () => {
+      const res = await ada
+        .post('/boards')
+        .send({ title: 'Freelance' })
+        .expect(201);
+
+      expect(res.body).toEqual({
+        id: expect.any(String),
+        title: 'Freelance',
+        createdAt: expect.any(String),
+      });
+    });
+
+    it('creates the default lists in order', async () => {
+      const board = await createBoard(ada);
+
+      const res = await ada.get(`/boards/${board.id}`).expect(200);
+
+      expect(res.body.lists.map((l: { title: string }) => l.title)).toEqual([
+        'À faire',
+        'En cours',
+        'Terminé',
+      ]);
+    });
+
+    it('trims the title', async () => {
+      const board = await createBoard(ada, '  Perso  ');
+      expect(board.title).toBe('Perso');
+    });
+
+    it.each([
+      ['a missing title', {}],
+      ['an empty title', { title: '   ' }],
+      ['a title over 100 characters', { title: 'x'.repeat(101) }],
+      ['a non-string title', { title: 42 }],
+    ])('returns 400 for %s', async (_label, body) => {
+      await ada.post('/boards').send(body).expect(400);
+    });
+  });
+
+  describe('GET /boards', () => {
+    it('lists only my boards, oldest first', async () => {
+      await createBoard(ada, 'Premier');
+      await createBoard(ada, 'Second');
+      const grace = await signUp(app, 'grace@example.com');
+      await createBoard(grace, 'Celui de Grace');
+
+      const res = await ada.get('/boards').expect(200);
+
+      expect(res.body.map((b: { title: string }) => b.title)).toEqual([
+        'Premier',
+        'Second',
+      ]);
+    });
+  });
+
+  describe('GET /boards/:id', () => {
+    it('returns the board with lists and cards ordered by position', async () => {
+      const board = await createBoard(ada);
+
+      const res = await ada.get(`/boards/${board.id}`).expect(200);
+
+      expect(res.body).toMatchObject({
+        id: board.id,
+        title: 'Projet',
+        createdAt: board.createdAt,
+      });
+      expect(res.body).not.toHaveProperty('userId');
+      expect(res.body.lists).toHaveLength(3);
+      for (const list of res.body.lists) {
+        expect(list).toEqual({
+          id: expect.any(String),
+          boardId: board.id,
+          title: expect.any(String),
+          position: expect.any(Number),
+          cards: [],
+        });
+      }
+    });
+
+    it("returns 404 for another user's board", async () => {
+      const grace = await signUp(app, 'grace@example.com');
+      const board = await createBoard(grace);
+
+      await ada.get(`/boards/${board.id}`).expect(404);
+    });
+
+    it('returns 404 for an unknown id', async () => {
+      await ada.get(`/boards/${UNKNOWN_ID}`).expect(404);
+    });
+
+    it('returns 400 for an id that is not a UUID', async () => {
+      await ada.get('/boards/not-a-uuid').expect(400);
+    });
+  });
+
+  describe('PATCH /boards/:id', () => {
+    it('renames the board', async () => {
+      const board = await createBoard(ada);
+
+      const res = await ada
+        .patch(`/boards/${board.id}`)
+        .send({ title: 'Renommé' })
+        .expect(200);
+
+      expect(res.body).toEqual({ ...board, title: 'Renommé' });
+    });
+
+    it("returns 404 for another user's board and leaves it unchanged", async () => {
+      const grace = await signUp(app, 'grace@example.com');
+      const board = await createBoard(grace, 'Intouchable');
+
+      await ada
+        .patch(`/boards/${board.id}`)
+        .send({ title: 'Piraté' })
+        .expect(404);
+
+      const res = await grace.get(`/boards/${board.id}`).expect(200);
+      expect(res.body.title).toBe('Intouchable');
+    });
+
+    it('returns 400 for an empty title', async () => {
+      const board = await createBoard(ada);
+      await ada.patch(`/boards/${board.id}`).send({ title: '' }).expect(400);
+    });
+  });
+
+  describe('DELETE /boards/:id', () => {
+    it('deletes the board', async () => {
+      const board = await createBoard(ada);
+
+      await ada.delete(`/boards/${board.id}`).expect(204);
+
+      await ada.get(`/boards/${board.id}`).expect(404);
+    });
+
+    it("returns 404 for another user's board and keeps it", async () => {
+      const grace = await signUp(app, 'grace@example.com');
+      const board = await createBoard(grace);
+
+      await ada.delete(`/boards/${board.id}`).expect(404);
+
+      await grace.get(`/boards/${board.id}`).expect(200);
+    });
+  });
+});
