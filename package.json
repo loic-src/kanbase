@@ -4,5 +4,13 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "scripts": {
+    "postinstall": "npm run build -w @kanbase/shared",
+    "build": "npm run build -w @kanbase/shared && npm run build -w @kanbase/api",
+    "lint": "npm run lint -w @kanbase/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test -w @kanbase/api",
+    "test:e2e": "npm run test:e2e -w @kanbase/api"
+  }
 }

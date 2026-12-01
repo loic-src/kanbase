@@ -1,1 +1,105 @@
+/**
+ * Types shared between the web app and the API.
+ * Dates are ISO 8601 strings: this is what goes over the wire as JSON.
+ */
 
+export const Priority = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+} as const;
+export type Priority = (typeof Priority)[keyof typeof Priority];
+
+export interface User {
+  id: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface Board {
+  id: string;
+  title: string;
+  createdAt: string;
+}
+
+export interface List {
+  id: string;
+  boardId: string;
+  title: string;
+  position: number;
+}
+
+export interface Card {
+  id: string;
+  listId: string;
+  title: string;
+  description: string | null;
+  priority: Priority;
+  dueDate: string | null;
+  position: number;
+  archived: boolean;
+}
+
+export interface ChecklistItem {
+  id: string;
+  cardId: string;
+  text: string;
+  done: boolean;
+  position: number;
+}
+
+/** Full board returned by GET /boards/:id, ordered by position. */
+export interface BoardDetail extends Board {
+  lists: Array<
+    List & {
+      cards: Array<Card & { checklist: ChecklistItem[] }>;
+    }
+  >;
+}
+
+// Requests
+
+export interface AuthCredentials {
+  email: string;
+  password: string;
+}
+
+export interface CreateBoardRequest {
+  title: string;
+}
+export type UpdateBoardRequest = Partial<CreateBoardRequest>;
+
+export interface CreateListRequest {
+  boardId: string;
+  title: string;
+  /** Omitted: the list is appended after the last one. */
+  position?: number;
+}
+export type UpdateListRequest = Partial<Pick<List, 'title' | 'position'>>;
+
+export interface CreateCardRequest {
+  listId: string;
+  title: string;
+  /** Omitted: the card is appended at the bottom of the list. */
+  position?: number;
+}
+export type UpdateCardRequest = Partial<
+  Pick<
+    Card,
+    | 'listId'
+    | 'title'
+    | 'description'
+    | 'priority'
+    | 'dueDate'
+    | 'position'
+    | 'archived'
+  >
+>;
+
+export interface CreateChecklistItemRequest {
+  text: string;
+  position?: number;
+}
+export type UpdateChecklistItemRequest = Partial<
+  Pick<ChecklistItem, 'text' | 'done' | 'position'>
+>;
