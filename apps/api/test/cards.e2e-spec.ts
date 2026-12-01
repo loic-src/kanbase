@@ -1,0 +1,266 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import TestAgent from 'supertest/lib/agent.js';
+import { App } from 'supertest/types.js';
+import { createTestApp } from './support/app.js';
+import { signUp } from './support/auth.js';
+import { resetDb } from './support/db.js';
+import {
+  BoardDetailBody,
+  createBoard,
+  getBoard,
+  UNKNOWN_ID,
+} from './support/fixtures.js';
+
+describe('Cards (e2e)', () => {
+  let app: INestApplication<App>;
+  let ada: TestAgent;
+  let grace: TestAgent;
+  let board: BoardDetailBody;
+  let todoId: string;
+  let doingId: string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDb(app);
+    ada = await signUp(app);
+    grace = await signUp(app, 'grace@example.com');
+    board = await createBoard(ada);
+    [todoId, doingId] = board.lists.map((l) => l.id);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  async function createCard(listId: string, title: string, agent = ada) {
+    const res = await agent.post('/cards').send({ listId, title }).expect(201);
+    return res.body as { id: string; position: number; listId: string };
+  }
+
+  async function cardTitles(listIndex: number, agent = ada, id = board.id) {
+    const detail = await getBoard(agent, id);
+    return detail.lists[listIndex].cards.map((c) => c.title);
+  }
+
+  it('requires authentication', async () => {
+    await request(app.getHttpServer())
+      .post('/cards')
+      .send({ listId: todoId, title: 'x' })
+      .expect(401);
+  });
+
+  describe('POST /cards', () => {
+    it('creates a card at the bottom of the list with default values', async () => {
+      await createCard(todoId, 'Première');
+
+      const res = await ada
+        .post('/cards')
+        .send({ listId: todoId, title: 'Deuxième' })
+        .expect(201);
+
+      expect(res.body).toEqual({
+        id: expect.any(String),
+        listId: todoId,
+        title: 'Deuxième',
+        description: null,
+        priority: 'MEDIUM',
+        dueDate: null,
+        position: 2,
+        archived: false,
+      });
+      expect(await cardTitles(0)).toEqual(['Première', 'Deuxième']);
+    });
+
+    it("returns 404 for another user's list", async () => {
+      const graceBoard = await createBoard(grace);
+
+      await ada
+        .post('/cards')
+        .send({ listId: graceBoard.lists[0].id, title: 'Intrus' })
+        .expect(404);
+
+      expect(await cardTitles(0, grace, graceBoard.id)).toEqual([]);
+    });
+
+    it('returns 404 for an unknown list', async () => {
+      await ada
+        .post('/cards')
+        .send({ listId: UNKNOWN_ID, title: 'x' })
+        .expect(404);
+    });
+
+    it.each([
+      ['a missing title', { title: undefined }],
+      ['an empty title', { title: '  ' }],
+      ['a title over 200 characters', { title: 'x'.repeat(201) }],
+      ['a listId that is not a UUID', { listId: 'abc' }],
+    ])('returns 400 for %s', async (_label, override) => {
+      await ada
+        .post('/cards')
+        .send({ listId: todoId, title: 'x', ...override })
+        .expect(400);
+    });
+  });
+
+  describe('PATCH /cards/:id', () => {
+    it('edits title, description, priority and due date', async () => {
+      const card = await createCard(todoId, 'Brouillon');
+
+      const res = await ada
+        .patch(`/cards/${card.id}`)
+        .send({
+          title: 'Rédiger les specs',
+          description: '## Contexte\n- point **important**',
+          priority: 'HIGH',
+          dueDate: '2026-12-24T00:00:00.000Z',
+        })
+        .expect(200);
+
+      expect(res.body).toMatchObject({
+        id: card.id,
+        title: 'Rédiger les specs',
+        description: '## Contexte\n- point **important**',
+        priority: 'HIGH',
+        dueDate: '2026-12-24T00:00:00.000Z',
+      });
+    });
+
+    it('clears the description and due date with null', async () => {
+      const card = await createCard(todoId, 'Carte');
+      await ada
+        .patch(`/cards/${card.id}`)
+        .send({ description: 'texte', dueDate: '2026-12-24T00:00:00.000Z' })
+        .expect(200);
+
+      const res = await ada
+        .patch(`/cards/${card.id}`)
+        .send({ description: null, dueDate: null })
+        .expect(200);
+
+      expect(res.body).toMatchObject({ description: null, dueDate: null });
+    });
+
+    it('reorders a card within its list', async () => {
+      await createCard(todoId, 'A');
+      const b = await createCard(todoId, 'B');
+      const c = await createCard(todoId, 'C');
+
+      // Move C between A (1) and B (2).
+      await ada
+        .patch(`/cards/${c.id}`)
+        .send({ position: (1 + b.position) / 2 })
+        .expect(200);
+
+      expect(await cardTitles(0)).toEqual(['A', 'C', 'B']);
+    });
+
+    it('moves a card to another list at the given position', async () => {
+      const card = await createCard(todoId, 'À déplacer');
+      await createCard(doingId, 'Déjà là');
+
+      const res = await ada
+        .patch(`/cards/${card.id}`)
+        .send({ listId: doingId, position: 0.5 })
+        .expect(200);
+
+      expect(res.body).toMatchObject({ listId: doingId, position: 0.5 });
+      expect(await cardTitles(0)).toEqual([]);
+      expect(await cardTitles(1)).toEqual(['À déplacer', 'Déjà là']);
+    });
+
+    it('appends a card moved to another list without a position', async () => {
+      const card = await createCard(todoId, 'À déplacer');
+      await createCard(doingId, 'Un');
+      await createCard(doingId, 'Deux');
+
+      const res = await ada
+        .patch(`/cards/${card.id}`)
+        .send({ listId: doingId })
+        .expect(200);
+
+      // Keeping its old position (1) would tie with "Un" instead.
+      expect(res.body.position).toBe(3);
+      expect(await cardTitles(1)).toEqual(['Un', 'Deux', 'À déplacer']);
+    });
+
+    it('archives and unarchives a card', async () => {
+      const card = await createCard(todoId, 'Carte');
+
+      const archived = await ada
+        .patch(`/cards/${card.id}`)
+        .send({ archived: true })
+        .expect(200);
+      expect(archived.body.archived).toBe(true);
+
+      const restored = await ada
+        .patch(`/cards/${card.id}`)
+        .send({ archived: false })
+        .expect(200);
+      expect(restored.body.archived).toBe(false);
+    });
+
+    it("cannot move a card to another user's list", async () => {
+      const card = await createCard(todoId, 'Carte');
+      const graceBoard = await createBoard(grace);
+
+      await ada
+        .patch(`/cards/${card.id}`)
+        .send({ listId: graceBoard.lists[0].id })
+        .expect(404);
+
+      expect(await cardTitles(0)).toEqual(['Carte']);
+      expect(await cardTitles(0, grace, graceBoard.id)).toEqual([]);
+    });
+
+    it("returns 404 for another user's card and leaves it unchanged", async () => {
+      const graceBoard = await createBoard(grace);
+      const card = await createCard(graceBoard.lists[0].id, 'Secret', grace);
+
+      await ada
+        .patch(`/cards/${card.id}`)
+        .send({ title: 'Piraté' })
+        .expect(404);
+
+      expect(await cardTitles(0, grace, graceBoard.id)).toEqual(['Secret']);
+    });
+
+    it.each([
+      ['an unknown priority', { priority: 'URGENT' }],
+      ['a due date that is not a date', { dueDate: 'demain' }],
+      ['a null title', { title: null }],
+      ['a null priority', { priority: null }],
+      ['a null archived flag', { archived: null }],
+      ['a non-boolean archived flag', { archived: 'yes' }],
+      [
+        'a description over 10000 characters',
+        { description: 'x'.repeat(10001) },
+      ],
+    ])('returns 400 for %s', async (_label, body) => {
+      const card = await createCard(todoId, 'Carte');
+      await ada.patch(`/cards/${card.id}`).send(body).expect(400);
+    });
+  });
+
+  describe('DELETE /cards/:id', () => {
+    it('deletes the card', async () => {
+      const card = await createCard(todoId, 'Carte');
+
+      await ada.delete(`/cards/${card.id}`).expect(204);
+
+      expect(await cardTitles(0)).toEqual([]);
+    });
+
+    it("returns 404 for another user's card and keeps it", async () => {
+      const graceBoard = await createBoard(grace);
+      const card = await createCard(graceBoard.lists[0].id, 'Secret', grace);
+
+      await ada.delete(`/cards/${card.id}`).expect(404);
+
+      expect(await cardTitles(0, grace, graceBoard.id)).toEqual(['Secret']);
+    });
+  });
+});

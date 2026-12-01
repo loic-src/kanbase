@@ -175,7 +175,10 @@ describe('Lists (e2e)', () => {
   describe('DELETE /lists/:id', () => {
     it('deletes the list and its cards', async () => {
       const list = board.lists[0];
-      await ada.post('/cards').send({ listId: list.id, title: 'Carte' });
+      await ada
+        .post('/cards')
+        .send({ listId: list.id, title: 'Carte' })
+        .expect(201);
 
       await ada.delete(`/lists/${list.id}`).expect(204);
 
