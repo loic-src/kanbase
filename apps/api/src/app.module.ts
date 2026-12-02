@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BoardsModule } from './boards/boards.module.js';
+import { CardsModule } from './cards/cards.module.js';
 import { ListsModule } from './lists/lists.module.js';
 import { validateEnv } from './config/env.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -14,6 +15,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AuthModule,
     BoardsModule,
     ListsModule,
+    CardsModule,
   ],
   controllers: [AppController],
   providers: [],

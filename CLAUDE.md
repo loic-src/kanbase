@@ -46,6 +46,7 @@ Swagger : http://localhost:3000/docs.
 - **Propriété** : toute requête métier filtre par l'utilisateur connecté (`userId`, ou via la relation jusqu'au tableau). Ressource d'un autre utilisateur : 404, jamais 403. Paramètres `:id` validés par `ParseUUIDPipe` (400 si ce n'est pas un UUID).
 - Champs `position` des DTO : `@PositionField()` (optionnel, float fini). Sans position, l'élément est ajouté en fin : `positionAfter(max)` (`src/common/position.ts`).
 - Fixtures e2e : `createBoard(agent)` et `getBoard(agent, id)` dans `test/support/fixtures.ts`.
+- Champ optionnel non nullable : `@Omittable()` (absent accepté, `null` refusé). `@IsOptional()` laisse passer `null` : le réserver aux champs effaçables (`description`, `dueDate`). Ne pas utiliser `PartialType()` pour la même raison.
 - Champs texte des DTO : `@TextField(maxLength)` (`src/common/text-field.decorator.ts`) : trim, non vide, longueur max.
 
 ## Workflow
@@ -64,4 +65,5 @@ Swagger : http://localhost:3000/docs.
 - Ordre des listes, cartes et éléments de checklist : champ `position` (float). Les ID sont des UUID. Suppression en cascade de User jusqu'à ChecklistItem.
 - Un nouveau tableau reçoit les listes « À faire », « En cours », « Terminé » (positions 1, 2, 3). Titres de tableau : 100 caractères max.
 - `GET /boards/:id` renvoie le tableau complet (listes → cartes → checklist, triés par `position`), cartes archivées comprises : le front les masque.
+- Cartes : déplacement via `PATCH /cards/:id` avec `listId` et/ou `position` ; vers une autre liste sans `position`, la carte va en bas. La liste de destination doit appartenir à l'utilisateur (n'importe lequel de ses tableaux). Archivage : `archived: true/false`. `description` (Markdown, 10 000 caractères max) et `dueDate` (ISO 8601) s'effacent avec `null`.
 - Le filtre des cartes (texte, priorité) se fait côté front sur `GET /boards/:id`.

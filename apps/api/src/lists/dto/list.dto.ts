@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { CreateListRequest, UpdateListRequest } from '@kanbase/shared';
-import { IsOptional, IsUUID } from 'class-validator';
+import { IsUUID } from 'class-validator';
+import { Omittable } from '../../common/omittable.decorator.js';
 import { PositionField } from '../../common/position-field.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
 
@@ -17,7 +18,7 @@ export class CreateListDto implements CreateListRequest {
 }
 
 export class UpdateListDto implements UpdateListRequest {
-  @IsOptional()
+  @Omittable()
   @TextField(100, 'À faire')
   title?: string;
 
