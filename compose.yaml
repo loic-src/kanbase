@@ -4,13 +4,12 @@ services:
     environment:
       POSTGRES_USER: kanbase
       POSTGRES_PASSWORD: kanbase
+      # Dev database. The e2e tests create kanbase_test themselves.
       POSTGRES_DB: kanbase
     ports:
       - '5432:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
-      # Creates the kanbase_test database on first start.
-      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U kanbase -d kanbase']
       interval: 2s
