@@ -1,6 +1,14 @@
 import 'reflect-metadata';
 import { plainToInstance, Type } from 'class-transformer';
-import { IsIn, IsInt, IsString, Max, Min, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  validateSync,
+} from 'class-validator';
 
 export class Env {
   @IsIn(['development', 'test', 'production'])
@@ -15,6 +23,11 @@ export class Env {
   /** Origin of the web app, allowed by CORS. */
   @IsString()
   CORS_ORIGIN = 'http://localhost:3001';
+
+  @Matches(/^postgres(ql)?:\/\//, {
+    message: 'DATABASE_URL must be a postgresql:// URL',
+  })
+  DATABASE_URL: string;
 }
 
 /** Validates process.env at startup; throws with every invalid variable. */
