@@ -1,3 +1,13 @@
+# Local stack: `podman compose up -d --build` (or docker compose).
+# For day-to-day API work, start only the database: `podman compose up -d db`.
+
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://kanbase:kanbase@db:5432/kanbase
+  # Local-only default. Railway and other deployments set their own secret.
+  JWT_SECRET: ${JWT_SECRET:-local-compose-only-secret-not-for-production}
+  CORS_ORIGIN: http://localhost:3001
+
 services:
   db:
     image: docker.io/library/postgres:17-alpine
@@ -15,6 +25,35 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
+
+  # Applies migrations once, like the Railway pre-deploy command.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: kanbase-api
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    environment: *api-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: kanbase-api
+    environment: *api-env
+    ports:
+      - '${API_PORT:-3000}:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/health']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   db-data:
