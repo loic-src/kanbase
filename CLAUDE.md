@@ -16,7 +16,7 @@ Depuis la racine :
 | --- | --- |
 | `npm install` | installe tout, compile `packages/shared` et génère le client Prisma (postinstall) |
 | `podman compose up -d db` | démarre Postgres seul (base de dev `kanbase`), pour travailler avec `npm run start:dev` |
-| `podman compose up -d --build` | stack complète en conteneurs : Postgres, migrations (`migrate`), API sur `API_PORT` (3000 par défaut) |
+| `podman compose up -d --build` | stack complète en conteneurs : Postgres, migrations (`migrate`), API sur le port 3000 |
 | `npm run build` | build shared puis API |
 | `npm run lint` | oxlint (type-aware) sur l'API |
 | `npm run typecheck` | `tsc --noEmit` sur chaque workspace |
@@ -51,8 +51,11 @@ Swagger : http://localhost:3000/docs.
 
 ## Docker et CI
 
-- `apps/api/Dockerfile` : multi-stage, construit depuis la racine (`docker build -f apps/api/Dockerfile .`). Image `node:22-alpine`, utilisateur `node`, démarre avec `node dist/main.js`. Elle contient le CLI Prisma pour `npx prisma migrate deploy` (commande de pré-déploiement Railway) : c'est l'essentiel de son poids (~600 Mo). Optimisation possible : une cible séparée pour les migrations.
-- `.github/workflows/ci.yml` : jobs Quality (lint, format, typecheck), Unit tests, API e2e tests (service Postgres, `TEST_DATABASE_URL`), Build (build + image Docker). Node 22.
+- `apps/api/Dockerfile` : multi-stage, construit depuis la racine. Deux images, `node:22-alpine`, utilisateur `node` :
+  - `runtime` (cible par défaut, ~340 Mo) : l'API seule (`node dist/main.js`), client Prisma sans CLI ni migrations. `docker build -f apps/api/Dockerfile .`
+  - `migrate` : CLI Prisma, schéma et migrations ; lance `prisma migrate deploy` puis s'arrête. `docker build -f apps/api/Dockerfile --target migrate .`
+- `prisma` et `dotenv` sont des dépendances de dev. `@prisma/client` déclare `prisma` en dépendance pair optionnelle : `npm ci --omit=dev` le garde quand même. L'étape `prod-deps` le désinstalle avec npm 11 (npm 10 ne le retire pas) et échoue s'il reste.
+- `.github/workflows/ci.yml` : jobs Quality (lint, format, typecheck), Unit tests, API e2e tests (service Postgres, `TEST_DATABASE_URL`), Build (build + les deux images), et sur `main` uniquement Migrate production database. Node 22. Les runs de PR s'annulent entre eux, jamais ceux de `main`.
 
 ## Workflow
 
@@ -72,4 +75,5 @@ Swagger : http://localhost:3000/docs.
 - `GET /boards/:id` renvoie le tableau complet (listes → cartes → checklist, triés par `position`), cartes archivées comprises : le front les masque.
 - Cartes : déplacement via `PATCH /cards/:id` avec `listId` et/ou `position` ; vers une autre liste sans `position`, la carte va en bas. La liste de destination doit appartenir à l'utilisateur (n'importe lequel de ses tableaux). Archivage : `archived: true/false`. `description` (Markdown, 10 000 caractères max) et `dueDate` (ISO 8601) s'effacent avec `null`.
 - Checklist : création via `POST /cards/:cardId/checklist` (toujours non cochée, ajoutée en fin), cocher/renommer/réordonner via `PATCH /checklist/:id`. Texte : 500 caractères max.
+- Migrations de production : lancées par le job CI `migrate` sur chaque push sur `main`, après les autres jobs (environnement GitHub `production`, secret `PRODUCTION_DATABASE_URL`, URL directe et non poolée). Railway n'a pas de commande de pré-déploiement : « Wait for CI » le fait déployer seulement après la migration. Une migration doit rester compatible avec la version encore en ligne (ajouter, déployer, puis supprimer).
 - Le filtre des cartes (texte, priorité) se fait côté front sur `GET /boards/:id`.

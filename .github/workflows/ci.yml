@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on main: it may be migrating the production database.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -84,4 +85,29 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Build API Docker image
-        run: docker build -f apps/api/Dockerfile -t kanbase-api:ci .
+        run: docker build -f apps/api/Dockerfile --target runtime -t kanbase-api:ci .
+      - name: Build migration Docker image
+        run: docker build -f apps/api/Dockerfile --target migrate -t kanbase-api-migrate:ci .
+
+  # Applies the migrations to production once every check is green. Railway
+  # ("Wait for CI") deploys the API only after this job succeeds.
+  migrate:
+    name: Migrate production database
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality, unit, e2e, build]
+    runs-on: ubuntu-latest
+    # GitHub environment holding PRODUCTION_DATABASE_URL; can require approval.
+    environment: production
+    concurrency:
+      group: migrate-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run db:deploy -w @kanbase/api
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}

@@ -26,13 +26,13 @@ services:
       timeout: 5s
       retries: 15
 
-  # Applies migrations once, like the Railway pre-deploy command.
+  # Applies migrations once, then exits (image with the Prisma CLI).
   migrate:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    image: kanbase-api
-    command: ['npx', 'prisma', 'migrate', 'deploy']
+      target: migrate
+    image: kanbase-api-migrate
     environment: *api-env
     depends_on:
       db:
@@ -42,10 +42,11 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+      target: runtime
     image: kanbase-api
     environment: *api-env
     ports:
-      - '${API_PORT:-3000}:3000'
+      - '3000:3000'
     depends_on:
       migrate:
         condition: service_completed_successfully
