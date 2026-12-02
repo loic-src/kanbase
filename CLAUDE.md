@@ -66,4 +66,5 @@ Swagger : http://localhost:3000/docs.
 - Un nouveau tableau reçoit les listes « À faire », « En cours », « Terminé » (positions 1, 2, 3). Titres de tableau : 100 caractères max.
 - `GET /boards/:id` renvoie le tableau complet (listes → cartes → checklist, triés par `position`), cartes archivées comprises : le front les masque.
 - Cartes : déplacement via `PATCH /cards/:id` avec `listId` et/ou `position` ; vers une autre liste sans `position`, la carte va en bas. La liste de destination doit appartenir à l'utilisateur (n'importe lequel de ses tableaux). Archivage : `archived: true/false`. `description` (Markdown, 10 000 caractères max) et `dueDate` (ISO 8601) s'effacent avec `null`.
+- Checklist : création via `POST /cards/:cardId/checklist` (toujours non cochée, ajoutée en fin), cocher/renommer/réordonner via `PATCH /checklist/:id`. Texte : 500 caractères max.
 - Le filtre des cartes (texte, priorité) se fait côté front sur `GET /boards/:id`.
