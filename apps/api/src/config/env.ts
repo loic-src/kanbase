@@ -5,6 +5,7 @@ import {
   IsInt,
   IsString,
   Matches,
+  MinLength,
   Max,
   Min,
   validateSync,
@@ -28,6 +29,11 @@ export class Env {
     message: 'DATABASE_URL must be a postgresql:// URL',
   })
   DATABASE_URL: string;
+
+  /** Signs the session JWT. Generate with: openssl rand -base64 48 */
+  @IsString()
+  @MinLength(32)
+  JWT_SECRET: string;
 }
 
 /** Validates process.env at startup; throws with every invalid variable. */

@@ -2,6 +2,7 @@ import { validateEnv } from './env.js';
 
 const required = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+  JWT_SECRET: 'a'.repeat(32),
 };
 
 describe('validateEnv', () => {
@@ -28,12 +29,26 @@ describe('validateEnv', () => {
   });
 
   it('requires DATABASE_URL', () => {
-    expect(() => validateEnv({})).toThrow(/DATABASE_URL/);
+    expect(() => validateEnv({ ...required, DATABASE_URL: undefined })).toThrow(
+      /DATABASE_URL/,
+    );
   });
 
   it('rejects a DATABASE_URL that is not a postgres URL', () => {
-    expect(() => validateEnv({ DATABASE_URL: 'mysql://localhost/db' })).toThrow(
-      /DATABASE_URL/,
+    expect(() =>
+      validateEnv({ ...required, DATABASE_URL: 'mysql://localhost/db' }),
+    ).toThrow(/DATABASE_URL/);
+  });
+
+  it('requires JWT_SECRET', () => {
+    expect(() => validateEnv({ ...required, JWT_SECRET: undefined })).toThrow(
+      /JWT_SECRET/,
+    );
+  });
+
+  it('rejects a JWT_SECRET shorter than 32 characters', () => {
+    expect(() => validateEnv({ ...required, JWT_SECRET: 'too-short' })).toThrow(
+      /JWT_SECRET/,
     );
   });
 });

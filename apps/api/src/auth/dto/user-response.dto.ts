@@ -1,0 +1,23 @@
+import { ApiProperty } from '@nestjs/swagger';
+import type { User as SharedUser } from '@kanbase/shared';
+import type { User } from '../../generated/prisma/client.js';
+
+export class UserResponseDto implements SharedUser {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: 'ada@example.com' })
+  email: string;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt: string;
+
+  /** Keeps passwordHash out of every response. */
+  static from(user: User): UserResponseDto {
+    return {
+      id: user.id,
+      email: user.email,
+      createdAt: user.createdAt.toISOString(),
+    };
+  }
+}
