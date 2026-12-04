@@ -1,41 +1,41 @@
 # Kanbase API
 
-L'API REST de [Kanbase](../../README.md) : comptes, tableaux, listes, cartes et checklists. NestJS 12, Prisma 7, PostgreSQL.
+The REST API of [Kanbase](../../README.md): accounts, boards, lists, cards and checklists. NestJS 12, Prisma 7, PostgreSQL.
 
-- **En ligne** : https://kanbase-production.up.railway.app
-- **Documentation interactive (Swagger)** : [`/docs`](https://kanbase-production.up.railway.app/docs), et le schéma OpenAPI brut sur `/docs-json`
+- **Live**: https://kanbase-production.up.railway.app
+- **Interactive documentation (Swagger)**: [`/docs`](https://kanbase-production.up.railway.app/docs), and the raw OpenAPI document at `/docs-json`
 
-## Démarrer
+## Getting started
 
-Depuis la racine du repo (prérequis : Node.js 22+, Podman ou Docker avec Compose) :
+From the repository root (requirements: Node.js 22+, Podman or Docker with Compose):
 
 ```sh
-npm install                                # compile aussi packages/shared et génère le client Prisma
-cp apps/api/.env.example apps/api/.env     # puis remplacer JWT_SECRET
-podman compose up -d db                    # Postgres local
-npm run db:deploy -w @kanbase/api          # crée les tables
-npm run start:dev -w @kanbase/api          # http://localhost:3000, rechargé à chaque modification
+npm install                                # also builds packages/shared and generates the Prisma client
+cp apps/api/.env.example apps/api/.env     # then replace JWT_SECRET
+podman compose up -d db                    # local Postgres
+npm run db:deploy -w @kanbase/api          # creates the tables
+npm run start:dev -w @kanbase/api          # http://localhost:3000, reloaded on every change
 ```
 
-## Variables d'environnement
+## Environment variables
 
-Validées au démarrage (`src/config/env.ts`) : une valeur absente ou invalide arrête l'API avec un message qui la nomme.
+Validated at startup (`src/config/env.ts`): a missing or invalid value stops the API with a message that names it.
 
-| Variable       | Obligatoire | Défaut                  | Rôle                                                                                     |
-| -------------- | ----------- | ----------------------- | ---------------------------------------------------------------------------------------- |
-| `DATABASE_URL` | oui         |                         | URL `postgresql://` de la base                                                           |
-| `JWT_SECRET`   | oui         |                         | signe les jetons de session ; 32 caractères minimum (`openssl rand -base64 48`)          |
-| `NODE_ENV`     | non         | `development`           | `development`, `test` ou `production` ; en production, le cookie de session est `Secure` |
-| `PORT`         | non         | `3000`                  | port d'écoute (Railway le fournit)                                                       |
-| `CORS_ORIGIN`  | non         | `http://localhost:3001` | seule origine autorisée par CORS, avec les cookies                                       |
+| Variable       | Required | Default                 | Purpose                                                                             |
+| -------------- | -------- | ----------------------- | ----------------------------------------------------------------------------------- |
+| `DATABASE_URL` | yes      |                         | `postgresql://` URL of the database                                                 |
+| `JWT_SECRET`   | yes      |                         | signs the session tokens; at least 32 characters (`openssl rand -base64 48`)        |
+| `NODE_ENV`     | no       | `development`           | `development`, `test` or `production`; in production the session cookie is `Secure` |
+| `PORT`         | no       | `3000`                  | listening port (Railway provides it)                                                |
+| `CORS_ORIGIN`  | no       | `http://localhost:3001` | the only origin allowed by CORS, with credentials                                   |
 
-## Authentification
+## Authentication
 
-La session est un JWT valable 7 jours, stocké dans un cookie `access_token` (`HttpOnly`, `SameSite=Lax`, `Secure` en production). Le navigateur l'envoie tout seul : un client n'a rien à stocker ni à ajouter aux requêtes.
+The session is a JWT valid for 7 days, stored in an `access_token` cookie (`HttpOnly`, `SameSite=Lax`, `Secure` in production). The browser sends it on its own: a client has nothing to store or add to its requests.
 
-Toutes les routes exigent ce cookie, sauf celles marquées « public » ci-dessous. Sans cookie valide, l'API répond `401`.
+Every route requires this cookie, except those marked "public" below. Without a valid cookie, the API answers `401`.
 
-Avec curl, `-c` enregistre le cookie et `-b` le renvoie :
+With curl, `-c` saves the cookie and `-b` sends it back:
 
 ```sh
 curl -c cookies.txt -H 'Content-Type: application/json' \
@@ -47,99 +47,99 @@ curl -b cookies.txt http://localhost:3000/boards
 
 ## Routes
 
-| Méthode  | Route                      | Accès          | Rôle                                                                               |
-| -------- | -------------------------- | -------------- | ---------------------------------------------------------------------------------- |
-| `GET`    | `/health`                  | public         | état de l'API et de la base : `200` si la base répond en moins de 2 s, sinon `503` |
-| `POST`   | `/auth/register`           | public         | crée un compte et ouvre la session                                                 |
-| `POST`   | `/auth/login`              | public, limité | ouvre la session                                                                   |
-| `POST`   | `/auth/logout`             | connecté       | ferme la session                                                                   |
-| `GET`    | `/auth/me`                 | connecté       | utilisateur courant                                                                |
-| `GET`    | `/boards`                  | connecté       | mes tableaux, du plus ancien au plus récent                                        |
-| `POST`   | `/boards`                  | connecté       | crée un tableau, avec les listes « À faire », « En cours », « Terminé »            |
-| `GET`    | `/boards/:id`              | propriétaire   | le tableau complet : listes, cartes et checklists, triées par position             |
-| `PATCH`  | `/boards/:id`              | propriétaire   | renomme le tableau                                                                 |
-| `DELETE` | `/boards/:id`              | propriétaire   | supprime le tableau et tout son contenu                                            |
-| `POST`   | `/lists`                   | propriétaire   | crée une liste dans un tableau                                                     |
-| `PATCH`  | `/lists/:id`               | propriétaire   | renomme ou déplace la liste (`position`)                                           |
-| `DELETE` | `/lists/:id`               | propriétaire   | supprime la liste et ses cartes                                                    |
-| `POST`   | `/cards`                   | propriétaire   | crée une carte dans une liste                                                      |
-| `PATCH`  | `/cards/:id`               | propriétaire   | modifie la carte, la déplace (`listId`, `position`) ou l'archive (`archived`)      |
-| `DELETE` | `/cards/:id`               | propriétaire   | supprime la carte                                                                  |
-| `POST`   | `/cards/:cardId/checklist` | propriétaire   | ajoute un élément de checklist                                                     |
-| `PATCH`  | `/checklist/:id`           | propriétaire   | coche, renomme ou déplace l'élément                                                |
-| `DELETE` | `/checklist/:id`           | propriétaire   | supprime l'élément                                                                 |
+| Method   | Route                      | Access          | Purpose                                                                            |
+| -------- | -------------------------- | --------------- | ---------------------------------------------------------------------------------- |
+| `GET`    | `/health`                  | public          | API and database status: `200` if the database answers within 2 s, `503` otherwise |
+| `POST`   | `/auth/register`           | public          | creates an account and opens a session                                             |
+| `POST`   | `/auth/login`              | public, limited | opens a session                                                                    |
+| `POST`   | `/auth/logout`             | signed in       | closes the session                                                                 |
+| `GET`    | `/auth/me`                 | signed in       | current user                                                                       |
+| `GET`    | `/boards`                  | signed in       | my boards, oldest first                                                            |
+| `POST`   | `/boards`                  | signed in       | creates a board, with the lists « À faire », « En cours », « Terminé »             |
+| `GET`    | `/boards/:id`              | owner           | the whole board: lists, cards and checklists, sorted by position                   |
+| `PATCH`  | `/boards/:id`              | owner           | renames the board                                                                  |
+| `DELETE` | `/boards/:id`              | owner           | deletes the board and everything in it                                             |
+| `POST`   | `/lists`                   | owner           | creates a list in a board                                                          |
+| `PATCH`  | `/lists/:id`               | owner           | renames or moves the list (`position`)                                             |
+| `DELETE` | `/lists/:id`               | owner           | deletes the list and its cards                                                     |
+| `POST`   | `/cards`                   | owner           | creates a card in a list                                                           |
+| `PATCH`  | `/cards/:id`               | owner           | edits the card, moves it (`listId`, `position`) or archives it (`archived`)        |
+| `DELETE` | `/cards/:id`               | owner           | deletes the card                                                                   |
+| `POST`   | `/cards/:cardId/checklist` | owner           | adds a checklist item                                                              |
+| `PATCH`  | `/checklist/:id`           | owner           | checks, renames or moves the item                                                  |
+| `DELETE` | `/checklist/:id`           | owner           | deletes the item                                                                   |
 
-Les corps de requête et de réponse, avec des exemples, sont dans la documentation Swagger.
+Request and response bodies, with examples, are in the Swagger documentation.
 
-## Règles métier
+## Business rules
 
-- **Propriété** : une ressource qui appartient à un autre utilisateur répond `404`, comme une ressource qui n'existe pas. L'API ne révèle jamais l'existence des données des autres.
-- **Validation** : chaque corps de requête est validé. Un champ inconnu, une valeur invalide ou un `:id` qui n'est pas un UUID répondent `400`. Les textes sont débarrassés de leurs espaces en début et en fin, puis limités : titres de tableau et de liste à 100 caractères, de carte à 200, description à 10 000, élément de checklist à 500.
-- **Ordre** : les listes, cartes et éléments de checklist sont triés par un champ `position` décimal. Sans `position`, un élément est ajouté en fin. Pour placer un élément entre deux autres, le client envoie la moyenne de leurs positions : rien d'autre n'est renuméroté.
-- **Cartes** : `PATCH` avec un autre `listId` déplace la carte vers cette liste (n'importe lequel de mes tableaux), en bas si aucune `position` n'est donnée. `description` et `dueDate` s'effacent avec `null`. Priorité : `LOW`, `MEDIUM` (défaut) ou `HIGH`.
-- **Comptes** : email normalisé (espaces retirés, minuscules), unique (`409` sinon) ; mot de passe de 8 à 128 caractères, hashé avec argon2id. Une erreur de connexion répond le même `401`, dans le même temps, que l'email existe ou non.
-- **Limite de connexion** : 5 tentatives par tranche de 15 minutes pour un même couple adresse IP + email, puis `429` avec un en-tête `Retry-After`.
+- **Ownership**: a resource that belongs to another user answers `404`, exactly like one that does not exist. The API never reveals that other users' data exists.
+- **Validation**: every request body is validated. An unknown field, an invalid value or an `:id` that is not a UUID answers `400`. Text is trimmed, then capped: board and list titles at 100 characters, card titles at 200, descriptions at 10,000, checklist items at 500.
+- **Ordering**: lists, cards and checklist items are sorted by a decimal `position` field. Without a `position`, an item is added at the end. To put an item between two others, the client sends the average of their positions: nothing else gets renumbered.
+- **Cards**: a `PATCH` with another `listId` moves the card to that list (in any of my boards), at the bottom if no `position` is given. `description` and `dueDate` are cleared with `null`. Priority: `LOW`, `MEDIUM` (default) or `HIGH`.
+- **Accounts**: email normalized (trimmed, lowercase) and unique (`409` otherwise); password of 8 to 128 characters, hashed with argon2id. A failed login answers the same `401`, in the same time, whether the email exists or not.
+- **Login rate limit**: 5 attempts per 15-minute window for a given IP address and email pair, then `429` with a `Retry-After` header.
 
-## Base de données
+## Database
 
-Prisma 7 avec l'adaptateur `pg`. Le schéma est dans `prisma/schema.prisma`, les migrations dans `prisma/migrations/`, et la config dans `prisma.config.ts`. Le client généré va dans `src/generated/prisma` (ignoré par Git).
+Prisma 7 with the `pg` adapter. The schema lives in `prisma/schema.prisma`, the migrations in `prisma/migrations/`, the config in `prisma.config.ts`. The generated client goes to `src/generated/prisma` (ignored by Git).
 
-| Commande                  | Effet                                                                                                                              |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run db:migrate`      | après une modification du schéma : crée la migration, l'applique à la base de dev et régénère le client (développement uniquement) |
-| `npm run db:deploy`       | applique les migrations en attente, sans en créer ni rien réinitialiser                                                            |
-| `npm run prisma:generate` | régénère le client Prisma                                                                                                          |
+| Command                   | Effect                                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:migrate`      | after a schema change: creates the migration, applies it to the dev database and regenerates the client (development only) |
+| `npm run db:deploy`       | applies pending migrations, without creating any or resetting anything                                                     |
+| `npm run prisma:generate` | regenerates the Prisma client                                                                                              |
 
-Les commandes de cette section et des suivantes se lancent dans `apps/api`, ou depuis la racine avec `-w @kanbase/api`.
+The commands in this section and the next ones run in `apps/api`, or from the repository root with `-w @kanbase/api`.
 
 ## Tests
 
-| Commande           | Ce qui tourne                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------ |
-| `npm test`         | tests unitaires (`src/**/*.spec.ts`) : logique pure                                              |
-| `npm run test:e2e` | tests e2e (`test/**/*.e2e-spec.ts`) : requêtes HTTP sur l'application complète et une vraie base |
+| Command            | What runs                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `npm test`         | unit tests (`src/**/*.spec.ts`): pure logic                                                   |
+| `npm run test:e2e` | end-to-end tests (`test/**/*.e2e-spec.ts`): HTTP requests to the full app and a real database |
 
-Les tests e2e utilisent leur propre base, `kanbase_test`, sur le même serveur Postgres que la base de dev. Avant la suite, `test/support/global-setup.ts` la crée si besoin et y applique les migrations. Par sécurité, il refuse toute base dont le nom ne finit pas par `_test`, car chaque test vide les tables. Pour viser un autre serveur : `TEST_DATABASE_URL=postgresql://…/kanbase_test`.
+End-to-end tests use their own database, `kanbase_test`, on the same Postgres server as the dev database. Before the suite, `test/support/global-setup.ts` creates it if needed and applies the migrations. As a safeguard, it refuses any database whose name does not end with `_test`, since every test empties the tables. To target another server: `TEST_DATABASE_URL=postgresql://…/kanbase_test`.
 
-## Autres scripts
+## Other scripts
 
-| Commande                          | Effet                                           |
-| --------------------------------- | ----------------------------------------------- |
-| `npm run build`                   | génère le client Prisma et compile vers `dist/` |
-| `npm run start:prod`              | lance la version compilée                       |
-| `npm run start:debug`             | mode debug, avec rechargement                   |
-| `npm run lint`                    | oxlint, avec vérification des types             |
-| `npm run typecheck`               | `tsc --noEmit`                                  |
-| `npm run format` / `format:check` | Prettier                                        |
-| `npm run test:cov`                | couverture des tests unitaires                  |
+| Command                           | Effect                                              |
+| --------------------------------- | --------------------------------------------------- |
+| `npm run build`                   | generates the Prisma client and compiles to `dist/` |
+| `npm run start:prod`              | runs the compiled build                             |
+| `npm run start:debug`             | debug mode, with reload                             |
+| `npm run lint`                    | oxlint, with type-aware rules                       |
+| `npm run typecheck`               | `tsc --noEmit`                                      |
+| `npm run format` / `format:check` | Prettier                                            |
+| `npm run test:cov`                | unit test coverage                                  |
 
-## Structure
+## Layout
 
 ```
 src/
-  main.ts            démarrage, Swagger
-  app.setup.ts       config globale : CORS, cookies, validation, proxy (partagée avec les tests)
+  main.ts            startup, Swagger
+  app.setup.ts       global setup: CORS, cookies, validation, proxy (shared with the tests)
   app.controller.ts  GET /health
-  config/            validation des variables d'environnement
+  config/            environment variable validation
   prisma/            PrismaService
-  auth/              comptes, session, guard global, limite de connexion
-  boards/ lists/ cards/ checklist/   un module par ressource : contrôleur, service, DTO
-  common/            décorateurs de validation partagés, calcul des positions
-prisma/              schéma et migrations
-test/                tests e2e et leurs outils (test/support/)
+  auth/              accounts, session, global guard, login rate limit
+  boards/ lists/ cards/ checklist/   one module per resource: controller, service, DTOs
+  common/            shared validation decorators, position helper
+prisma/              schema and migrations
+test/                end-to-end tests and their helpers (test/support/)
 ```
 
-## Image Docker
+## Docker images
 
-`Dockerfile` se construit depuis la racine du repo, pour inclure `packages/shared`. Il produit deux images :
+The `Dockerfile` builds from the repository root, so that it includes `packages/shared`. It produces two images:
 
 ```sh
-docker build -f apps/api/Dockerfile .                    # l'API seule (environ 340 Mo)
-docker build -f apps/api/Dockerfile --target migrate .   # applique les migrations puis s'arrête
+docker build -f apps/api/Dockerfile .                    # the API only (about 340 MB)
+docker build -f apps/api/Dockerfile --target migrate .   # applies the migrations, then exits
 ```
 
-L'image de l'API ne contient ni le CLI Prisma ni les migrations : elles passent par l'image `migrate`, en local avec `compose.yaml` comme en CI.
+The API image contains neither the Prisma CLI nor the migrations. Locally, `compose.yaml` runs the `migrate` image before starting the API; in production, the CI applies the migrations (see below).
 
-## Déploiement
+## Deployment
 
-L'API tourne sur Railway, avec une base Postgres Railway. À chaque merge sur `main`, la CI GitHub Actions applique les migrations à la base de production (job `Migrate production database`), puis Railway, qui attend une CI verte, construit et déploie l'image. Son healthcheck appelle `/health` : une version qui n'arrive pas à joindre la base n'est pas mise en ligne.
+The API runs on Railway, with a Railway Postgres database. On every merge into `main`, the GitHub Actions CI applies the migrations to the production database (`Migrate production database` job), then Railway, which waits for a green CI, builds and deploys the image. Its healthcheck calls `/health`: a version that cannot reach the database is not put online.
