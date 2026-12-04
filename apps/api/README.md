@@ -1,132 +1,145 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Kanbase API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+The REST API of [Kanbase](../../README.md): accounts, boards, lists, cards and checklists. NestJS 12, Prisma 7, PostgreSQL.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+- **Live**: https://kanbase-production.up.railway.app
+- **Interactive documentation (Swagger)**: [`/docs`](https://kanbase-production.up.railway.app/docs), and the raw OpenAPI document at `/docs-json`
 
-## Description
+## Getting started
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+From the repository root (requirements: Node.js 22+, Podman or Docker with Compose):
 
-## Project setup
-
-```bash
-$ npm install
+```sh
+npm install                                # also builds packages/shared and generates the Prisma client
+cp apps/api/.env.example apps/api/.env     # then replace JWT_SECRET
+podman compose up -d db                    # local Postgres
+npm run db:deploy -w @kanbase/api          # creates the tables
+npm run start:dev -w @kanbase/api          # http://localhost:3000, reloaded on every change
 ```
 
-## Compile and run the project
+## Environment variables
 
-```bash
-# development
-$ npm run start
+Validated at startup (`src/config/env.ts`): a missing or invalid value stops the API with a message that names it.
 
-# watch mode
-$ npm run start:dev
+| Variable       | Required | Default                 | Purpose                                                                             |
+| -------------- | -------- | ----------------------- | ----------------------------------------------------------------------------------- |
+| `DATABASE_URL` | yes      |                         | `postgresql://` URL of the database                                                 |
+| `JWT_SECRET`   | yes      |                         | signs the session tokens; at least 32 characters (`openssl rand -base64 48`)        |
+| `NODE_ENV`     | no       | `development`           | `development`, `test` or `production`; in production the session cookie is `Secure` |
+| `PORT`         | no       | `3000`                  | listening port (Railway provides it)                                                |
+| `CORS_ORIGIN`  | no       | `http://localhost:3001` | the only origin allowed by CORS, with credentials                                   |
 
-# production mode
-$ npm run start:prod
+## Authentication
+
+The session is a JWT valid for 7 days, stored in an `access_token` cookie (`HttpOnly`, `SameSite=Lax`, `Secure` in production). The browser sends it on its own: a client has nothing to store or add to its requests.
+
+Every route requires this cookie, except those marked "public" below. Without a valid cookie, the API answers `401`.
+
+With curl, `-c` saves the cookie and `-b` sends it back:
+
+```sh
+curl -c cookies.txt -H 'Content-Type: application/json' \
+  -d '{"email":"ada@example.com","password":"correct-horse"}' \
+  http://localhost:3000/auth/register
+
+curl -b cookies.txt http://localhost:3000/boards
 ```
 
-## Run tests
+## Routes
 
-```bash
-# unit tests
-$ npm run test
+| Method   | Route                      | Access          | Purpose                                                                            |
+| -------- | -------------------------- | --------------- | ---------------------------------------------------------------------------------- |
+| `GET`    | `/health`                  | public          | API and database status: `200` if the database answers within 2 s, `503` otherwise |
+| `POST`   | `/auth/register`           | public          | creates an account and opens a session                                             |
+| `POST`   | `/auth/login`              | public, limited | opens a session                                                                    |
+| `POST`   | `/auth/logout`             | signed in       | closes the session                                                                 |
+| `GET`    | `/auth/me`                 | signed in       | current user                                                                       |
+| `GET`    | `/boards`                  | signed in       | my boards, oldest first                                                            |
+| `POST`   | `/boards`                  | signed in       | creates a board, with the lists « À faire », « En cours », « Terminé »             |
+| `GET`    | `/boards/:id`              | owner           | the whole board: lists, cards and checklists, sorted by position                   |
+| `PATCH`  | `/boards/:id`              | owner           | renames the board                                                                  |
+| `DELETE` | `/boards/:id`              | owner           | deletes the board and everything in it                                             |
+| `POST`   | `/lists`                   | owner           | creates a list in a board                                                          |
+| `PATCH`  | `/lists/:id`               | owner           | renames or moves the list (`position`)                                             |
+| `DELETE` | `/lists/:id`               | owner           | deletes the list and its cards                                                     |
+| `POST`   | `/cards`                   | owner           | creates a card in a list                                                           |
+| `PATCH`  | `/cards/:id`               | owner           | edits the card, moves it (`listId`, `position`) or archives it (`archived`)        |
+| `DELETE` | `/cards/:id`               | owner           | deletes the card                                                                   |
+| `POST`   | `/cards/:cardId/checklist` | owner           | adds a checklist item                                                              |
+| `PATCH`  | `/checklist/:id`           | owner           | checks, renames or moves the item                                                  |
+| `DELETE` | `/checklist/:id`           | owner           | deletes the item                                                                   |
 
-# e2e tests
-$ npm run test:e2e
+Request and response bodies, with examples, are in the Swagger documentation.
 
-# test coverage
-$ npm run test:cov
+## Business rules
+
+- **Ownership**: a resource that belongs to another user answers `404`, exactly like one that does not exist. The API never reveals that other users' data exists.
+- **Validation**: every request body is validated. An unknown field, an invalid value or an `:id` that is not a UUID answers `400`. Text is trimmed, then capped: board and list titles at 100 characters, card titles at 200, descriptions at 10,000, checklist items at 500.
+- **Ordering**: lists, cards and checklist items are sorted by a decimal `position` field. Without a `position`, an item is added at the end. To put an item between two others, the client sends the average of their positions: nothing else gets renumbered.
+- **Cards**: a `PATCH` with another `listId` moves the card to that list (in any of my boards), at the bottom if no `position` is given. `description` and `dueDate` are cleared with `null`. Priority: `LOW`, `MEDIUM` (default) or `HIGH`.
+- **Accounts**: email normalized (trimmed, lowercase) and unique (`409` otherwise); password of 8 to 128 characters, hashed with argon2id. A failed login answers the same `401`, in the same time, whether the email exists or not.
+- **Login rate limit**: 5 attempts per 15-minute window for a given IP address and email pair, then `429` with a `Retry-After` header.
+
+## Database
+
+Prisma 7 with the `pg` adapter. The schema lives in `prisma/schema.prisma`, the migrations in `prisma/migrations/`, the config in `prisma.config.ts`. The generated client goes to `src/generated/prisma` (ignored by Git).
+
+| Command                   | Effect                                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:migrate`      | after a schema change: creates the migration, applies it to the dev database and regenerates the client (development only) |
+| `npm run db:deploy`       | applies pending migrations, without creating any or resetting anything                                                     |
+| `npm run prisma:generate` | regenerates the Prisma client                                                                                              |
+
+The commands in this section and the next ones run in `apps/api`, or from the repository root with `-w @kanbase/api`.
+
+## Tests
+
+| Command            | What runs                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `npm test`         | unit tests (`src/**/*.spec.ts`): pure logic                                                   |
+| `npm run test:e2e` | end-to-end tests (`test/**/*.e2e-spec.ts`): HTTP requests to the full app and a real database |
+
+End-to-end tests use their own database, `kanbase_test`, on the same Postgres server as the dev database. Before the suite, `test/support/global-setup.ts` creates it if needed and applies the migrations. As a safeguard, it refuses any database whose name does not end with `_test`, since every test empties the tables. To target another server: `TEST_DATABASE_URL=postgresql://…/kanbase_test`.
+
+## Other scripts
+
+| Command                           | Effect                                              |
+| --------------------------------- | --------------------------------------------------- |
+| `npm run build`                   | generates the Prisma client and compiles to `dist/` |
+| `npm run start:prod`              | runs the compiled build                             |
+| `npm run start:debug`             | debug mode, with reload                             |
+| `npm run lint`                    | oxlint, with type-aware rules                       |
+| `npm run typecheck`               | `tsc --noEmit`                                      |
+| `npm run format` / `format:check` | Prettier                                            |
+| `npm run test:cov`                | unit test coverage                                  |
+
+## Layout
+
 ```
+src/
+  main.ts            startup, Swagger
+  app.setup.ts       global setup: CORS, cookies, validation, proxy (shared with the tests)
+  app.controller.ts  GET /health
+  config/            environment variable validation
+  prisma/            PrismaService
+  auth/              accounts, session, global guard, login rate limit
+  boards/ lists/ cards/ checklist/   one module per resource: controller, service, DTOs
+  common/            shared validation decorators, position helper
+prisma/              schema and migrations
+test/                end-to-end tests and their helpers (test/support/)
+```
+
+## Docker images
+
+The `Dockerfile` builds from the repository root, so that it includes `packages/shared`. It produces two images:
+
+```sh
+docker build -f apps/api/Dockerfile .                    # the API only (about 340 MB)
+docker build -f apps/api/Dockerfile --target migrate .   # applies the migrations, then exits
+```
+
+The API image contains neither the Prisma CLI nor the migrations. Locally, `compose.yaml` runs the `migrate` image before starting the API; in production, the CI applies the migrations (see below).
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ npm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+The API runs on Railway, with a Railway Postgres database. On every merge into `main`, the GitHub Actions CI applies the migrations to the production database (`Migrate production database` job), then Railway, which waits for a green CI, builds and deploys the image. Its healthcheck calls `/health`: a version that cannot reach the database is not put online.
