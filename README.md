@@ -1,11 +1,10 @@
-<p align="center">
+<h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo-light.svg" width="96" height="96" alt="Kanbase logo: three cards stacked like stairs">
+    <img src="docs/assets/logo-light.svg" width="40" height="40" align="top" alt="">
   </picture>
-</p>
-
-<h1 align="center">Kanbase</h1>
+  Kanbase
+</h1>
 
 <p align="center">A personal kanban, deliberately simple, to organize side projects and freelance work.</p>
 
