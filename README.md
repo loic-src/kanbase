@@ -1,9 +1,8 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo-light.svg" width="40" height="40" align="top" alt="">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lockup-dark.svg">
+    <img src="docs/assets/lockup-light.svg" width="172" height="48" alt="Kanbase">
   </picture>
-  Kanbase
 </h1>
 
 <p align="center">A personal kanban, deliberately simple, to organize side projects and freelance work.</p>
@@ -38,7 +37,7 @@ apps/
   web/              Next.js front end (to come)
 packages/
   shared/           types shared by the front end and the API
-docs/assets/        logo
+docs/assets/        logo: symbol (logo-*.svg) and full logo with the name (lockup-*.svg)
 compose.yaml        Postgres, migrations and API in containers
 .github/workflows/  CI
 CLAUDE.md           project conventions and decisions
