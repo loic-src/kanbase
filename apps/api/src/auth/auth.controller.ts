@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Post,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -15,6 +16,7 @@ import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Response } from 'express';
@@ -25,6 +27,7 @@ import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { CredentialsDto } from './dto/credentials.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
+import { LoginThrottlerGuard } from './login-throttler.guard.js';
 import { Public } from './public.decorator.js';
 
 @ApiTags('Auth')
@@ -59,9 +62,14 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @UseGuards(LoginThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: UserResponseDto })
   @ApiUnauthorizedResponse({ description: 'Invalid email or password' })
+  @ApiTooManyRequestsResponse({
+    description:
+      'Too many attempts for this email from this IP (see Retry-After)',
+  })
   async login(
     @Body() body: CredentialsDto,
     @Res({ passthrough: true }) res: Response,
