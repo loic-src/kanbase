@@ -67,6 +67,7 @@ Swagger : http://localhost:3000/docs.
 
 ## Décisions
 
+- `GET /health` (public) vérifie aussi la base avec un `SELECT 1` limité à 2 s : `200` + `database: "up"`, sinon `503` + `database: "down"`. Utilisé par le healthcheck de Railway (un déploiement qui ne joint pas la base échoue, l'ancienne version reste en ligne) et par celui du compose.
 - Swagger servi sur `/docs` (et non `/api`) : le front relaie `/api/*` vers l'API, un chemin `/api` côté API prêterait à confusion.
 - Session : JWT (`sub` = id utilisateur) valable 7 jours dans un cookie `httpOnly`, `sameSite=lax`, `secure` en production. Le guard recharge l'utilisateur à chaque requête : un compte supprimé perd l'accès immédiatement.
 - Mots de passe : argon2id, 8 à 128 caractères. Emails normalisés (trim + minuscules). Login : même 401 et même temps de réponse que l'email existe ou non.

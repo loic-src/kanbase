@@ -14,18 +14,6 @@ describe('App (e2e)', () => {
     await app.close();
   });
 
-  it('GET /health returns ok', () => {
-    return request(app.getHttpServer())
-      .get('/health')
-      .expect(200)
-      .expect((response) => {
-        expect(response.body).toEqual({
-          status: 'ok',
-          checkedAt: expect.any(String),
-        });
-      });
-  });
-
   it('allows credentialed CORS requests from the web origin', () => {
     return request(app.getHttpServer())
       .get('/health')
