@@ -39,7 +39,7 @@ With curl, `-c` saves the cookie and `-b` sends it back:
 
 ```sh
 curl -c cookies.txt -H 'Content-Type: application/json' \
-  -d '{"email":"ada@example.com","password":"correct-horse"}' \
+  -d '{"email":"ada@example.com","password":"correct-horse","firstName":"Ada","lastName":"Lovelace"}' \
   http://localhost:3000/auth/register
 
 curl -b cookies.txt http://localhost:3000/boards
@@ -78,7 +78,7 @@ Request and response bodies, with examples, are in the Swagger documentation.
 - **Ordering**: lists, cards and checklist items are sorted by a decimal `position` field. Without a `position`, an item is added at the end. To put an item between two others, the client sends the average of their positions: nothing else gets renumbered.
 - **Boards**: `description` is optional plain text (no Markdown). It is trimmed; a blank one or `null` clears it. `icon` is one of the 41 keys of `BOARD_ICONS` in `@kanbase/shared` (`board` by default); `null` or an unknown key answers `400`.
 - **Cards**: a `PATCH` with another `listId` moves the card to that list (in any of my boards), at the bottom if no `position` is given. `description` and `dueDate` are cleared with `null`. Priority: `LOW`, `MEDIUM` (default) or `HIGH`.
-- **Accounts**: email normalized (trimmed, lowercase) and unique (`409` otherwise); password of 8 to 128 characters, hashed with argon2id. A failed login answers the same `401`, in the same time, whether the email exists or not.
+- **Accounts**: sign-up asks for `firstName` and `lastName` (trimmed, 50 characters max each; empty for accounts created before they were asked); login takes only the email and password. Email normalized (trimmed, lowercase) and unique (`409` otherwise); password of 8 to 128 characters, hashed with argon2id. A failed login answers the same `401`, in the same time, whether the email exists or not.
 - **Login rate limit**: 5 attempts per 15-minute window for a given IP address and email pair, then `429` with a `Retry-After` header.
 
 ## Database

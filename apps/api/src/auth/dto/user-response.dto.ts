@@ -9,6 +9,18 @@ export class UserResponseDto implements SharedUser {
   @ApiProperty({ example: 'ada@example.com' })
   email: string;
 
+  @ApiProperty({
+    example: 'Ada',
+    description: 'Empty for accounts created before names were asked.',
+  })
+  firstName: string;
+
+  @ApiProperty({
+    example: 'Lovelace',
+    description: 'Empty for accounts created before names were asked.',
+  })
+  lastName: string;
+
   @ApiProperty({ format: 'date-time' })
   createdAt: string;
 
@@ -17,6 +29,8 @@ export class UserResponseDto implements SharedUser {
     return {
       id: user.id,
       email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
       createdAt: user.createdAt.toISOString(),
     };
   }

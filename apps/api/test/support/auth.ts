@@ -11,7 +11,12 @@ export async function signUp(
   const agent = request.agent(app.getHttpServer());
   await agent
     .post('/auth/register')
-    .send({ email, password: 'correct-horse' })
+    .send({
+      email,
+      password: 'correct-horse',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    })
     .expect(201);
   return agent;
 }

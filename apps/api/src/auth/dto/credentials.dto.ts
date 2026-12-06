@@ -1,7 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { AuthCredentials } from '@kanbase/shared';
+import type { AuthCredentials, RegisterRequest } from '@kanbase/shared';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { TextField } from '../../common/text-field.decorator.js';
 
 export class CredentialsDto implements AuthCredentials {
   @ApiProperty({ example: 'ada@example.com' })
@@ -18,4 +19,12 @@ export class CredentialsDto implements AuthCredentials {
   // Bounds the cost of hashing.
   @MaxLength(128)
   password: string;
+}
+
+export class RegisterDto extends CredentialsDto implements RegisterRequest {
+  @TextField(50, 'Ada')
+  firstName: string;
+
+  @TextField(50, 'Lovelace')
+  lastName: string;
 }

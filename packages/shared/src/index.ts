@@ -30,6 +30,10 @@ export const DEFAULT_BOARD_ICON: BoardIcon = 'board';
 export interface User {
   id: string;
   email: string;
+  /** Trimmed, 50 characters max. Empty for accounts created before names were asked. */
+  firstName: string;
+  /** Trimmed, 50 characters max. Empty for accounts created before names were asked. */
+  lastName: string;
   createdAt: string;
 }
 
@@ -82,6 +86,12 @@ export interface BoardDetail extends Board {
 export interface AuthCredentials {
   email: string;
   password: string;
+}
+
+/** POST /auth/register. Login only takes the credentials. */
+export interface RegisterRequest extends AuthCredentials {
+  firstName: string;
+  lastName: string;
 }
 
 export interface CreateBoardRequest {
