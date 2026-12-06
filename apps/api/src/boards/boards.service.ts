@@ -9,6 +9,7 @@ const boardFields = {
   id: true,
   title: true,
   description: true,
+  icon: true,
   createdAt: true,
 } as const;
 
@@ -24,12 +25,13 @@ export class BoardsService {
     });
   }
 
-  create(userId: string, { title, description }: CreateBoardDto) {
+  create(userId: string, { title, description, icon }: CreateBoardDto) {
     return this.prisma.board.create({
       data: {
         userId,
         title,
         description,
+        icon,
         lists: {
           create: DEFAULT_LISTS.map((listTitle, index) => ({
             title: listTitle,
