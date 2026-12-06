@@ -7,7 +7,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { Prisma, type User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CredentialsDto } from './dto/credentials.dto.js';
+import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -19,10 +19,17 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async register({ email, password }: CredentialsDto): Promise<User> {
+  async register({
+    email,
+    password,
+    firstName,
+    lastName,
+  }: RegisterDto): Promise<User> {
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
     try {
-      return await this.prisma.user.create({ data: { email, passwordHash } });
+      return await this.prisma.user.create({
+        data: { email, passwordHash, firstName, lastName },
+      });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
