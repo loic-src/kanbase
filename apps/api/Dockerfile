@@ -59,6 +59,12 @@ COPY --from=prod-deps /app/node_modules node_modules
 COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/apps/api/dist apps/api/dist
 
+# The API runs with node alone: drop the package managers of the base image,
+# whose own dependencies are a frequent source of CVEs.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+  /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 WORKDIR /app/apps/api
 USER node
 EXPOSE 3000

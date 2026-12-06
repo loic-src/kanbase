@@ -8,9 +8,10 @@
   "scripts": {
     "postinstall": "npm run build -w @kanbase/shared && npm run prisma:generate -w @kanbase/api",
     "build": "npm run build -w @kanbase/shared && npm run build -w @kanbase/api",
-    "lint": "npm run lint -w @kanbase/api",
+    "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test -w @kanbase/api",
-    "test:e2e": "npm run test:e2e -w @kanbase/api"
+    "test:e2e": "npm run test:e2e -w @kanbase/api",
+    "format:check": "npm run format:check --workspaces --if-present"
   }
 }

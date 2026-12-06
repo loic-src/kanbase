@@ -18,7 +18,8 @@ Depuis la racine :
 | `podman compose up -d db` | démarre Postgres seul (base de dev `kanbase`), pour travailler avec `npm run start:dev` |
 | `podman compose up -d --build` | stack complète en conteneurs : Postgres, migrations (`migrate`), API sur le port 3000 |
 | `npm run build` | build shared puis API |
-| `npm run lint` | oxlint (type-aware) sur l'API |
+| `npm run lint` | oxlint (type-aware) sur chaque workspace |
+| `npm run format:check` | Prettier sur chaque workspace (config unique : `.prettierrc` à la racine) |
 | `npm run typecheck` | `tsc --noEmit` sur chaque workspace |
 | `npm test` | tests unitaires de l'API (Vitest) |
 | `npm run test:e2e` | tests e2e de l'API (Vitest + Supertest) |
@@ -56,7 +57,9 @@ Swagger : http://localhost:3000/docs.
   - `runtime` (cible par défaut, ~340 Mo) : l'API seule (`node dist/main.js`), client Prisma sans CLI ni migrations. `docker build -f apps/api/Dockerfile .`
   - `migrate` : CLI Prisma, schéma et migrations ; lance `prisma migrate deploy` puis s'arrête. `docker build -f apps/api/Dockerfile --target migrate .`
 - `prisma` et `dotenv` sont des dépendances de dev. `@prisma/client` déclare `prisma` en dépendance pair optionnelle : `npm ci --omit=dev` le garde quand même. L'étape `prod-deps` le désinstalle avec npm 11 (npm 10 ne le retire pas) et échoue s'il reste.
-- `.github/workflows/ci.yml` : jobs Quality (lint, format, typecheck), Unit tests, API e2e tests (service Postgres, `TEST_DATABASE_URL`), Build (build + les deux images), et sur `main` uniquement Migrate production database. Node 22. Les runs de PR s'annulent entre eux, jamais ceux de `main`.
+- `.github/workflows/ci.yml` : jobs Quality (lint, format, typecheck), Unit tests, API e2e tests (service Postgres, `TEST_DATABASE_URL`, puis `prisma migrate diff --exit-code` : la base migrée doit correspondre exactement à `schema.prisma`), Dependency audit (`npm audit --omit=dev --audit-level=high`, en simple avertissement tant que la faille `effect` du CLI Prisma n'est pas corrigée), Build (build + les deux images + scan Trivy de l'image `runtime` : échoue sur une CVE haute ou critique corrigeable), et sur `main` uniquement Migrate production database.
+- `.github/workflows/codeql.yml` : analyse CodeQL (`security-extended`) sur chaque PR, sur `main` et chaque lundi. `.github/dependabot.yml` : mises à jour hebdomadaires npm (mineures et correctifs groupés), actions GitHub et image de base Docker.
+- L'image `runtime` supprime npm, npx, corepack et yarn : l'API tourne avec `node` seul, et le npm fourni par `node:22-alpine` concentrait toutes les CVE remontées par Trivy. Node 22. Les runs de PR s'annulent entre eux, jamais ceux de `main`.
 
 ## Workflow
 
