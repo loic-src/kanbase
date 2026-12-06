@@ -5,7 +5,12 @@ import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
 const DEFAULT_LISTS = ['À faire', 'En cours', 'Terminé'];
 
 /** Board fields exposed by the API (userId stays internal). */
-const boardFields = { id: true, title: true, createdAt: true } as const;
+const boardFields = {
+  id: true,
+  title: true,
+  description: true,
+  createdAt: true,
+} as const;
 
 @Injectable()
 export class BoardsService {
@@ -19,11 +24,12 @@ export class BoardsService {
     });
   }
 
-  create(userId: string, { title }: CreateBoardDto) {
+  create(userId: string, { title, description }: CreateBoardDto) {
     return this.prisma.board.create({
       data: {
         userId,
         title,
+        description,
         lists: {
           create: DEFAULT_LISTS.map((listTitle, index) => ({
             title: listTitle,
