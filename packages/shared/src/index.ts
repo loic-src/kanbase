@@ -19,6 +19,8 @@ export interface User {
 export interface Board {
   id: string;
   title: string;
+  /** Plain text, 280 characters max. */
+  description: string | null;
   createdAt: string;
 }
 
@@ -66,6 +68,8 @@ export interface AuthCredentials {
 
 export interface CreateBoardRequest {
   title: string;
+  /** Trimmed; blank or null means no description. */
+  description?: string | null;
 }
 export type UpdateBoardRequest = Partial<CreateBoardRequest>;
 

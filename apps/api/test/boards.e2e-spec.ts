@@ -27,7 +27,12 @@ describe('Boards (e2e)', () => {
 
   async function createBoard(agent: TestAgent, title = 'Projet') {
     const res = await agent.post('/boards').send({ title }).expect(201);
-    return res.body as { id: string; title: string; createdAt: string };
+    return res.body as {
+      id: string;
+      title: string;
+      description: string | null;
+      createdAt: string;
+    };
   }
 
   it('requires authentication', async () => {
@@ -48,8 +53,18 @@ describe('Boards (e2e)', () => {
       expect(res.body).toEqual({
         id: expect.any(String),
         title: 'Freelance',
+        description: null,
         createdAt: expect.any(String),
       });
+    });
+
+    it('creates a board with a description, trimmed', async () => {
+      const res = await ada
+        .post('/boards')
+        .send({ title: 'Freelance', description: '  Les clients de 2026.  ' })
+        .expect(201);
+
+      expect(res.body.description).toBe('Les clients de 2026.');
     });
 
     it('creates the default lists in order', async () => {
@@ -74,6 +89,11 @@ describe('Boards (e2e)', () => {
       ['an empty title', { title: '   ' }],
       ['a title over 100 characters', { title: 'x'.repeat(101) }],
       ['a non-string title', { title: 42 }],
+      [
+        'a description over 280 characters',
+        { title: 'x', description: 'x'.repeat(281) },
+      ],
+      ['a non-string description', { title: 'x', description: 42 }],
     ])('returns 400 for %s', async (_label, body) => {
       await ada.post('/boards').send(body).expect(400);
     });
@@ -93,6 +113,22 @@ describe('Boards (e2e)', () => {
         'Second',
       ]);
     });
+
+    it('includes the description of each board', async () => {
+      await ada
+        .post('/boards')
+        .send({ title: 'Freelance', description: 'Les clients.' })
+        .expect(201);
+
+      const res = await ada.get('/boards').expect(200);
+
+      expect(res.body[0]).toEqual({
+        id: expect.any(String),
+        title: 'Freelance',
+        description: 'Les clients.',
+        createdAt: expect.any(String),
+      });
+    });
   });
 
   describe('GET /boards/:id', () => {
@@ -104,6 +140,7 @@ describe('Boards (e2e)', () => {
       expect(res.body).toMatchObject({
         id: board.id,
         title: 'Projet',
+        description: null,
         createdAt: board.createdAt,
       });
       expect(res.body).not.toHaveProperty('userId');
@@ -145,6 +182,48 @@ describe('Boards (e2e)', () => {
         .expect(200);
 
       expect(res.body).toEqual({ ...board, title: 'Renommé' });
+    });
+
+    it('sets the description, then clears it with null', async () => {
+      const board = await createBoard(ada);
+
+      const set = await ada
+        .patch(`/boards/${board.id}`)
+        .send({ description: 'Site vitrine du studio.' })
+        .expect(200);
+      expect(set.body).toEqual({
+        ...board,
+        description: 'Site vitrine du studio.',
+      });
+
+      const cleared = await ada
+        .patch(`/boards/${board.id}`)
+        .send({ description: null })
+        .expect(200);
+      expect(cleared.body.description).toBeNull();
+    });
+
+    it('stores a blank description as null', async () => {
+      const board = await createBoard(ada);
+      await ada
+        .patch(`/boards/${board.id}`)
+        .send({ description: 'Texte' })
+        .expect(200);
+
+      const res = await ada
+        .patch(`/boards/${board.id}`)
+        .send({ description: '   ' })
+        .expect(200);
+
+      expect(res.body.description).toBeNull();
+    });
+
+    it('returns 400 for a description over 280 characters', async () => {
+      const board = await createBoard(ada);
+      await ada
+        .patch(`/boards/${board.id}`)
+        .send({ description: 'x'.repeat(281) })
+        .expect(400);
     });
 
     it("returns 404 for another user's board and leaves it unchanged", async () => {
