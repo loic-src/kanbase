@@ -10,6 +10,23 @@ export const Priority = {
 } as const;
 export type Priority = (typeof Priority)[keyof typeof Priority];
 
+/**
+ * Board icon keys, in the picker's order: the default, then 8 per theme
+ * (work, creation, tech, commerce, personal). The front maps each key to a
+ * drawing; the API only checks the key.
+ */
+// prettier-ignore
+export const BOARD_ICONS = [
+  'board',
+  /* Travail */ 'briefcase', 'users', 'contract', 'receipt', 'chart', 'target', 'calendar', 'mail',
+  /* Création */ 'camera', 'palette', 'pencil', 'video', 'music', 'mic', 'layout', 'type',
+  /* Tech */ 'code', 'terminal', 'server', 'smartphone', 'globe', 'bug', 'database', 'lock',
+  /* Commerce */ 'cart', 'store', 'package', 'card', 'tag', 'megaphone', 'handshake', 'coins',
+  /* Perso */ 'home', 'plane', 'heart', 'dumbbell', 'book', 'graduation', 'sprout', 'gift',
+] as const;
+export type BoardIcon = (typeof BOARD_ICONS)[number];
+export const DEFAULT_BOARD_ICON: BoardIcon = 'board';
+
 export interface User {
   id: string;
   email: string;
@@ -25,6 +42,7 @@ export interface Board {
   title: string;
   /** Plain text, 280 characters max. */
   description: string | null;
+  icon: BoardIcon;
   createdAt: string;
 }
 
@@ -80,6 +98,8 @@ export interface CreateBoardRequest {
   title: string;
   /** Trimmed; blank or null means no description. */
   description?: string | null;
+  /** Omitted: `board`. */
+  icon?: BoardIcon;
 }
 export type UpdateBoardRequest = Partial<CreateBoardRequest>;
 

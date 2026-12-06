@@ -34,6 +34,8 @@ model Board {
   title       String
   /// Plain text, 280 characters max; null when there is none.
   description String?
+  /// Icon key from BOARD_ICONS (@kanbase/shared); checked by the DTO.
+  icon        String   @default("board")
   createdAt   DateTime @default(now())
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   lists       List[]

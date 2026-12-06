@@ -1,8 +1,14 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import type { CreateBoardRequest, UpdateBoardRequest } from '@kanbase/shared';
+import {
+  BOARD_ICONS,
+  DEFAULT_BOARD_ICON,
+  type BoardIcon,
+  type CreateBoardRequest,
+  type UpdateBoardRequest,
+} from '@kanbase/shared';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Omittable } from '../../common/omittable.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
 
@@ -24,12 +30,24 @@ function DescriptionField() {
   );
 }
 
+/** One of the 41 icon keys; may be omitted, not null. */
+function IconField() {
+  return applyDecorators(
+    ApiPropertyOptional({ enum: BOARD_ICONS, default: DEFAULT_BOARD_ICON }),
+    Omittable(),
+    IsIn(BOARD_ICONS),
+  );
+}
+
 export class CreateBoardDto implements CreateBoardRequest {
   @TextField(100, 'Freelance')
   title: string;
 
   @DescriptionField()
   description?: string | null;
+
+  @IconField()
+  icon?: BoardIcon;
 }
 
 // Not PartialType(): it adds @IsOptional(), which would let null through.
@@ -40,4 +58,7 @@ export class UpdateBoardDto implements UpdateBoardRequest {
 
   @DescriptionField()
   description?: string | null;
+
+  @IconField()
+  icon?: BoardIcon;
 }
