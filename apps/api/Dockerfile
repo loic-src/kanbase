@@ -25,10 +25,14 @@ FROM build AS migrate
 # Downloads the migration engine (skipped by --ignore-scripts above); the
 # image runs as a non-root user that cannot write to node_modules. The
 # OpenSSL 3 libraries it links against are already in node:22-alpine.
-RUN npm rebuild @prisma/engines prisma
+RUN npm rebuild @prisma/engines prisma \
+ # npm is not needed past this point (see the runtime stage).
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+  /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app/apps/api
 USER node
-CMD ["npx", "prisma", "migrate", "deploy"]
+CMD ["node", "../../node_modules/prisma/build/index.js", "migrate", "deploy"]
 
 # --- prod-deps: production node_modules, without the Prisma CLI ---
 FROM node:22-alpine AS prod-deps

@@ -88,13 +88,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      # Warning only for now: the Prisma CLI pulls a vulnerable `effect`
-      # (GHSA-7589-6fvf-x4pw) with no fix yet. Make it blocking once fixed.
-      - name: npm audit (production dependencies, high and above)
-        run: |
-          if ! npm audit --omit=dev --audit-level=high; then
-            echo "::warning title=npm audit::High or critical vulnerabilities in production dependencies, see the log above"
-          fi
+      # Dev dependencies included: the Prisma CLI runs against the production
+      # database (migrate job and image).
+      - run: npm audit --audit-level=high
 
   build:
     name: Build
@@ -109,8 +105,10 @@ jobs:
       - run: npm run build
       - name: Build API Docker image
         run: docker build -f apps/api/Dockerfile --target runtime -t kanbase-api:ci .
-      # Fails on a high or critical CVE that has a fix (OS packages and
-      # node_modules of the image that goes to production).
+      - name: Build migration Docker image
+        run: docker build -f apps/api/Dockerfile --target migrate -t kanbase-api-migrate:ci .
+      # Fail on a high or critical CVE that has a fix (OS packages and
+      # node_modules of each image).
       - name: Scan API Docker image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -118,8 +116,13 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
-      - name: Build migration Docker image
-        run: docker build -f apps/api/Dockerfile --target migrate -t kanbase-api-migrate:ci .
+      - name: Scan migration Docker image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: kanbase-api-migrate:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
 
   # Applies the migrations to production once every check is green. Railway
   # ("Wait for CI") deploys the API only after this job succeeds.
