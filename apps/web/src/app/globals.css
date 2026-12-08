@@ -109,14 +109,3 @@
     font-family: var(--font-sans);
   }
 }
-
-/* Logo: one file per theme (the gaps between the slabs match the background). */
-.logo-dark {
-  display: none;
-}
-[data-theme='dark'] .logo-light {
-  display: none;
-}
-[data-theme='dark'] .logo-dark {
-  display: block;
-}
