@@ -5,5 +5,12 @@
   "Home": {
     "comingSoon": "Kanbase is coming soon.",
     "language": "Language"
+  },
+  "Errors": {
+    "network": "Can't reach Kanbase. Check your internet connection, then try again.",
+    "server": "Kanbase isn't responding right now. Try again in a moment.",
+    "tooManyAttempts": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "tooManyAttemptsLater": "Too many attempts. Try again later.",
+    "unknown": "Something went wrong. Try again."
   }
 }
