@@ -57,7 +57,7 @@ curl -b cookies.txt http://localhost:3000/boards
 | `GET`    | `/boards`                  | signed in       | my boards, oldest first                                                            |
 | `POST`   | `/boards`                  | signed in       | creates a board, with the lists « À faire », « En cours », « Terminé »             |
 | `GET`    | `/boards/:id`              | owner           | the whole board: lists, cards and checklists, sorted by position                   |
-| `PATCH`  | `/boards/:id`              | owner           | renames the board or changes its description or icon                              |
+| `PATCH`  | `/boards/:id`              | owner           | renames the board or changes its description or icon                               |
 | `DELETE` | `/boards/:id`              | owner           | deletes the board and everything in it                                             |
 | `POST`   | `/lists`                   | owner           | creates a list in a board                                                          |
 | `PATCH`  | `/lists/:id`               | owner           | renames or moves the list (`position`)                                             |
@@ -143,4 +143,4 @@ The API image contains neither the Prisma CLI nor the migrations. Locally, `comp
 
 ## Deployment
 
-The API runs on Railway, with a Railway Postgres database. On every merge into `main`, the GitHub Actions CI applies the migrations to the production database (`Migrate production database` job), then Railway, which waits for a green CI, builds and deploys the image. Its healthcheck calls `/health`: a version that cannot reach the database is not put online.
+The API runs on Railway, with a Railway Postgres database. The diagrams of the [architecture](../../README.md#architecture) and of the [CI/CD pipeline](../../README.md#quality-and-deployment) are in the main README. On every merge into `main`, the GitHub Actions CI applies the migrations to the production database (`Migrate production database` job), then Railway, which waits for a green CI, builds and deploys the image. Its healthcheck calls `/health`: a version that cannot reach the database is not put online.
