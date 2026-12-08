@@ -59,7 +59,20 @@
     "newBoard": "Nouveau tableau",
     "createdOn": "Créé le {date}",
     "emptyTitle": "Créez votre premier tableau",
-    "emptyText": "Un tableau par projet : il commence avec trois listes, À faire, En cours et Terminé."
+    "emptyText": "Un tableau par projet : il commence avec trois listes, À faire, En cours et Terminé.",
+    "actions": "Actions du tableau {title}",
+    "edit": "Modifier…",
+    "delete": "Supprimer",
+    "search": "Rechercher un tableau",
+    "clearSearch": "Effacer la recherche",
+    "matchCount": "{shown} sur {total}",
+    "noMatchTitle": "Aucun tableau ne correspond à « {query} »",
+    "noMatchText": "La recherche porte sur le titre et la description des tableaux.",
+    "sortBy": "Trier :",
+    "sortLabel": "Trier les tableaux",
+    "sortNewest": "Plus récents",
+    "sortOldest": "Plus anciens",
+    "sortName": "Nom (A → Z)"
   },
   "Account": {
     "menuLabel": "Compte de {name}",
@@ -81,6 +94,14 @@
     "cancel": "Annuler",
     "create": "Créer le tableau",
     "titleRequired": "Indiquez un titre.",
-    "tooLong": "{max} caractères maximum."
+    "tooLong": "{max} caractères maximum.",
+    "editTitle": "Modifier le tableau",
+    "save": "Enregistrer"
+  },
+  "DeleteBoard": {
+    "title": "Supprimer le tableau ?",
+    "text": "« {title} » sera supprimé avec toutes ses listes et ses cartes, archivées comprises. Impossible de revenir en arrière.",
+    "cancel": "Annuler",
+    "confirm": "Supprimer le tableau"
   }
 }

@@ -4,14 +4,23 @@ import type { Board } from '@kanbase/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import { BoardActionsMenu } from './board-actions-menu';
 import { boardHue } from './board-hue';
 
 /**
  * A board on « Mes tableaux » (design system BoardTile): tinted cover in
- * the board's colour, title (the whole tile opens the board), date and
- * description.
+ * the board's colour, title (the whole tile opens the board), date,
+ * description, and the « … » menu on the cover.
  */
-export function BoardTile({ board }: { board: Board }) {
+export function BoardTile({
+  board,
+  onEdit,
+  onDelete,
+}: {
+  board: Board;
+  onEdit: (board: Board, opener: HTMLButtonElement) => void;
+  onDelete: (board: Board, opener: HTMLButtonElement) => void;
+}) {
   const t = useTranslations('Boards');
   const format = useFormatter();
   const colour = {
@@ -46,6 +55,13 @@ export function BoardTile({ board }: { board: Board }) {
           </p>
         )}
       </div>
+      {/* Above the link that covers the tile: a click here opens the menu. */}
+      <BoardActionsMenu
+        title={board.title}
+        onEdit={(opener) => onEdit(board, opener)}
+        onDelete={(opener) => onDelete(board, opener)}
+        className="absolute top-1.5 right-1.5 z-1 text-ink enabled:hover:bg-card/70"
+      />
     </li>
   );
 }

@@ -40,6 +40,7 @@ function answer(byPath: Record<string, unknown>) {
 beforeEach(() => {
   api.mockReset();
   stubMatchMedia(false);
+  localStorage.clear();
 });
 
 describe('BoardsPage', () => {
@@ -144,5 +145,176 @@ describe('BoardsPage', () => {
     await Promise.resolve();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('heading')).toBeNull();
+  });
+
+  describe('search and sort', () => {
+    const three = [
+      { ...board('b1', 'Site du studio', '2026-12-01T10:00:00.000Z') },
+      {
+        ...board('b2', 'Comptabilité 2026', '2026-11-12T10:00:00.000Z'),
+        description: 'Factures et notes de frais.',
+      },
+      { ...board('b3', 'Atelier', '2026-10-01T10:00:00.000Z') },
+    ];
+    const tiles = () =>
+      within(screen.getByRole('list'))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+    const search = () =>
+      screen.getByRole('searchbox', {
+        name: 'Rechercher un tableau',
+      });
+
+    async function ready() {
+      answer({ '/auth/me': user, '/boards': three });
+      renderIntl(<BoardsPage />);
+      await screen.findByRole('list');
+    }
+
+    it('offers a search and a sort as soon as there is a board', async () => {
+      await ready();
+      expect(search()).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: /Trier : Plus récents/ }),
+      ).toBeTruthy();
+    });
+
+    it('offers neither before the first board', async () => {
+      answer({ '/auth/me': user, '/boards': [] });
+      renderIntl(<BoardsPage />);
+      await screen.findByRole('heading', {
+        name: 'Créez votre premier tableau',
+      });
+      expect(screen.queryByRole('searchbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: /Trier/ })).toBeNull();
+    });
+
+    it('filters as one types, counting the matches', async () => {
+      await ready();
+      fireEvent.change(search(), { target: { value: 'factures' } });
+      expect(tiles()).toEqual(['Comptabilité 2026']);
+      const heading = screen.getByRole('heading', { name: 'Mes tableaux' });
+      expect(heading.parentElement?.textContent).toContain('1 sur 3');
+    });
+
+    it('clears the search from the field', async () => {
+      await ready();
+      fireEvent.change(search(), { target: { value: 'compta' } });
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Effacer la recherche' }),
+      );
+      expect((search() as HTMLInputElement).value).toBe('');
+      expect(tiles()).toHaveLength(3);
+      expect(document.activeElement).toBe(search());
+    });
+
+    it('says when nothing matches, and offers to clear', async () => {
+      await ready();
+      fireEvent.change(search(), { target: { value: 'devis' } });
+      expect(
+        screen.getByRole('heading', {
+          name: 'Aucun tableau ne correspond à «\u00a0devis\u00a0»',
+        }),
+      ).toBeTruthy();
+      expect(screen.queryByRole('list')).toBeNull();
+      const [, inEmptyState] = screen.getAllByRole('button', {
+        name: 'Effacer la recherche',
+      });
+      fireEvent.click(inEmptyState!);
+      expect(tiles()).toHaveLength(3);
+      expect(document.activeElement).toBe(search());
+    });
+
+    it('sorts by name and keeps the choice', async () => {
+      await ready();
+      expect(tiles()).toEqual([
+        'Site du studio',
+        'Comptabilité 2026',
+        'Atelier',
+      ]);
+      fireEvent.keyDown(screen.getByRole('button', { name: /Trier/ }), {
+        key: 'Enter',
+      });
+      fireEvent.click(
+        screen.getByRole('menuitemradio', { name: 'Nom (A → Z)' }),
+      );
+      expect(tiles()).toEqual([
+        'Atelier',
+        'Comptabilité 2026',
+        'Site du studio',
+      ]);
+      expect(
+        screen.getByRole('button', { name: /Trier : Nom \(A → Z\)/ }),
+      ).toBeTruthy();
+      expect(localStorage.getItem('kanbase-boards-sort')).toBe('name');
+    });
+
+    it('starts with the saved sort', async () => {
+      localStorage.setItem('kanbase-boards-sort', 'oldest');
+      await ready();
+      expect(tiles()).toEqual([
+        'Atelier',
+        'Comptabilité 2026',
+        'Site du studio',
+      ]);
+    });
+  });
+
+  describe('board actions', () => {
+    const compta = {
+      ...board('b1', 'Comptabilité 2026', '2026-11-12T10:00:00.000Z'),
+      description: 'Factures.',
+    };
+    const openActions = () =>
+      fireEvent.keyDown(
+        screen.getByRole('button', {
+          name: 'Actions du tableau Comptabilité 2026',
+        }),
+        { key: 'Enter' },
+      );
+
+    it('edits a board from its tile', async () => {
+      answer({ '/auth/me': user, '/boards': [compta] });
+      renderIntl(<BoardsPage />);
+      await screen.findByRole('list');
+      openActions();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier…' }));
+      const dialog = screen.getByRole('dialog', {
+        name: 'Modifier le tableau',
+      });
+      expect(
+        (within(dialog).getByLabelText('Titre') as HTMLInputElement).value,
+      ).toBe('Comptabilité 2026');
+    });
+
+    it('deletes a board from its tile, then the focus goes to Nouveau tableau', async () => {
+      let boards: unknown[] = [compta];
+      api.mockImplementation((path: string, init?: { method?: string }) => {
+        if (path === '/auth/me') return Promise.resolve(user);
+        if (init?.method === 'DELETE') {
+          boards = [];
+          return Promise.resolve(undefined);
+        }
+        return Promise.resolve(boards);
+      });
+      renderIntl(<BoardsPage />);
+      await screen.findByRole('list');
+      openActions();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'Supprimer le tableau',
+        }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await screen.findByRole('heading', {
+        name: 'Créez votre premier tableau',
+      });
+      const [header] = screen.getAllByRole('button', {
+        name: 'Nouveau tableau',
+      });
+      await waitFor(() => expect(document.activeElement).toBe(header));
+    });
   });
 });

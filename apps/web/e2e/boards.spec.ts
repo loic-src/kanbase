@@ -1,5 +1,5 @@
 import type { BoardDetail } from '@kanbase/shared';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openAccountMenu, signUp } from './support';
 
 test('creates a first board, with its description', async ({ page }) => {
@@ -81,6 +81,110 @@ test('a board created in English has English lists', async ({ page }) => {
   ]);
 });
 
+/** Creates a board through the API, as the signed-in page would. */
+async function createBoard(
+  page: Page,
+  title: string,
+  description?: string,
+): Promise<void> {
+  const response = await page.request.post('/api/boards', {
+    data: { title, ...(description && { description }), locale: 'fr' },
+  });
+  expect(response.ok()).toBe(true);
+}
+
+const tile = (page: Page, title: string) =>
+  page.getByRole('listitem').filter({ hasText: title });
+
+test('edits a board from its tile', async ({ page }) => {
+  await signUp(page);
+  await createBoard(page, 'Comptabilité 2026', 'Factures.');
+  await page.reload();
+
+  await page
+    .getByRole('button', { name: 'Actions du tableau Comptabilité 2026' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Modifier…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Modifier le tableau' });
+  await expect(dialog.getByLabel('Titre')).toBeFocused();
+  await dialog.getByLabel('Titre').fill('Compta 2027');
+  await dialog.getByLabel(/Description/).fill('');
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Actions du tableau Compta 2027' }),
+  ).toBeFocused();
+  await page.reload();
+  await expect(tile(page, 'Compta 2027')).not.toContainText('Factures.');
+});
+
+test('deletes a board after confirming', async ({ page }) => {
+  await signUp(page);
+  await createBoard(page, 'Brouillon');
+  await createBoard(page, 'Comptabilité 2026');
+  await page.reload();
+
+  await page
+    .getByRole('button', { name: 'Actions du tableau Brouillon' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Supprimer le tableau ?',
+  });
+  await expect(dialog).toContainText('«\u00a0Brouillon\u00a0» sera supprimé');
+  await dialog.getByRole('button', { name: 'Supprimer le tableau' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(tile(page, 'Brouillon')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Nouveau tableau' }),
+  ).toBeFocused();
+  // Radix menu + dialog: the page must take clicks again once both are gone.
+  await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none');
+  await page.reload();
+  await expect(tile(page, 'Brouillon')).toHaveCount(0);
+  await expect(tile(page, 'Comptabilité 2026')).toHaveCount(1);
+});
+
+test('searches and sorts the boards, keeping the sort', async ({ page }) => {
+  await signUp(page);
+  await createBoard(page, 'Site du studio');
+  await createBoard(page, 'Comptabilité 2026', 'Factures et notes de frais.');
+  await createBoard(page, 'Atelier');
+  await page.reload();
+  const titles = page.getByRole('list').getByRole('link');
+
+  await page
+    .getByRole('searchbox', { name: 'Rechercher un tableau' })
+    .fill('compta');
+  await expect(titles).toHaveText(['Comptabilité 2026']);
+  await expect(page.getByText('1 sur 3')).toBeVisible();
+
+  await page.getByRole('searchbox').fill('devis');
+  await expect(
+    page.getByRole('heading', {
+      name: 'Aucun tableau ne correspond à «\u00a0devis\u00a0»',
+    }),
+  ).toBeVisible();
+  await page.getByRole('searchbox').press('Escape');
+  await expect(titles).toHaveCount(3);
+
+  await page.getByRole('button', { name: /Trier/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Nom (A → Z)' }).click();
+  await expect(titles).toHaveText([
+    'Atelier',
+    'Comptabilité 2026',
+    'Site du studio',
+  ]);
+  await page.reload();
+  await expect(titles).toHaveText([
+    'Atelier',
+    'Comptabilité 2026',
+    'Site du studio',
+  ]);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -89,5 +193,23 @@ test.describe('on a phone', () => {
     const title = page.getByRole('heading', { name: 'Mes tableaux' });
     // One line of text: the 30 px line height.
     expect((await title.boundingBox())!.height).toBeLessThanOrEqual(30);
+  });
+
+  test('puts the search under the title, on the whole width', async ({
+    page,
+  }) => {
+    await signUp(page);
+    await createBoard(page, 'Comptabilité 2026');
+    await page.reload();
+    const search = page.getByRole('searchbox');
+    const box = (await search.boundingBox())!;
+    const title = (await page
+      .getByRole('heading', { name: 'Mes tableaux' })
+      .boundingBox())!;
+    expect(box.y).toBeGreaterThan(title.y + title.height);
+    const scrolls = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(scrolls).toBe(false);
   });
 });

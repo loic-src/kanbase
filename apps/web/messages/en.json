@@ -59,7 +59,20 @@
     "newBoard": "New board",
     "createdOn": "Created on {date}",
     "emptyTitle": "Create your first board",
-    "emptyText": "One board per project: it starts with three lists, To do, In progress and Done."
+    "emptyText": "One board per project: it starts with three lists, To do, In progress and Done.",
+    "actions": "Actions for board {title}",
+    "edit": "Edit…",
+    "delete": "Delete",
+    "search": "Search boards",
+    "clearSearch": "Clear search",
+    "matchCount": "{shown} of {total}",
+    "noMatchTitle": "No board matches “{query}”",
+    "noMatchText": "The search looks at the boards’ titles and descriptions.",
+    "sortBy": "Sort:",
+    "sortLabel": "Sort boards",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "sortName": "Name (A → Z)"
   },
   "Account": {
     "menuLabel": "Account of {name}",
@@ -81,6 +94,14 @@
     "cancel": "Cancel",
     "create": "Create board",
     "titleRequired": "Enter a title.",
-    "tooLong": "{max} characters maximum."
+    "tooLong": "{max} characters maximum.",
+    "editTitle": "Edit board",
+    "save": "Save"
+  },
+  "DeleteBoard": {
+    "title": "Delete board?",
+    "text": "“{title}” will be deleted with all its lists and cards, archived ones included. This can’t be undone.",
+    "cancel": "Cancel",
+    "confirm": "Delete board"
   }
 }

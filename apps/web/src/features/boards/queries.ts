@@ -1,8 +1,12 @@
 'use client';
 
-import type { Board, CreateBoardRequest } from '@kanbase/shared';
+import type {
+  Board,
+  CreateBoardRequest,
+  UpdateBoardRequest,
+} from '@kanbase/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from '../../lib/api';
+import { ApiError, apiFetch } from '../../lib/api';
 import { newestFirst } from './board-hue';
 
 export const BOARDS_KEY = ['boards'] as const;
@@ -22,6 +26,34 @@ export function useCreateBoard() {
   return useMutation({
     mutationFn: (request: CreateBoardRequest) =>
       apiFetch<Board>('/boards', { method: 'POST', body: request }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: BOARDS_KEY }),
+  });
+}
+
+/** Saves a board's title and description, then lists the boards again. */
+export function useUpdateBoard() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...request }: UpdateBoardRequest & { id: string }) =>
+      apiFetch<Board>(`/boards/${id}`, { method: 'PATCH', body: request }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: BOARDS_KEY }),
+  });
+}
+
+/**
+ * Deletes a board, then lists the boards again. A board already gone
+ * (deleted in another tab: 404) counts as deleted.
+ */
+export function useDeleteBoard() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await apiFetch<void>(`/boards/${id}`, { method: 'DELETE' });
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: BOARDS_KEY }),
   });
 }

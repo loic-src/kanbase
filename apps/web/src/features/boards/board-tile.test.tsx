@@ -1,6 +1,6 @@
 import type { Board } from '@kanbase/shared';
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
 import { boardHue } from './board-hue';
 import { BoardTile } from './board-tile';
@@ -12,13 +12,22 @@ const compta: Board = {
   createdAt: '2026-11-12T10:00:00.000Z',
 };
 
+const onEdit = vi.fn();
+const onDelete = vi.fn();
+
 const inList = (board: Board, locale: 'fr' | 'en' = 'fr') =>
   renderIntl(
     <ul>
-      <BoardTile board={board} />
+      <BoardTile board={board} onEdit={onEdit} onDelete={onDelete} />
     </ul>,
     locale,
   );
+
+const openMenu = (name = 'Actions du tableau Comptabilité 2026') => {
+  const button = screen.getByRole('button', { name });
+  fireEvent.keyDown(button, { key: 'Enter' });
+  return button;
+};
 
 describe('BoardTile', () => {
   it('links to the board by its title', () => {
@@ -43,7 +52,41 @@ describe('BoardTile', () => {
 
   it('has no icon, only its colour band', () => {
     const { container } = inList(compta);
-    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelector('li > :not(button) svg')).toBeNull();
+  });
+
+  it('has a menu named after the board, outside its link', () => {
+    inList(compta, 'en');
+    const button = screen.getByRole('button', {
+      name: 'Actions for board Comptabilité 2026',
+    });
+    expect(button.getAttribute('aria-haspopup')).toBe('menu');
+    expect(button.closest('a')).toBeNull();
+  });
+
+  it('offers to edit or delete the board', () => {
+    inList(compta);
+    openMenu();
+    const items = screen
+      .getAllByRole('menuitem')
+      .map((item) => item.textContent);
+    expect(items).toEqual(['Modifier…', 'Supprimer']);
+  });
+
+  it('asks the page to edit the board, giving the menu button', () => {
+    onEdit.mockReset();
+    inList(compta);
+    const button = openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier…' }));
+    expect(onEdit).toHaveBeenCalledWith(compta, button);
+  });
+
+  it('asks the page to delete the board, giving the menu button', () => {
+    onDelete.mockReset();
+    inList(compta);
+    const button = openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+    expect(onDelete).toHaveBeenCalledWith(compta, button);
   });
 
   it('takes its colour from the board id', () => {
