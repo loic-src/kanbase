@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { themeInitScript } from '../lib/theme';
+import { Providers } from './providers';
 import '../styles/ds/kanbase-tokens.css';
 import '../styles/ds/bundle.css';
 import './globals.css';
@@ -27,7 +28,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Sets data-theme before the first paint: no flash of the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
