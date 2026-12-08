@@ -101,6 +101,25 @@ describe('Boards (e2e)', () => {
       ]);
     });
 
+    it.each([
+      ['English', 'en', ['To do', 'In progress', 'Done']],
+      ['French', 'fr', ['À faire', 'En cours', 'Terminé']],
+    ])(
+      'creates the default lists in %s when asked',
+      async (_label, locale, expected) => {
+        const created = await ada
+          .post('/boards')
+          .send({ title: 'Perso', locale })
+          .expect(201);
+
+        const res = await ada.get(`/boards/${created.body.id}`).expect(200);
+
+        expect(res.body.lists.map((l: { title: string }) => l.title)).toEqual(
+          expected,
+        );
+      },
+    );
+
     it('trims the title', async () => {
       const board = await createBoard(ada, '  Perso  ');
       expect(board.title).toBe('Perso');
@@ -119,6 +138,8 @@ describe('Boards (e2e)', () => {
       ['an unknown icon', { title: 'x', icon: 'rocket' }],
       ['a null icon', { title: 'x', icon: null }],
       ['a non-string icon', { title: 'x', icon: 42 }],
+      ['an unknown locale', { title: 'x', locale: 'de' }],
+      ['a null locale', { title: 'x', locale: null }],
     ])('returns 400 for %s', async (_label, body) => {
       await ada.post('/boards').send(body).expect(400);
     });
@@ -309,6 +330,17 @@ describe('Boards (e2e)', () => {
     it('returns 400 for a null title', async () => {
       const board = await createBoard(ada);
       await ada.patch(`/boards/${board.id}`).send({ title: null }).expect(400);
+    });
+
+    it('refuses a locale: it only names the lists at creation', async () => {
+      const board = await createBoard(ada);
+      await ada
+        .patch(`/boards/${board.id}`)
+        .send({ title: 'Renommé', locale: 'en' })
+        .expect(400);
+
+      const res = await ada.get(`/boards/${board.id}`).expect(200);
+      expect(res.body.title).toBe('Projet');
     });
   });
 

@@ -3,7 +3,9 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   BOARD_ICONS,
   DEFAULT_BOARD_ICON,
+  LOCALES,
   type BoardIcon,
+  type Locale,
   type CreateBoardRequest,
   type UpdateBoardRequest,
 } from '@kanbase/shared';
@@ -39,6 +41,19 @@ function IconField() {
   );
 }
 
+/** Language of the default lists; may be omitted (French), not null. */
+function LocaleField() {
+  return applyDecorators(
+    ApiPropertyOptional({
+      enum: LOCALES,
+      default: 'fr',
+      description: 'Language of the default lists, at creation only.',
+    }),
+    Omittable(),
+    IsIn(LOCALES),
+  );
+}
+
 export class CreateBoardDto implements CreateBoardRequest {
   @TextField(100, 'Freelance')
   title: string;
@@ -48,6 +63,9 @@ export class CreateBoardDto implements CreateBoardRequest {
 
   @IconField()
   icon?: BoardIcon;
+
+  @LocaleField()
+  locale?: Locale;
 }
 
 // Not PartialType(): it adds @IsOptional(), which would let null through.
