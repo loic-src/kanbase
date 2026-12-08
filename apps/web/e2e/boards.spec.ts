@@ -1,0 +1,86 @@
+import type { BoardDetail } from '@kanbase/shared';
+import { expect, test } from '@playwright/test';
+import { openAccountMenu, signUp } from './support';
+
+test('creates a first board, with its icon and description', async ({
+  page,
+}) => {
+  await signUp(page);
+  await expect(
+    page.getByRole('heading', { name: 'Créez votre premier tableau' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Nouveau tableau' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Nouveau tableau' });
+  await dialog.getByRole('button', { name: /Icône : Tableau/ }).click();
+  await page.getByRole('radio', { name: 'Facture' }).click();
+  await dialog.getByLabel('Titre du tableau').fill('Comptabilité 2026');
+  await dialog.getByLabel(/Description/).fill('Factures et notes de frais.');
+  await dialog.getByRole('button', { name: 'Créer le tableau' }).click();
+
+  await expect(dialog).toBeHidden();
+  const tile = page
+    .getByRole('listitem')
+    .filter({ hasText: 'Comptabilité 2026' });
+  await expect(tile).toContainText('Créé le');
+  await expect(tile).toContainText('Factures et notes de frais.');
+
+  await page.reload();
+  await expect(
+    page.getByRole('link', { name: 'Comptabilité 2026' }),
+  ).toBeVisible();
+});
+
+test('keeps a long title inside its tile', async ({ page }) => {
+  await signUp(page);
+  const title = 'a'.repeat(100);
+  await page.getByRole('button', { name: 'Nouveau tableau' }).first().click();
+  await page.getByLabel('Titre du tableau').fill(title);
+  await page.getByRole('button', { name: 'Créer le tableau' }).click();
+
+  const tile = page.getByRole('listitem').filter({ hasText: title });
+  const grid = page.getByRole('list');
+  const tileBox = await tile.boundingBox();
+  const gridBox = await grid.boundingBox();
+  expect(tileBox!.width).toBeLessThanOrEqual(gridBox!.width);
+  const scrolls = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(scrolls).toBe(false);
+});
+
+test('switches to the dark theme from the account menu', async ({ page }) => {
+  await signUp(page);
+  const menu = await openAccountMenu(page);
+  await menu.getByRole('menuitemradio', { name: 'Sombre' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('a board created in English has English lists', async ({ page }) => {
+  await signUp(page);
+  const menu = await openAccountMenu(page);
+  await menu.getByRole('menuitem', { name: /Langue/ }).click();
+  await menu.getByRole('menuitemradio', { name: 'English' }).click();
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'New board' }).first().click();
+  await page.getByLabel('Board title').fill('Launch');
+  const created = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/boards') &&
+      response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Create board' }).click();
+  const { id } = (await (await created).json()) as { id: string };
+
+  const board = (await (
+    await page.request.get(`/api/boards/${id}`)
+  ).json()) as BoardDetail;
+  expect(board.lists.map((list) => list.title)).toEqual([
+    'To do',
+    'In progress',
+    'Done',
+  ]);
+});

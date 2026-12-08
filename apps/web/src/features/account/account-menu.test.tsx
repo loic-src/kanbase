@@ -72,6 +72,13 @@ describe('AccountMenu', () => {
         .getAttribute('aria-checked'),
     ).toBe('true');
 
+    // A segmented control: the chosen option is raised, without a check.
+    expect(
+      screen
+        .getByRole('menuitemradio', { name: 'Système' })
+        .querySelector('svg'),
+    ).toBeNull();
+
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Sombre' }));
 
     expect(localStorage.getItem('kanbase-theme')).toBe('dark');

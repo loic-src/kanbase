@@ -3,8 +3,7 @@
     "description": "A kanban to organise your personal and freelance projects."
   },
   "Home": {
-    "comingSoon": "Kanbase is coming soon.",
-    "language": "Language"
+    "comingSoon": "Kanbase is coming soon."
   },
   "Errors": {
     "network": "Can't reach Kanbase. Check your internet connection, then try again.",

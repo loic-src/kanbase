@@ -85,6 +85,7 @@ export function AccountMenu({ user }: { user: User }) {
                   key={value}
                   value={value}
                   className={segOption}
+                  check={false}
                   onSelect={(event) => event.preventDefault()}
                 >
                   {t(key)}
