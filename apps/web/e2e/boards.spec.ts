@@ -140,3 +140,41 @@ test.describe('on a short screen', () => {
     ).toBeVisible();
   });
 });
+
+test.describe('on a narrow screen', () => {
+  test.use({ viewport: { width: 300, height: 700 } });
+
+  test('fits the icon picker to the width, with fewer icons per row', async ({
+    page,
+  }) => {
+    await signUp(page);
+    await page.getByRole('button', { name: 'Nouveau tableau' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nouveau tableau' });
+    await dialog.getByRole('button', { name: /Icône : Tableau/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Icône du tableau' });
+    await picker.evaluate((element) =>
+      Promise.all(
+        element.getAnimations().map((animation) => animation.finished),
+      ),
+    );
+    const panel = (await picker.boundingBox())!;
+    expect(panel.x).toBeGreaterThanOrEqual(16);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(300 - 16);
+
+    // Every icon of a row is inside the panel.
+    const mail = (await page
+      .getByRole('radio', { name: 'E-mail' })
+      .boundingBox())!;
+    expect(mail.x + mail.width).toBeLessThanOrEqual(panel.x + panel.width);
+
+    // Down goes to the icon right below.
+    const briefcase = page.getByRole('radio', { name: 'Mallette' });
+    await briefcase.focus();
+    await page.keyboard.press('ArrowDown');
+    const below = (await page.evaluate(() =>
+      document.activeElement!.getBoundingClientRect().toJSON(),
+    )) as DOMRect;
+    expect(below.x).toBe((await briefcase.boundingBox())!.x);
+    expect(below.y).toBeGreaterThan((await briefcase.boundingBox())!.y);
+  });
+});
