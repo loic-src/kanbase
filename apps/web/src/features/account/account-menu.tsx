@@ -3,7 +3,7 @@
 import { LOCALES, type Locale, type User } from '@kanbase/shared';
 import { ChevronDown, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../components/ui/avatar';
 import { Button } from '../../components/ui/button';
 import {
@@ -44,6 +44,19 @@ export function AccountMenu({ user }: { user: User }) {
   const { preference, setPreference } = useTheme();
   const logout = useLogout();
   const [step, setStep] = useState<'main' | 'language'>('main');
+  // Keyboard focus follows the step: the chosen language, then back on Langue.
+  const languageLine = useRef<HTMLDivElement>(null);
+  const chosenLanguage = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const go = (next: 'main' | 'language') => {
+    moved.current = true;
+    setStep(next);
+  };
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (step === 'main' ? languageLine : chosenLanguage).current?.focus();
+  }, [step]);
   const name = displayName(user);
   const hasName = name !== user.email;
 
@@ -94,9 +107,10 @@ export function AccountMenu({ user }: { user: User }) {
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
+              ref={languageLine}
               onSelect={(event) => {
                 event.preventDefault();
-                setStep('language');
+                go('language');
               }}
             >
               <span className="flex-1">{t('language')}</span>
@@ -128,7 +142,7 @@ export function AccountMenu({ user }: { user: User }) {
             <DropdownMenuItem
               onSelect={(event) => {
                 event.preventDefault();
-                setStep('main');
+                go('main');
               }}
               className="font-semibold"
             >
@@ -146,10 +160,11 @@ export function AccountMenu({ user }: { user: User }) {
                   key={option}
                   value={option}
                   lang={option}
+                  ref={option === locale ? chosenLanguage : undefined}
                   // Stays open, back on the main menu, already in the new language.
                   onSelect={(event) => {
                     event.preventDefault();
-                    setStep('main');
+                    go('main');
                   }}
                 >
                   <Flag locale={option} />

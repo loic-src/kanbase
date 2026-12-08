@@ -108,6 +108,29 @@ describe('AccountMenu', () => {
     ).toBeTruthy();
   });
 
+  it('puts the focus on the chosen language, then back on Langue', () => {
+    renderIntl(<AccountMenu user={camille} />);
+    open();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Langue/ }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('menuitemradio', { name: 'Français' }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Retour' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('menuitem', { name: /Langue/ }),
+    );
+  });
+
+  it('puts the focus back on Langue after choosing a language', () => {
+    renderIntl(<AccountMenu user={camille} />);
+    open();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Langue/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('menuitem', { name: /Langue/ }),
+    );
+  });
+
   it('comes back from the language step', () => {
     renderIntl(<AccountMenu user={camille} />);
     open();

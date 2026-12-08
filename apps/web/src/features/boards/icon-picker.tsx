@@ -14,7 +14,7 @@ const ORDER: readonly BoardIconKey[] = BOARD_ICON_GROUPS.flatMap(
   (group) => group.icons,
 );
 const COLUMNS = 8;
-/** Arrow key → move in the grid (the first group has a single icon on its row). */
+/** Arrow key → move in the grid (the first group has a single icon on its row); Home and End go to the ends. */
 const MOVES: Record<string, number> = {
   ArrowRight: 1,
   ArrowLeft: -1,
@@ -30,6 +30,8 @@ function cell(index: number): [number, number] {
 }
 
 function next(index: number, key: string): number {
+  if (key === 'Home') return 0;
+  if (key === 'End') return ORDER.length - 1;
   const step = MOVES[key];
   if (step === undefined) return index;
   if (Math.abs(step) === 1)
@@ -61,10 +63,12 @@ export function IconPicker({
   const [open, setOpen] = useState(false);
   const options = useRef<(HTMLButtonElement | null)[]>([]);
 
+  // Radio pattern: moving chooses, without closing (Enter, a click or Escape closes).
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const target = next(index, event.key);
     if (target === index) return;
     event.preventDefault();
+    onChange(ORDER[target]);
     options.current[target]?.focus();
   };
 
