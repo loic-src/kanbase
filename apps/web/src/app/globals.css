@@ -4,6 +4,9 @@
  */
 @import 'tailwindcss';
 @import '../styles/ds/kanbase-tokens.css';
+/* shadcn/ui: animations and data-state variants its components use. */
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
 /* The font loaded by next/font (layout.tsx), over the tokens' plain family name. */
 :root {
