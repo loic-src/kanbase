@@ -112,5 +112,15 @@
       "commerce": "Commerce",
       "personal": "Perso"
     }
+  },
+  "Account": {
+    "menuLabel": "Compte de {name}",
+    "theme": "Thème",
+    "themeLight": "Clair",
+    "themeDark": "Sombre",
+    "themeSystem": "Système",
+    "language": "Langue",
+    "back": "Retour",
+    "signOut": "Se déconnecter"
   }
 }

@@ -112,5 +112,15 @@
       "commerce": "Commerce",
       "personal": "Personal"
     }
+  },
+  "Account": {
+    "menuLabel": "Account of {name}",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "language": "Language",
+    "back": "Back",
+    "signOut": "Sign out"
   }
 }

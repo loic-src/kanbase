@@ -69,6 +69,10 @@
   --shadow-raised: 0 3px 0 var(--edge);
   --shadow-raised-brand: 0 3px 0 color-mix(in srgb, var(--brand) 64%, #000);
   --shadow-pressed: 0 1px 0 var(--edge);
+  /* Avatar (design system kb-avatar): a 2 px brand side. */
+  --shadow-avatar: 0 2px 0 color-mix(in srgb, var(--brand) 64%, #000);
+  /* Floating panels: menus, icon picker (design system kb-menu). */
+  --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
 
   /* shadcn/ui names, mapped to the design system */
   --color-background: var(--paper);
