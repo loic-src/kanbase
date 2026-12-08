@@ -7,12 +7,13 @@
   ],
   "scripts": {
     "postinstall": "npm run build -w @kanbase/shared && npm run prisma:generate -w @kanbase/api",
-    "build": "npm run build -w @kanbase/shared && npm run build -w @kanbase/api",
+    "build": "npm run build -w @kanbase/shared && npm run build -w @kanbase/api && npm run build -w @kanbase/web",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm test -w @kanbase/api",
+    "test": "npm test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w @kanbase/api",
-    "format:check": "npm run format:check --workspaces --if-present"
+    "format:check": "npm run format:check --workspaces --if-present",
+    "test:e2e:web": "npm run test:e2e -w @kanbase/web"
   },
   "overrides": {
     "@prisma/config": {

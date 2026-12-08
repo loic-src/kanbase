@@ -8,3 +8,11 @@
 
 # OS
 .DS_Store
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Playwright
+playwright-report/
+test-results/
