@@ -13,14 +13,15 @@ import {
 /** Fired on window when this tab changes the preference. */
 const CHANGE_EVENT = 'kanbase-theme-change';
 
-/** The choice made in this page when localStorage is unavailable. */
+/** A choice made in this page that localStorage could not save. */
 let unsavedPreference: ThemePreference | null = null;
 
 function readPreference(): ThemePreference {
+  if (unsavedPreference) return unsavedPreference;
   try {
     return parseThemePreference(localStorage.getItem(THEME_STORAGE_KEY));
   } catch {
-    return unsavedPreference ?? 'system';
+    return 'system';
   }
 }
 
@@ -92,11 +93,12 @@ export function useTheme(): {
   }, []);
 
   const setPreference = useCallback((next: ThemePreference) => {
-    unsavedPreference = next;
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
+      unsavedPreference = null;
     } catch {
-      // Storage unavailable: the choice lasts until the page is reloaded.
+      // Storage unavailable or full: the choice lasts until the page is reloaded.
+      unsavedPreference = next;
     }
     applyTheme();
     window.dispatchEvent(new Event(CHANGE_EVENT));

@@ -1,10 +1,16 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubMatchMedia } from '@/test/match-media';
 import { THEME_STORAGE_KEY } from './theme';
-import { useTheme } from './use-theme';
 
 const html = () => document.documentElement;
+
+// A fresh module per test: it keeps unsaved choices for the page's lifetime.
+let useTheme: typeof import('./use-theme').useTheme;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ useTheme } = await import('./use-theme'));
+});
 
 describe('useTheme', () => {
   it('stores and applies a chosen preference', () => {
@@ -25,6 +31,20 @@ describe('useTheme', () => {
     });
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('denied');
+    });
+    stubMatchMedia(false);
+    const { result } = renderHook(() => useTheme());
+
+    act(() => result.current.setPreference('dark'));
+
+    expect(html().dataset.theme).toBe('dark');
+    expect(result.current.preference).toBe('dark');
+  });
+
+  it('keeps a choice that storage refuses to save', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota exceeded');
     });
     stubMatchMedia(false);
     const { result } = renderHook(() => useTheme());

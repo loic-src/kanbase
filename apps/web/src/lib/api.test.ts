@@ -33,6 +33,15 @@ describe('apiFetch', () => {
     );
   });
 
+  it('asks for JSON', async () => {
+    const fetchMock = stubFetch(json({}));
+
+    await apiFetch('/boards');
+
+    const init = fetchMock.mock.calls[0]![1]!;
+    expect(new Headers(init.headers).get('accept')).toBe('application/json');
+  });
+
   it('sends a body as JSON', async () => {
     const fetchMock = stubFetch(json({ id: '1' }, 201));
 
