@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { themeInitScript } from '../lib/theme';
 import '../styles/ds/kanbase-tokens.css';
 import '../styles/ds/bundle.css';
 import './globals.css';
@@ -22,6 +23,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // data-theme is set before hydration by the theme script.
     <html lang="fr" className={jakarta.variable} suppressHydrationWarning>
+      <head>
+        {/* Sets data-theme before the first paint: no flash of the wrong theme. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
+      </head>
       <body>{children}</body>
     </html>
   );
