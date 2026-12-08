@@ -121,7 +121,7 @@ describe('BoardsPage', () => {
       name: 'Nouveau tableau',
     });
     fireEvent.click(empty!);
-    fireEvent.change(screen.getByLabelText('Titre du tableau'), {
+    fireEvent.change(screen.getByLabelText('Titre'), {
       target: { value: 'Compta' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Créer le tableau' }));

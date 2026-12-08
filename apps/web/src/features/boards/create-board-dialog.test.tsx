@@ -16,7 +16,7 @@ function setup(locale: 'fr' | 'en' = 'fr') {
   return { onOpenChange };
 }
 
-const title = () => screen.getByLabelText('Titre du tableau');
+const title = () => screen.getByLabelText('Titre');
 const description = () => screen.getByLabelText(/Description/);
 const create = () => screen.getByRole('button', { name: 'Créer le tableau' });
 
@@ -62,7 +62,7 @@ describe('CreateBoardDialog', () => {
       <CreateBoardDialog open onOpenChange={onOpenChange} />,
     );
     rerender(<CreateBoardDialog open={false} onOpenChange={onOpenChange} />);
-    expect(screen.getByLabelText('Titre du tableau')).toBeTruthy();
+    expect(screen.getByLabelText('Titre')).toBeTruthy();
   });
 
   it('starts afresh each time it opens', () => {
@@ -91,12 +91,16 @@ describe('CreateBoardDialog', () => {
     expect(screen.getByText('8 / 280')).toBeTruthy();
   });
 
-  it('creates the board in the language shown, with its icon', async () => {
+  it('offers a title and a description, no icon', () => {
+    setup();
+    expect(screen.queryByRole('button', { name: /Icône/ })).toBeNull();
+    expect(screen.queryByText(/Icône/)).toBeNull();
+  });
+
+  it('creates the board in the language shown', async () => {
     api.mockResolvedValue({});
     const { onOpenChange } = setup('en');
-    fireEvent.click(screen.getByRole('button', { name: /Icon: Board/ }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Invoice' }));
-    fireEvent.change(screen.getByLabelText('Board title'), {
+    fireEvent.change(screen.getByLabelText('Title'), {
       target: { value: ' Compta ' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Create board' }));
@@ -104,7 +108,7 @@ describe('CreateBoardDialog', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api).toHaveBeenCalledWith('/boards', {
       method: 'POST',
-      body: { title: 'Compta', icon: 'receipt', locale: 'en' },
+      body: { title: 'Compta', locale: 'en' },
     });
   });
 
@@ -120,7 +124,6 @@ describe('CreateBoardDialog', () => {
         body: {
           title: 'Compta',
           description: 'Factures',
-          icon: 'board',
           locale: 'fr',
         },
       }),
@@ -148,17 +151,5 @@ describe('CreateBoardDialog', () => {
     );
     expect((title() as HTMLInputElement).value).toBe('Compta');
     expect(onOpenChange).not.toHaveBeenCalled();
-  });
-
-  it('closes only the icon picker on Escape', () => {
-    setup();
-    fireEvent.click(screen.getByRole('button', { name: /Icône : Tableau/ }));
-    fireEvent.keyDown(screen.getByRole('radio', { name: 'Facture' }), {
-      key: 'Escape',
-    });
-    expect(screen.queryByRole('radio')).toBeNull();
-    expect(
-      screen.getByRole('dialog', { name: 'Nouveau tableau' }),
-    ).toBeTruthy();
   });
 });

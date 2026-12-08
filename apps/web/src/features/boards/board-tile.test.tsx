@@ -42,6 +42,11 @@ describe('BoardTile', () => {
     expect(container.querySelector('p')).toBeNull();
   });
 
+  it('has no icon, only its colour band', () => {
+    const { container } = inList(compta);
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
   it('takes its colour from the board id', () => {
     const { container } = inList(compta);
     const tile = container.querySelector('li');

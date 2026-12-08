@@ -73,12 +73,10 @@
   --shadow-pressed: 0 1px 0 var(--edge);
   /* Avatar (design system kb-avatar): a 2 px brand side. */
   --shadow-avatar: 0 2px 0 color-mix(in srgb, var(--brand) 64%, #000);
-  /* Floating panels: menus, icon picker (design system kb-menu). */
+  /* Floating panels: menus (design system kb-menu). */
   --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
   /* Dialogs (design system kb-modal). */
   --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.24);
-  /* Tooltips (design system icon picker). */
-  --shadow-tip: 0 4px 12px rgb(0 0 0 / 0.18);
 
   /* shadcn/ui names, mapped to the design system */
   --color-background: var(--paper);
@@ -152,15 +150,6 @@
   &:where([data-theme='dark'] *) {
     background-color: color-mix(in srgb, var(--board-color) 26%, var(--card));
   }
-}
-
-@utility board-mark {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--board-color) 86%, #fff),
-    var(--board-color) 32%
-  );
-  box-shadow: 0 3px 0 0 color-mix(in srgb, var(--board-color) 62%, #000);
 }
 
 @layer base {

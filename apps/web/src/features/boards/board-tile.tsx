@@ -5,12 +5,11 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { boardHue } from './board-hue';
-import { BoardIcon } from './board-icon';
 
 /**
- * A board on « Mes tableaux » (design system BoardTile): tinted cover, the
- * icon on the board's colour, title (the whole tile opens the board), date
- * and description.
+ * A board on « Mes tableaux » (design system BoardTile): tinted cover in
+ * the board's colour, title (the whole tile opens the board), date and
+ * description.
  */
 export function BoardTile({ board }: { board: Board }) {
   const t = useTranslations('Boards');
@@ -25,13 +24,7 @@ export function BoardTile({ board }: { board: Board }) {
       className="board-tile-relief relative flex min-h-28 flex-col overflow-hidden rounded-lg border border-edge bg-card px-4 pb-4 transition-[translate,box-shadow,border-color] duration-180 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-1 has-[a:focus-visible]:outline-brand hover:-translate-y-0.5 hover:border-edge-strong motion-reduce:transition-none"
     >
       <div aria-hidden className="board-cover -mx-4 h-11 shrink-0" />
-      <div className="flex flex-col gap-1">
-        <span
-          aria-hidden
-          className="board-mark -mt-8 mb-1 inline-flex size-10 items-center justify-center rounded-lg border-3 border-card text-primary-foreground"
-        >
-          <BoardIcon icon={board.icon} className="size-5" />
-        </span>
+      <div className="flex flex-col gap-1 pt-3">
         <Link
           href={`/boards/${board.id}`}
           className="text-base/[22px] font-bold tracking-[-0.01em] text-ink no-underline outline-0 wrap-anywhere after:absolute after:inset-0 after:rounded-[inherit]"
