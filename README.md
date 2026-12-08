@@ -31,29 +31,9 @@ Kanbase keeps the essentials of Trello for a single user: boards, lists, and car
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  browser(["Browser"])
-
-  subgraph vercel["Vercel (to come)"]
-    web["Next.js front end<br/>apps/web"]
-    relay["/api/* relay<br/>src/proxy.ts"]
-  end
-
-  subgraph railway["Railway"]
-    api["NestJS API<br/>apps/api"]
-    db[("PostgreSQL 17")]
-  end
-
-  shared["packages/shared<br/>types shared by both apps"]
-
-  browser -- "pages" --> web
-  browser -- "/api/* with the session cookie" --> relay
-  relay -- "same request, client IP<br/>in X-Forwarded-For" --> api
-  api -- "Prisma 7" --> db
-  shared -.- web
-  shared -.- api
-```
+<p align="center">
+  <img src="docs/assets/diagrams/architecture.svg" width="880" alt="Architecture: the browser talks only to the Next.js front end (Vercel), which relays /api/* with the client IP to the NestJS API on Railway, backed by PostgreSQL 17 through Prisma 7. packages/shared holds the types used by both apps.">
+</p>
 
 - **One origin for the browser.** It only talks to the front end. The front end relays `/api/*` to the API, so the session cookie (`HttpOnly`, a JWT valid for 7 days) stays a first-party cookie, and the API needs no CORS for the browser.
 - **The client's IP reaches the API.** The relay sends it in `X-Forwarded-For`, so the login rate limit (5 attempts per IP and email every 15 minutes) counts per user, not per front-end server.
@@ -68,7 +48,7 @@ apps/
   web/              Next.js front end → see apps/web/README.md
 packages/
   shared/           types shared by the front end and the API
-docs/assets/        logo: symbol (logo-*.svg) and full logo with the name (lockup-*.svg)
+docs/assets/        logo (logo-*.svg, lockup-*.svg) and the README diagrams (diagrams/)
 compose.yaml        Postgres, migrations and API in containers
 .github/workflows/  CI
 CLAUDE.md           project conventions and decisions
@@ -115,18 +95,9 @@ API-specific commands (database, formatting, debug mode) are in [apps/api/README
 
 ## Quality and deployment
 
-```mermaid
-flowchart TB
-  pr(["Pull request"])
-  checks["<b>Checks, in parallel</b><br/>Quality: lint · format · types<br/>Unit tests: API · web<br/>API e2e tests + migrations match the schema<br/>Web e2e tests: Playwright on the real API<br/>Build + Trivy scan of both Docker images<br/>Dependency audit · CodeQL"]
-  merge{{"Reviewed and green: merge into main"}}
-  migrate["Checks run again on main,<br/>then migrate the production database"]
-  railway(["Railway deploys the API<br/>after a green CI and /health"])
-  vercel(["Vercel deploys the front end<br/>(to come)"])
-
-  pr --> checks --> merge --> migrate --> railway
-  merge -.-> vercel
-```
+<p align="center">
+  <img src="docs/assets/diagrams/ci-cd.svg" width="880" alt="CI/CD: a pull request runs seven checks in parallel (quality, unit tests, API e2e tests with a schema check, web e2e tests, build with a Trivy image scan, dependency audit, CodeQL). Once reviewed and green, it is merged into main; the checks run again, the production database is migrated, then Railway deploys the API. Vercel will deploy the front end.">
+</p>
 
 Every pull request runs the GitHub Actions CI. The `main` branch is protected: changes only get in through a reviewed pull request whose checks are all green.
 

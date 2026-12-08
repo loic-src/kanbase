@@ -20,21 +20,9 @@ To change it, copy `.env.example` to `.env.local`.
 
 ## How it talks to the API
 
-```mermaid
-sequenceDiagram
-  participant B as Browser
-  participant W as Next.js (src/proxy.ts)
-  participant A as API
-
-  B->>W: POST /api/auth/login (same origin)
-  W->>A: POST /auth/login<br/>X-Forwarded-For: client IP
-  A-->>W: 200 + Set-Cookie: access_token
-  W-->>B: 200 + Set-Cookie (first-party cookie)
-  B->>W: GET /api/boards (cookie sent by the browser)
-  W->>A: GET /boards
-  A-->>W: 200 boards
-  W-->>B: 200 boards
-```
+<p align="center">
+  <img src="../../docs/assets/diagrams/api-relay.svg" width="880" alt="Sign-in: the browser sends POST /api/auth/login to Next.js, which relays POST /auth/login with the client IP to the API; the API answers with the session cookie, which Next.js passes on as a first-party cookie. Every later request, such as GET /api/boards, goes the same way with the cookie.">
+</p>
 
 - **Always call the API with `apiFetch()`** (`src/lib/api.ts`). It calls `/api/*` on the same origin, sends and parses JSON, and throws an `ApiError` (`status`, and the API's message or `Erreur <status>`) on an error response.
 - **`src/proxy.ts`** relays `/api/*` to `API_URL`, path and query unchanged. It reduces `X-Forwarded-For` to the client's address (`x-real-ip` from Vercel, otherwise the first one received), which the API's login rate limit counts on. This is only trustworthy behind Vercel, which overwrites these headers.
