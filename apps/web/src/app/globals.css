@@ -73,6 +73,10 @@
   --shadow-avatar: 0 2px 0 color-mix(in srgb, var(--brand) 64%, #000);
   /* Floating panels: menus, icon picker (design system kb-menu). */
   --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
+  /* Dialogs (design system kb-modal). */
+  --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.24);
+  /* Tooltips (design system icon picker). */
+  --shadow-tip: 0 4px 12px rgb(0 0 0 / 0.18);
 
   /* shadcn/ui names, mapped to the design system */
   --color-background: var(--paper);

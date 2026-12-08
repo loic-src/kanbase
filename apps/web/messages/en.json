@@ -124,5 +124,20 @@
     "language": "Language",
     "back": "Back",
     "signOut": "Sign out"
+  },
+  "BoardForm": {
+    "newTitle": "New board",
+    "iconAndTitle": "Icon and title",
+    "titleLabel": "Board title",
+    "iconButton": "Icon: {icon}. Change the icon",
+    "iconPicker": "Board icon",
+    "description": "Description",
+    "optional": "(optional)",
+    "descriptionPlaceholder": "What is this board for?",
+    "startsWith": "It starts with three lists: To do, In progress and Done.",
+    "cancel": "Cancel",
+    "create": "Create board",
+    "titleRequired": "Enter a title.",
+    "tooLong": "{max} characters maximum."
   }
 }

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
@@ -87,6 +87,22 @@ describe('BoardsPage', () => {
     expect(
       screen.getAllByRole('button', { name: 'Nouveau tableau' }),
     ).toHaveLength(2);
+  });
+
+  it('opens the new board dialog from the header and the empty state', async () => {
+    answer({ '/auth/me': user, '/boards': [] });
+    renderIntl(<BoardsPage />);
+    await screen.findByRole('heading', { name: 'Créez votre premier tableau' });
+    for (const button of screen.getAllByRole('button', {
+      name: 'Nouveau tableau',
+    })) {
+      fireEvent.click(button);
+      expect(
+        screen.getByRole('dialog', { name: 'Nouveau tableau' }),
+      ).toBeTruthy();
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
   });
 
   it('explains a failure to load the boards', async () => {

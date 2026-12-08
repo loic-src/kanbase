@@ -124,5 +124,20 @@
     "language": "Langue",
     "back": "Retour",
     "signOut": "Se déconnecter"
+  },
+  "BoardForm": {
+    "newTitle": "Nouveau tableau",
+    "iconAndTitle": "Icône et titre",
+    "titleLabel": "Titre du tableau",
+    "iconButton": "Icône : {icon}. Changer l'icône",
+    "iconPicker": "Icône du tableau",
+    "description": "Description",
+    "optional": "(facultatif)",
+    "descriptionPlaceholder": "À quoi sert ce tableau ?",
+    "startsWith": "Il commence avec trois listes : À faire, En cours et Terminé.",
+    "cancel": "Annuler",
+    "create": "Créer le tableau",
+    "titleRequired": "Indiquez un titre.",
+    "tooLong": "{max} caractères maximum."
   }
 }

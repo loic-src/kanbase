@@ -2,6 +2,7 @@
 
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { BrandMark } from '../../components/brand-mark';
 import { Button } from '../../components/ui/button';
 import { ApiError } from '../../lib/api';
@@ -9,6 +10,7 @@ import { AppHeader } from '../account/app-header';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
 import { BoardTile } from './board-tile';
+import { CreateBoardDialog } from './create-board-dialog';
 import { useBoards } from './queries';
 
 /** « Mes tableaux »: the user's boards, newest first, or the first-run invitation. */
@@ -16,6 +18,7 @@ export function BoardsPage() {
   const t = useTranslations('Boards');
   const { data: user, error: meError } = useMe();
   const boards = useBoards();
+  const [creating, setCreating] = useState(false);
 
   if (!user) {
     // A 401 is on its way to the sign-in page (providers.tsx): show nothing.
@@ -28,7 +31,7 @@ export function BoardsPage() {
   }
 
   const newBoard = (
-    <Button variant="primary">
+    <Button variant="primary" onClick={() => setCreating(true)}>
       <Plus aria-hidden strokeWidth={1.75} />
       {t('newBoard')}
     </Button>
@@ -75,6 +78,7 @@ export function BoardsPage() {
           </ul>
         )}
       </main>
+      <CreateBoardDialog open={creating} onOpenChange={setCreating} />
     </div>
   );
 }

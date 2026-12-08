@@ -26,7 +26,9 @@ const board = (id: string, createdAt: string) => ({
   createdAt,
 });
 
-beforeEach(() => api.mockReset());
+beforeEach(() => {
+  api.mockReset();
+});
 
 describe('useBoards', () => {
   it('lists the boards, newest first', async () => {
