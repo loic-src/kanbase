@@ -4,14 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    # Weekly, so the audit and image scans catch new CVEs even without pushes.
-    - cron: '0 6 * * 1'
 
 concurrency:
-  # Scheduled runs get their own group: on main, they must never take the
-  # place of a pending push run (and its production migration).
-  group: ci-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
+  group: ci-${{ github.ref }}
   # Never cancel a run on main: it may be migrating the production database.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 

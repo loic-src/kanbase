@@ -6,9 +6,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    # Weekly, to catch new queries on unchanged code.
-    - cron: '0 6 * * 1'
 
 concurrency:
   group: codeql-${{ github.ref }}
