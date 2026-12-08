@@ -1,0 +1,57 @@
+/** An API answer with an error status (4xx, 5xx). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: unknown,
+  ) {
+    super(messageOf(body) ?? `Erreur ${status}`);
+    this.name = 'ApiError';
+  }
+}
+
+/** Nest errors: `{ message: string }`, or `{ message: string[] }` for validation. */
+function messageOf(body: unknown): string | undefined {
+  if (typeof body !== 'object' || body === null || !('message' in body)) {
+    return undefined;
+  }
+  const { message } = body;
+  if (typeof message === 'string') return message;
+  if (Array.isArray(message) && typeof message[0] === 'string') {
+    return message[0];
+  }
+  return undefined;
+}
+
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * Calls the API through the /api relay, with the session cookie. Network
+ * failures reject with fetch's own TypeError.
+ */
+export async function apiFetch<T>(
+  path: string,
+  init: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  const headers = new Headers({ accept: 'application/json' });
+  if (init.body !== undefined) headers.set('content-type', 'application/json');
+
+  const response = await fetch(`/api${path}`, {
+    method: init.method ?? 'GET',
+    headers,
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    credentials: 'same-origin',
+    signal: init.signal,
+  });
+
+  const body = await readBody(response);
+  if (!response.ok) throw new ApiError(response.status, body);
+  return body as T;
+}

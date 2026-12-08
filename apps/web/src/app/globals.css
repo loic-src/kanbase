@@ -1,0 +1,27 @@
+/* Adjustments on top of the design system copies in ../styles/ds. */
+:root {
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Logo: one file per theme (the gaps between the slabs match the background). */
+.logo-dark {
+  display: none;
+}
+[data-theme='dark'] .logo-light {
+  display: none;
+}
+[data-theme='dark'] .logo-dark {
+  display: block;
+}

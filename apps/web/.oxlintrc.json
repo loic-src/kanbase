@@ -1,0 +1,9 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "nextjs", "import"],
+  "rules": {
+    "typescript/no-floating-promises": "error"
+  },
+  "env": { "browser": true, "node": true },
+  "ignorePatterns": [".next/**", "next-env.d.ts"]
+}

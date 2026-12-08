@@ -2,6 +2,9 @@
 **/dist
 **/*.tsbuildinfo
 **/coverage
+**/.next
+**/playwright-report
+**/test-results
 **/.env
 **/.env.*
 !**/.env.example
