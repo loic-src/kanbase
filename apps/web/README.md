@@ -1,8 +1,8 @@
 # Kanbase front end
 
-The web app of [Kanbase](../../README.md). Next.js 16 (App Router), React 19, TanStack Query, Tailwind 4 and shadcn/ui, styled with the Kanbase design system.
+The web app of [Kanbase](../../README.md). Next.js 16 (App Router), React 19, TanStack Query, next-intl, Tailwind 4 and shadcn/ui, styled with the Kanbase design system.
 
-**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, API relay and client, tests). The pages come next: sign-in and sign-up, boards, the board page, the card modal, drag and drop, archives.
+**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, French and English, API relay and client, tests). The pages come next: sign-in and sign-up, boards, the board page, the card modal, drag and drop, archives.
 
 ## Getting started
 
@@ -36,6 +36,16 @@ To change it, copy `.env.example` to `.env.local`.
 - Font: Plus Jakarta Sans, through `next/font`.
 - Themes: light, dark or follow the system (default), stored in `localStorage` (`kanbase-theme`). An inline script sets `<html data-theme>` before the first paint, so there is no flash; `useTheme()` (`src/lib/use-theme.ts`) reads and changes the preference. Tailwind's `dark:` variant follows `data-theme`, never the system setting directly.
 
+## Languages
+
+The app is in French and English, with [next-intl](https://next-intl.dev) and no language in the URL.
+
+- **Which language**: the `kanbase-locale` cookie if it holds `fr` or `en`, otherwise the browser's preference (`Accept-Language`), otherwise English (`src/i18n/locale.ts`, used by `src/i18n/request.ts` on each request). Pages are therefore rendered per request.
+- **Texts** live in `messages/fr.json` and `messages/en.json`. A test checks that both have the same keys, and the keys are typed (`src/i18n/next-intl.d.ts`): a misspelled key fails the type check. No interface text is hard-coded; user content is never translated.
+- **Instant switch**: `LocaleProvider` (`src/i18n/locale-provider.tsx`) keeps both languages in the browser. `useChangeLocale()` switches every client component at once, stores the cookie, updates `<html lang>`, then refreshes the server-rendered parts in the background. So text that must switch at once is rendered by client components (`useTranslations`); `getTranslations` on the server is for what can wait, such as metadata.
+- **Dates** are formatted in the `Europe/Paris` time zone on the server and in the browser alike (`TIME_ZONE`), so both render the same text.
+- **Adding a text**: add its key to both files, then use `t('key')`.
+
 ## Tests
 
 | Command                | What runs                                                                        |
@@ -64,10 +74,12 @@ Run in `apps/web`, or from the repository root with `-w @kanbase/web`.
 src/
   app/          pages (App Router), root layout, providers, globals.css (Tailwind theme)
   components/ui/  UI components (shadcn/ui and hand-written), from the first pages on
+  i18n/         language resolution, next-intl setup, LocaleProvider
   lib/          API client, relay helpers, environment, theme, cn()
   proxy.ts      the /api/* relay
   styles/ds/    copy of the design system tokens
   test/         test helpers
 e2e/            Playwright tests
+messages/       French and English texts
 public/         favicon and logos
 ```
