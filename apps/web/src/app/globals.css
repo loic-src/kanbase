@@ -51,6 +51,15 @@
   --color-priority-low-bg: var(--priority-low-bg);
   --color-priority-low-text: var(--priority-low-text);
   --color-danger: var(--danger);
+  /* Board hues: one per board, from its id (features/boards/board-hue.ts). */
+  --color-board-1: var(--board-1);
+  --color-board-2: var(--board-2);
+  --color-board-3: var(--board-3);
+  --color-board-4: var(--board-4);
+  --color-board-5: var(--board-5);
+  --color-board-6: var(--board-6);
+  --color-board-7: var(--board-7);
+  --color-board-8: var(--board-8);
 
   /* Relief (borders and card sides) */
   --color-edge: var(--edge);
