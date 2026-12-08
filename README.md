@@ -18,7 +18,7 @@ Kanbase keeps the essentials of Trello for a single user: boards, lists, and car
 - Reorderable lists and cards; cards move from one list to another
 - On each card: Markdown description, priority (low, medium, high), due date, checklist, archiving
 - Each user only sees their own boards
-- In French and English, switched at once from the account menu
+- In French and English: the browser's language at first, then the one chosen in the account menu, switched at once
 
 ## Stack
 
