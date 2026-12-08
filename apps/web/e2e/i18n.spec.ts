@@ -46,10 +46,10 @@ test.describe('with a French browser', () => {
     const menu = await openAccountMenu(page);
     await menu.getByRole('menuitem', { name: /Langue/ }).click();
     await menu.getByRole('menuitemradio', { name: 'English' }).click();
-    // The menu stays open on the languages, English now chosen.
+    // The menu stays open, back on its main view, already in English.
     await expect(
-      menu.getByRole('menuitemradio', { name: 'English' }),
-    ).toHaveAttribute('aria-checked', 'true');
+      menu.getByRole('menuitem', { name: /Language.*English/ }),
+    ).toBeVisible();
     await page.keyboard.press('Escape');
 
     await expect(
