@@ -101,7 +101,8 @@ describe('AccountMenu', () => {
 
     fireEvent.click(english);
     expect(changeLocale).toHaveBeenCalledWith('en');
-    expect(screen.queryByRole('menu')).toBeNull();
+    // The menu stays open on the languages, to see it change at once.
+    expect(screen.getByRole('menuitemradio', { name: 'English' })).toBeTruthy();
   });
 
   it('comes back from the language step', () => {

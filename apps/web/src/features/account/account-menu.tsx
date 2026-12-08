@@ -146,6 +146,8 @@ export function AccountMenu({ user }: { user: User }) {
                   key={option}
                   value={option}
                   lang={option}
+                  // Stays open: the menu switches language under the pointer.
+                  onSelect={(event) => event.preventDefault()}
                 >
                   <Flag locale={option} />
                   {LANGUAGE_NAMES[option]}
