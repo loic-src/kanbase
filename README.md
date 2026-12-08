@@ -35,10 +35,7 @@ Kanbase keeps the essentials of Trello for a single user: boards, lists, and car
   <img src="docs/assets/diagrams/architecture.svg" width="880" alt="Architecture: the browser talks only to the Next.js front end (Vercel), which relays /api/* with the client IP to the NestJS API on Railway, backed by PostgreSQL 17 through Prisma 7. packages/shared holds the types used by both apps.">
 </p>
 
-- **One origin for the browser.** It only talks to the front end. The front end relays `/api/*` to the API, so the session cookie (`HttpOnly`, a JWT valid for 7 days) stays a first-party cookie, and the API needs no CORS for the browser.
-- **The client's IP reaches the API.** The relay sends it in `X-Forwarded-For`, so the login rate limit (5 attempts per IP and email every 15 minutes) counts per user, not per front-end server.
-- **The API owns the data.** Every query is filtered by the signed-in user; another user's resource answers `404`. The API checks the database on `GET /health`, which Railway uses before putting a version online.
-- **Shared types.** `packages/shared` holds the request and response types and constants (such as the 41 board icons) used by both apps.
+The browser only talks to the front end, which relays `/api/*` to the API: the session cookie stays first-party. The API owns the data and only ever returns the signed-in user's boards. `packages/shared` holds the types both apps use.
 
 ## Repository layout
 
@@ -81,17 +78,15 @@ podman compose up -d --build
 
 Run from the repository root:
 
-| Command                | Effect                                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `npm run build`        | builds `packages/shared`, the API, then the front end                                        |
-| `npm run lint`         | oxlint, with type-aware rules, on every workspace                                            |
-| `npm run format:check` | Prettier on every workspace                                                                  |
-| `npm run typecheck`    | `tsc --noEmit` on every workspace                                                            |
-| `npm test`             | unit tests of the API and the front end                                                      |
-| `npm run test:e2e`     | API end-to-end tests, on a real Postgres database (`kanbase_test`, created on the fly)       |
-| `npm run test:e2e:web` | Playwright tests of the front end against the real API (after `npm run build`, see apps/web) |
+| Command             | Effect                                            |
+| ------------------- | ------------------------------------------------- |
+| `npm run build`     | builds every workspace                            |
+| `npm run lint`      | oxlint on every workspace                         |
+| `npm run typecheck` | `tsc --noEmit` on every workspace                 |
+| `npm test`          | unit tests of the API and the front end           |
+| `npm run test:e2e`  | API end-to-end tests, on a real Postgres database |
 
-API-specific commands (database, formatting, debug mode) are in [apps/api/README.md](apps/api/README.md), front-end ones in [apps/web/README.md](apps/web/README.md).
+The other commands (database, Playwright tests, debug mode) are in [apps/api/README.md](apps/api/README.md) and [apps/web/README.md](apps/web/README.md).
 
 ## Quality and deployment
 
@@ -99,11 +94,7 @@ API-specific commands (database, formatting, debug mode) are in [apps/api/README
   <img src="docs/assets/diagrams/ci-cd.svg" width="880" alt="CI/CD: a pull request runs seven checks in parallel (quality, unit tests, API e2e tests with a schema check, web e2e tests, build with a Trivy image scan, dependency audit, CodeQL). Once reviewed and green, it is merged into main; the checks run again, the production database is migrated, then Railway deploys the API. Vercel will deploy the front end.">
 </p>
 
-Every pull request runs the GitHub Actions CI. The `main` branch is protected: changes only get in through a reviewed pull request whose checks are all green.
-
-- **Quality and tests**: oxlint, Prettier and `tsc` on every workspace; unit tests; API end-to-end tests on a test Postgres, then a check that the migrated database matches the Prisma schema exactly; Playwright tests of the built front end against the built API, on their own database.
-- **Security**: `npm audit` (high and critical, dev dependencies included, since the Prisma CLI touches the production database); CodeQL with the `security-extended` queries; a Trivy scan of both Docker images, which fails on a fixable high or critical CVE. The images run with `node` only (no npm). Dependabot alerts and security updates, secret scanning and push protection are enabled in the repository settings.
-- **Deployment**: on every merge into `main`, the checks run again, then the CI applies the migrations to the production database. Railway waits for the CI, builds the API image and only puts it online if `/health` answers. If a migration fails, nothing is deployed and the previous version stays online. A migration must stay compatible with the version still running: add first, deploy, then remove.
+The `main` branch is protected: changes only get in through a reviewed pull request whose checks are all green, tests and security scans included. Each merge migrates the production database, then Railway deploys the API; if a migration fails, nothing is deployed and the previous version stays online.
 
 ## Built with AI
 
