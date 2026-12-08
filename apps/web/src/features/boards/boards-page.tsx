@@ -51,8 +51,8 @@ export function BoardsPage() {
     <div className="flex min-h-screen flex-col">
       <AppHeader user={user} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-paper px-6 py-5">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <h1 className="m-0 text-2xl/[30px] font-extrabold tracking-tight">
+        <div className="flex flex-auto items-center gap-2.5">
+          <h1 className="m-0 text-2xl/[30px] font-extrabold tracking-tight whitespace-nowrap">
             {t('title')}
           </h1>
           {/* 1 px lower: the letters sit below the middle of their line box. */}

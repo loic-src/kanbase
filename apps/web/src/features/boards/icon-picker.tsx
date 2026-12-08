@@ -86,6 +86,8 @@ export function IconPicker({
       </PopoverTrigger>
       <PopoverContent
         aria-label={tForm('iconPicker')}
+        // 16 px from the screen edges, the dialog's margin on a phone: it stays inside.
+        collisionPadding={16}
         className="flex w-84 flex-col gap-0.5 p-2"
         onOpenAutoFocus={(event) => {
           event.preventDefault();

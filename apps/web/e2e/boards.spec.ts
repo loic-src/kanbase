@@ -84,3 +84,30 @@ test('a board created in English has English lists', async ({ page }) => {
     'Done',
   ]);
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('keeps the title on one line and the icon picker inside the dialog', async ({
+    page,
+  }) => {
+    await signUp(page);
+    const title = page.getByRole('heading', { name: 'Mes tableaux' });
+    // One line of text: the 30 px line height.
+    expect((await title.boundingBox())!.height).toBeLessThanOrEqual(30);
+
+    await page.getByRole('button', { name: 'Nouveau tableau' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nouveau tableau' });
+    await dialog.getByRole('button', { name: /Icône : Tableau/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Icône du tableau' });
+    const box = (await dialog.boundingBox())!;
+    // Measured once its opening zoom is over.
+    await picker.evaluate((element) =>
+      Promise.all(
+        element.getAnimations().map((animation) => animation.finished),
+      ),
+    );
+    const panel = (await picker.boundingBox())!;
+    expect(panel.x + panel.width).toBeLessThanOrEqual(box.x + box.width);
+  });
+});
