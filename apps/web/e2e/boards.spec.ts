@@ -185,6 +185,61 @@ test('searches and sorts the boards, keeping the sort', async ({ page }) => {
   ]);
 });
 
+test.describe('from 1024 px', () => {
+  test.use({ viewport: { width: 1024, height: 800 } });
+
+  for (const language of ['Français', 'English'] as const) {
+    test(`keeps the header on one line, sorted by name (${language})`, async ({
+      page,
+    }) => {
+      await signUp(page);
+      await createBoard(page, 'Comptabilité 2026');
+      if (language === 'English') {
+        const menu = await openAccountMenu(page);
+        await menu.getByRole('menuitem', { name: /Langue/ }).click();
+        await menu.getByRole('menuitemradio', { name: 'English' }).click();
+      }
+      await page.evaluate(() =>
+        localStorage.setItem('kanbase-boards-sort', 'name'),
+      );
+      await page.reload();
+      const title = (await page
+        .getByRole('heading', { level: 1 })
+        .boundingBox())!;
+      for (const control of [
+        page.getByRole('searchbox'),
+        page.getByRole('button', { name: /(Trier|Sort)/ }),
+        page.getByRole('button', { name: /(Nouveau tableau|New board)/ }),
+      ]) {
+        const box = (await control.boundingBox())!;
+        expect(box.y).toBeLessThan(title.y + title.height);
+      }
+    });
+  }
+});
+
+test.describe('on a narrow window', () => {
+  test.use({ viewport: { width: 900, height: 800 } });
+
+  test('keeps Nouveau tableau beside the title, the search below', async ({
+    page,
+  }) => {
+    await signUp(page);
+    await createBoard(page, 'Comptabilité 2026');
+    await page.reload();
+    const title = (await page
+      .getByRole('heading', { name: 'Mes tableaux' })
+      .boundingBox())!;
+    const button = (await page
+      .getByRole('button', { name: 'Nouveau tableau' })
+      .boundingBox())!;
+    const search = (await page.getByRole('searchbox').boundingBox())!;
+    // Same row: their vertical ranges overlap.
+    expect(button.y).toBeLessThan(title.y + title.height);
+    expect(search.y).toBeGreaterThan(button.y + button.height);
+  });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

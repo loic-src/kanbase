@@ -96,15 +96,16 @@ export function BoardsPage() {
           )}
         </div>
         {all.length > 0 && (
-          // On a phone, under the title and the button, the whole width.
-          <search className="order-last flex w-full gap-3 md:order-none md:w-auto">
+          // All on one line from 1024 px; narrower, under the title and the
+          // button, the whole width (never the button alone on a line).
+          <search className="order-last flex w-full gap-3 lg:order-none lg:w-auto">
             <SearchField
               ref={searchInput}
               label={t('search')}
               clearLabel={t('clearSearch')}
               value={query}
               onValueChange={setQuery}
-              className="min-w-0 flex-1 md:w-70 md:flex-none"
+              className="min-w-0 flex-1 lg:w-70 lg:flex-none"
             />
             <BoardSortMenu sort={sort} onSortChange={setSort} />
           </search>
