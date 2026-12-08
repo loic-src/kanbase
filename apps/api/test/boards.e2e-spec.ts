@@ -89,15 +89,15 @@ describe('Boards (e2e)', () => {
       expect(res.body.description).toBe('Les clients de 2026.');
     });
 
-    it('creates the default lists in order', async () => {
+    it('creates the default lists in English without a locale', async () => {
       const board = await createBoard(ada);
 
       const res = await ada.get(`/boards/${board.id}`).expect(200);
 
       expect(res.body.lists.map((l: { title: string }) => l.title)).toEqual([
-        'À faire',
-        'En cours',
-        'Terminé',
+        'To do',
+        'In progress',
+        'Done',
       ]);
     });
 

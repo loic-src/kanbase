@@ -3,6 +3,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   BOARD_ICONS,
   DEFAULT_BOARD_ICON,
+  DEFAULT_LOCALE,
   LOCALES,
   type BoardIcon,
   type Locale,
@@ -41,12 +42,12 @@ function IconField() {
   );
 }
 
-/** Language of the default lists; may be omitted (French), not null. */
+/** Language of the default lists; may be omitted (English), not null. */
 function LocaleField() {
   return applyDecorators(
     ApiPropertyOptional({
       enum: LOCALES,
-      default: 'fr',
+      default: DEFAULT_LOCALE,
       description: 'Language of the default lists, at creation only.',
     }),
     Omittable(),

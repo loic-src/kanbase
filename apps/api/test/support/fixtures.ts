@@ -18,12 +18,18 @@ export interface BoardDetailBody {
   }>;
 }
 
-/** Creates a board (with its 3 default lists) and returns its full detail. */
+/**
+ * Creates a board (with its 3 default lists, in French: « À faire »,
+ * « En cours », « Terminé ») and returns its full detail.
+ */
 export async function createBoard(
   agent: TestAgent,
   title = 'Projet',
 ): Promise<BoardDetailBody> {
-  const created = await agent.post('/boards').send({ title }).expect(201);
+  const created = await agent
+    .post('/boards')
+    .send({ title, locale: 'fr' })
+    .expect(201);
   const res = await agent.get(`/boards/${created.body.id}`).expect(200);
   return res.body as BoardDetailBody;
 }

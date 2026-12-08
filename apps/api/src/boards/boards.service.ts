@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Locale } from '@kanbase/shared';
+import { DEFAULT_LOCALE, type Locale } from '@kanbase/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
 
@@ -32,7 +32,7 @@ export class BoardsService {
 
   create(
     userId: string,
-    { title, description, icon, locale = 'fr' }: CreateBoardDto,
+    { title, description, icon, locale = DEFAULT_LOCALE }: CreateBoardDto,
   ) {
     return this.prisma.board.create({
       data: {
