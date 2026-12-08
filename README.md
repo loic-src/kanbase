@@ -9,7 +9,7 @@
 
 Kanbase keeps the essentials of Trello for a single user: boards, lists, and cards you move around with drag and drop, each card with a checklist, a priority and a due date.
 
-**Project status**: the API is done, tested and deployed ([live documentation](https://kanbase-production.up.railway.app/docs)). The Next.js front end comes next.
+**Project status**: the API is done, tested and deployed ([live documentation](https://kanbase-production.up.railway.app/docs)). The Next.js front end is under way: its foundation is in place (styles, themes, API relay, tests), the pages come next.
 
 ## Features
 
@@ -21,23 +21,31 @@ Kanbase keeps the essentials of Trello for a single user: boards, lists, and car
 
 ## Stack
 
-| Part                | Technologies                                                        |
-| ------------------- | ------------------------------------------------------------------- |
-| API                 | NestJS 12, TypeScript, Prisma 7, PostgreSQL 17                      |
-| Front end (to come) | Next.js, Tailwind, shadcn/ui, dnd-kit, TanStack Query               |
-| Tests               | Vitest, Supertest (API), Playwright (user journeys, to come)        |
-| Tooling             | npm workspaces, oxlint, Prettier, Podman or Docker Compose          |
-| CI/CD               | GitHub Actions, Railway (API and database), Vercel (front, to come) |
+| Part      | Technologies                                                                                |
+| --------- | ------------------------------------------------------------------------------------------- |
+| API       | NestJS 12, TypeScript, Prisma 7, PostgreSQL 17                                              |
+| Front end | Next.js 16 (App Router), React 19, TanStack Query, the Kanbase design system (CSS), dnd-kit |
+| Tests     | Vitest, Supertest (API), Testing Library (web), Playwright (web, against the real API)      |
+| Tooling   | npm workspaces, oxlint, Prettier, Podman or Docker Compose                                  |
+| CI/CD     | GitHub Actions, CodeQL, Trivy, Railway (API and database), Vercel (front end, to come)      |
+
+## Architecture
+
+<p align="center">
+  <img src="docs/assets/diagrams/architecture.svg" width="880" alt="Architecture: the browser talks only to the Next.js front end (Vercel), which relays /api/* with the client IP to the NestJS API on Railway, backed by PostgreSQL 17 through Prisma 7. packages/shared holds the types used by both apps.">
+</p>
+
+The browser only talks to the front end, which relays `/api/*` to the API: the session cookie stays first-party. The API owns the data and only ever returns the signed-in user's boards. `packages/shared` holds the types both apps use.
 
 ## Repository layout
 
 ```
 apps/
   api/              NestJS REST API → see apps/api/README.md
-  web/              Next.js front end (to come)
+  web/              Next.js front end → see apps/web/README.md
 packages/
   shared/           types shared by the front end and the API
-docs/assets/        logo: symbol (logo-*.svg) and full logo with the name (lockup-*.svg)
+docs/assets/        logo (logo-*.svg, lockup-*.svg) and the README diagrams (diagrams/)
 compose.yaml        Postgres, migrations and API in containers
 .github/workflows/  CI
 CLAUDE.md           project conventions and decisions
@@ -55,6 +63,7 @@ cp apps/api/.env.example apps/api/.env     # then replace JWT_SECRET (openssl ra
 podman compose up -d db                    # Postgres on port 5432 (or docker compose)
 npm run db:deploy -w @kanbase/api          # creates the tables
 npm run start:dev -w @kanbase/api          # API on http://localhost:3000
+npm run dev -w @kanbase/web                # front end on http://localhost:3001 (in another terminal)
 ```
 
 The interactive API documentation is then at http://localhost:3000/docs, and `GET /health` should answer `"database":"up"`.
@@ -69,21 +78,23 @@ podman compose up -d --build
 
 Run from the repository root:
 
-| Command             | Effect                                                                                 |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `npm run build`     | builds `packages/shared`, then the API                                                 |
-| `npm run lint`      | oxlint, with type-aware rules                                                          |
-| `npm run typecheck` | `tsc --noEmit` on every workspace                                                      |
-| `npm test`          | unit tests                                                                             |
-| `npm run test:e2e`  | API end-to-end tests, on a real Postgres database (`kanbase_test`, created on the fly) |
+| Command             | Effect                                            |
+| ------------------- | ------------------------------------------------- |
+| `npm run build`     | builds every workspace                            |
+| `npm run lint`      | oxlint on every workspace                         |
+| `npm run typecheck` | `tsc --noEmit` on every workspace                 |
+| `npm test`          | unit tests of the API and the front end           |
+| `npm run test:e2e`  | API end-to-end tests, on a real Postgres database |
 
-API-specific commands (database, formatting, debug mode) are in [apps/api/README.md](apps/api/README.md).
+The other commands (database, Playwright tests, debug mode) are in [apps/api/README.md](apps/api/README.md) and [apps/web/README.md](apps/web/README.md).
 
 ## Quality and deployment
 
-Every pull request runs the GitHub Actions CI: lint, format and typecheck, unit tests, end-to-end tests on a test Postgres, build and Docker images. The `main` branch is protected: changes only get in through a pull request with a green CI.
+<p align="center">
+  <img src="docs/assets/diagrams/ci-cd.svg" width="880" alt="CI/CD: a pull request runs seven checks in parallel (quality, unit tests, API e2e tests with a schema check, web e2e tests, build with a Trivy image scan, dependency audit, CodeQL). Once reviewed and green, it is merged into main; the checks run again, the production database is migrated, then Railway deploys the API. Vercel will deploy the front end.">
+</p>
 
-On every merge into `main`, the CI applies the migrations to the production database, then Railway deploys the new API version. If a migration fails, nothing is deployed and the previous version stays online.
+The `main` branch is protected: changes only get in through a reviewed pull request whose checks are all green, tests and security scans included. Each merge migrates the production database, then Railway deploys the API; if a migration fails, nothing is deployed and the previous version stays online.
 
 ## Built with AI
 
