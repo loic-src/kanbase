@@ -7,12 +7,16 @@ import { hardNavigate } from '../../lib/navigate';
 
 export const ME_KEY = ['me'] as const;
 
-/** The signed-in user, or an ApiError 401. */
-export function useMe() {
+/**
+ * The signed-in user, or an ApiError 401. With `enabled: false` nothing is
+ * asked, but a user set by signing in still shows up.
+ */
+export function useMe({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ME_KEY,
     queryFn: ({ signal }) => apiFetch<User>('/auth/me', { signal }),
     retry: false,
+    enabled,
   });
 }
 

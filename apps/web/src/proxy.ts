@@ -1,10 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { protectedRedirect } from './features/auth/redirect';
+import { SESSION_COOKIE } from './features/auth/session-cookie';
 import { upstreamHeaders, upstreamUrl } from './lib/api-proxy';
 import { apiUrl } from './lib/env';
-
-/** The API's session cookie (httpOnly: only its presence is visible here). */
-const SESSION_COOKIE = 'access_token';
 
 /**
  * Relays /api/* to the API (see lib/api-proxy.ts), and sends signed-out

@@ -43,3 +43,8 @@ export function AuthCard({
     </main>
   );
 }
+
+/** While a session is checked: the dot grid alone, no flash of a form. */
+export function AuthPending() {
+  return <main aria-busy className="min-h-screen bg-dots" />;
+}
