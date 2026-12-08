@@ -15,6 +15,9 @@ function Page() {
       <button type="button" onClick={() => changeLocale('en')}>
         English
       </button>
+      <button type="button" onClick={() => changeLocale('fr')}>
+        Français
+      </button>
     </>
   );
 }
@@ -60,5 +63,45 @@ describe('LocaleProvider', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(document.cookie).toContain('kanbase-locale=en');
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a language chosen in another tab, on the next server render', () => {
+    const { rerender } = render(
+      <LocaleProvider initialLocale="fr">
+        <Page />
+      </LocaleProvider>,
+    );
+
+    // The other tab stored English; a refresh here renders the layout in English.
+    document.cookie = 'kanbase-locale=en; path=/';
+    rerender(
+      <LocaleProvider initialLocale="en">
+        <Page />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByText('Kanbase is coming soon.')).toBeTruthy();
+  });
+
+  it('keeps the latest choice when an older server render arrives late', () => {
+    const { rerender } = render(
+      <LocaleProvider initialLocale="fr">
+        <Page />
+      </LocaleProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Français' }));
+
+    // The refresh started after "English" comes back after "Français",
+    // and the root layout writes its language on <html>.
+    document.documentElement.lang = 'en';
+    rerender(
+      <LocaleProvider initialLocale="en">
+        <Page />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByText('Kanbase arrive bientôt.')).toBeTruthy();
+    expect(document.documentElement.lang).toBe('fr');
   });
 });
