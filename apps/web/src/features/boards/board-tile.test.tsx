@@ -9,7 +9,6 @@ const compta: Board = {
   id: '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90',
   title: 'Comptabilité 2026',
   description: 'Factures et notes de frais.',
-  icon: 'receipt',
   createdAt: '2026-11-12T10:00:00.000Z',
 };
 

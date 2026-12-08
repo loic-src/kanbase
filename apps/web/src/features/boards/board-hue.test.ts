@@ -23,7 +23,6 @@ describe('newestFirst', () => {
     id,
     title: id,
     description: null,
-    icon: 'board',
     createdAt,
   });
 

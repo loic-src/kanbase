@@ -22,7 +22,6 @@ const board = (id: string, createdAt: string) => ({
   id,
   title: id,
   description: null,
-  icon: 'board',
   createdAt,
 });
 
