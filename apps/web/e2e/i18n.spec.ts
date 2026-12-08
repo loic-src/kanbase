@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAccountMenu, signUp } from './support';
 
 const FRENCH = 'Kanbase arrive bientôt.';
 const ENGLISH = 'Kanbase is coming soon.';
@@ -32,17 +33,28 @@ test.describe('with a French browser', () => {
     await expect(page.getByText(FRENCH)).toBeVisible();
   });
 
-  test('switches to English at once and remembers it', async ({ page }) => {
-    await page.goto('/');
+  test('switches to English from the account menu, at once, and remembers it', async ({
+    page,
+  }) => {
+    await signUp(page);
     const url = page.url();
     // Lost if the page reloaded or navigated.
     await page.evaluate(() => {
       (window as unknown as { marker: boolean }).marker = true;
     });
 
-    await page.getByRole('button', { name: 'English' }).click();
+    const menu = await openAccountMenu(page);
+    await menu.getByRole('menuitem', { name: /Langue/ }).click();
+    await menu.getByRole('menuitemradio', { name: 'English' }).click();
+    // The menu stays open, back on its main view, already in English.
+    await expect(
+      menu.getByRole('menuitem', { name: /Language.*English/ }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
 
-    await expect(page.getByText(ENGLISH)).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'My boards' }),
+    ).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     expect(page.url()).toBe(url);
     expect(
@@ -52,7 +64,9 @@ test.describe('with a French browser', () => {
     ).toBe(true);
 
     await page.reload();
-    await expect(page.getByText(ENGLISH)).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'My boards' }),
+    ).toBeVisible();
   });
 });
 

@@ -1,6 +1,6 @@
-import { BoardsHome } from './boards-home';
+import { BoardsPage } from '../../features/boards/boards-page';
 
-/** Temporary, until « Mes tableaux »: protected by src/proxy.ts. */
-export default function BoardsPage() {
-  return <BoardsHome />;
+/** « Mes tableaux »: protected by src/proxy.ts. */
+export default function Page() {
+  return <BoardsPage />;
 }

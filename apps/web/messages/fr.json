@@ -3,8 +3,7 @@
     "description": "Kanban pour organiser ses projets perso et freelance."
   },
   "Home": {
-    "comingSoon": "Kanbase arrive bientôt.",
-    "language": "Langue"
+    "comingSoon": "Kanbase arrive bientôt."
   },
   "Errors": {
     "network": "Impossible de joindre Kanbase. Vérifiez votre connexion internet, puis réessayez.",
@@ -56,8 +55,32 @@
     }
   },
   "Boards": {
-    "greeting": "Bonjour, {firstName}",
-    "greetingNoName": "Bonjour",
+    "title": "Mes tableaux",
+    "newBoard": "Nouveau tableau",
+    "createdOn": "Créé le {date}",
+    "emptyTitle": "Créez votre premier tableau",
+    "emptyText": "Un tableau par projet : il commence avec trois listes, À faire, En cours et Terminé."
+  },
+  "Account": {
+    "menuLabel": "Compte de {name}",
+    "theme": "Thème",
+    "themeLight": "Clair",
+    "themeDark": "Sombre",
+    "themeSystem": "Système",
+    "language": "Langue",
+    "back": "Retour",
     "signOut": "Se déconnecter"
+  },
+  "BoardForm": {
+    "newTitle": "Nouveau tableau",
+    "titleLabel": "Titre",
+    "description": "Description",
+    "optional": "(facultatif)",
+    "descriptionPlaceholder": "À quoi sert ce tableau ?",
+    "startsWith": "Il commence avec trois listes : À faire, En cours et Terminé.",
+    "cancel": "Annuler",
+    "create": "Créer le tableau",
+    "titleRequired": "Indiquez un titre.",
+    "tooLong": "{max} caractères maximum."
   }
 }

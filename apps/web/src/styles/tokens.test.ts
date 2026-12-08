@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const read = (path: string) =>
@@ -47,6 +48,29 @@ describe('Tailwind theme', () => {
     const inline = block(globals, '@theme inline');
     for (const name of names) {
       expect(inline).toContain(`--color-${name}: var(--${name});`);
+    }
+  });
+});
+
+describe('components', () => {
+  it('take their colours from the tokens, never literal values', () => {
+    // The flags keep their own colours (design system Menu sheet).
+    const allowed = new Set(['features/account/flags.tsx']);
+    // Tests run from apps/web.
+    const root = join(process.cwd(), 'src');
+    const files = readdirSync(root, {
+      recursive: true,
+      encoding: 'utf8',
+    }).filter(
+      (file) =>
+        /^(components|features)\/.*\.tsx$/.test(file) &&
+        !file.endsWith('.test.tsx') &&
+        !allowed.has(file),
+    );
+    expect(files.length).toBeGreaterThan(10);
+    for (const file of files) {
+      const source = readFileSync(join(root, file), 'utf8');
+      expect(source, file).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
     }
   });
 });

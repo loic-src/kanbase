@@ -2,18 +2,22 @@
 
 The web app of [Kanbase](../../README.md). Next.js 16 (App Router), React 19, TanStack Query, next-intl, Tailwind 4 and shadcn/ui, styled with the Kanbase design system.
 
-**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, French and English, API relay and client, tests), and so are sign-up, sign-in and sign-out. Next: the boards, the board page, the card modal, drag and drop, archives.
+**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, French and English, API relay and client, tests), and so are sign-up, sign-in and sign-out, and « My boards » (the account menu, the board grid, creating a board). Next: editing, deleting, searching and sorting boards, then the board page, the card modal, drag and drop, archives.
 
 ## Pages
 
-| Path      | Page                                                                                     |
-| --------- | ---------------------------------------------------------------------------------------- |
-| `/`       | temporary home page, replaced later by the landing page                                  |
-| `/signup` | create an account (first name, last name, email, password)                               |
-| `/login`  | sign in; `?next=/some/page` brings the user back there afterwards                        |
-| `/boards` | needs a session. For now it only greets the user and signs out; « My boards » comes next |
+| Path      | Page                                                                               |
+| --------- | ---------------------------------------------------------------------------------- |
+| `/`       | temporary home page, replaced later by the landing page                            |
+| `/signup` | create an account (first name, last name, email, password)                         |
+| `/login`  | sign in; `?next=/some/page` brings the user back there afterwards                  |
+| `/boards` | needs a session. « My boards »: the user's boards, newest first, and « New board » |
 
 **Sessions**: the API sets an `httpOnly` cookie, so the front end never reads the token. `src/proxy.ts` sends a visitor without the cookie from `/boards…` to `/login?next=…`; it only checks that the cookie is there. The API checks that it is valid: any request answered 401 (expired session) clears the cache and goes to `/login?next=…` too, except on `/login` and `/signup`, where a 401 is a form error. Signing out reloads `/login`, even when the session had already expired. `/login` and `/signup` are never redirected by the proxy, so a stale cookie cannot cause a loop: they move on by themselves when `GET /auth/me` answers. Without the cookie they show the form at once and ask nothing; with it they show only the dot grid until the answer, so a signed-in user never sees the form flash. Likewise `/boards` shows nothing until the user is known. `next` is only followed when, resolved as the browser would, it stays on this site (`safeNext()`, `src/features/auth/redirect.ts`).
+
+**My boards** (`src/features/boards/`): a header with the brand and the account menu (`src/features/account/`: name and email, theme, language, sign out), then the boards as tiles, newest first, or an invitation to create the first one. Each tile opens its board (the board page comes next). « New board » opens a dialog: a title (100 characters) and an optional description (280); the board is created in the language shown, which names its three lists. The language is changed only in the account menu.
+
+**Board colour**: a board's colour is not stored. `boardHue()` derives it from the board's id (sum of its character codes, modulo 8) and the tile reads the design system's `--board-1` to `--board-8` tokens through `--board-color`; `globals.css` derives the cover band and the tile's side from it. Boards have no icon.
 
 **Forms** check the same rules as the API (names up to 50 characters, a valid email, a password of 8 to 128 characters) when a field is left and on submit, then focus the first field in error. The sign-in form only checks the password is filled in, so it gives no hint about the rules. Errors are shown in the user's words, never the API's: wrong email or password (401), email already used (409, with a link to sign in), too many attempts (429, with the wait in minutes and the button disabled until then), server down or network failure.
 
@@ -47,7 +51,7 @@ To change it, copy `.env.example` to `.env.local`.
 
 - **Tailwind 4, driven by the design system tokens.** `src/styles/ds/kanbase-tokens.css` is an exact copy of the design system tokens and the only source of values: never edit it here, change the design system and copy it again. `src/app/globals.css` maps them into Tailwind's theme: the design system colours (`bg-paper`, `text-ink-muted`, `border-line`…), shadcn's names (`bg-background`, `text-primary`…), radii (`rounded-sm|md|lg` = 4, 8, 12 px) and the dot grid (`bg-dots`).
 - **No hard-coded values**: colours, radii and fonts always come from these utilities. The design system's component sheets and the mockups are the visual reference.
-- **Components** go in `src/components/ui/`, without business logic: `Button` (variants, sizes, `busy` state), `TextField`, `PasswordField`, `Alert` so far. Code that belongs to one feature (validation, queries, forms) goes in `src/features/<feature>/`. [shadcn/ui](https://ui.shadcn.com) (Radix) only for complex interactive ones (dialog, menus, popover, search, toasts), restyled to the design system: `npx shadcn@4.24.1 add <name>` in `apps/web`, then review what it wrote. Simple ones are written by hand with `cva` and `cn()` (`src/lib/utils.ts`). Icons: Lucide.
+- **Components** go in `src/components/ui/`, without business logic: `Button` (variants, sizes, `busy` state), `TextField`, `TextareaField` (with its counter), `PasswordField`, `Alert`, `Avatar`, and shadcn's `DropdownMenu` and `Dialog`, restyled. Code that belongs to one feature (validation, queries, forms) goes in `src/features/<feature>/`. [shadcn/ui](https://ui.shadcn.com) (Radix) only for complex interactive ones (dialog, menus, popover, search, toasts), restyled to the design system: `npx shadcn@4.24.1 add <name>` in `apps/web`, then review what it wrote. Simple ones are written by hand with `cva` and `cn()` (`src/lib/utils.ts`). Icons: Lucide.
 - Font: Plus Jakarta Sans, through `next/font`.
 - Themes: light, dark or follow the system (default), stored in `localStorage` (`kanbase-theme`). An inline script sets `<html data-theme>` before the first paint, so there is no flash; `useTheme()` (`src/lib/use-theme.ts`) reads and changes the preference. Tailwind's `dark:` variant follows `data-theme`, never the system setting directly.
 
@@ -89,7 +93,8 @@ Run in `apps/web`, or from the repository root with `-w @kanbase/web`.
 src/
   app/          pages (App Router), root layout, providers, globals.css (Tailwind theme)
   components/   the brand mark; ui/: UI components (shadcn/ui and hand-written)
-  features/     code that belongs to one feature: auth/ (forms, validation, session, redirects)
+  features/     code that belongs to one feature: auth/ (forms, validation, session, redirects),
+                account/ (header, account menu), boards/ (My boards, tiles, new board)
   i18n/         language resolution, next-intl setup, LocaleProvider
   lib/          API client, relay helpers, environment, theme, cn()
   proxy.ts      the /api/* relay and the guard of signed-in pages

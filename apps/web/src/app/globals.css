@@ -51,15 +51,32 @@
   --color-priority-low-bg: var(--priority-low-bg);
   --color-priority-low-text: var(--priority-low-text);
   --color-danger: var(--danger);
+  /* Board hues: one per board, from its id (features/boards/board-hue.ts). */
+  --color-board-1: var(--board-1);
+  --color-board-2: var(--board-2);
+  --color-board-3: var(--board-3);
+  --color-board-4: var(--board-4);
+  --color-board-5: var(--board-5);
+  --color-board-6: var(--board-6);
+  --color-board-7: var(--board-7);
+  --color-board-8: var(--board-8);
 
   /* Relief (borders and card sides) */
   --color-edge: var(--edge);
   --color-edge-strong: var(--edge-strong);
   --color-card-side: var(--card-side);
+  /* Behind dialogs (design system kb-scrim). */
+  --color-scrim: var(--scrim);
   /* Raised buttons (design system kb-btn): pressed, they sink by 2 px. */
   --shadow-raised: 0 3px 0 var(--edge);
   --shadow-raised-brand: 0 3px 0 color-mix(in srgb, var(--brand) 64%, #000);
   --shadow-pressed: 0 1px 0 var(--edge);
+  /* Avatar (design system kb-avatar): a 2 px brand side. */
+  --shadow-avatar: 0 2px 0 color-mix(in srgb, var(--brand) 64%, #000);
+  /* Floating panels: menus (design system kb-menu). */
+  --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
+  /* Dialogs (design system kb-modal). */
+  --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.24);
 
   /* shadcn/ui names, mapped to the design system */
   --color-background: var(--paper);
@@ -88,6 +105,12 @@
   --edge-strong: color-mix(in srgb, var(--ink) 22%, transparent);
   /* neutral card side, so it never mixes with the drag orange or the focus turquoise */
   --card-side: color-mix(in srgb, var(--ink) 20%, var(--column));
+  --scrim: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+
+/* In dark, ink is light: the scrim darkens instead (design system kb-scrim). */
+[data-theme='dark'] {
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
 /* Background dot grid (design system kb-grid). */
@@ -98,6 +121,35 @@
     transparent 1.3px
   );
   background-size: 18px 18px;
+}
+
+/*
+ * Board colour (design system BoardTile, BoardBadge): elements below set
+ * --board-color to one of the board-N tokens; these derive the rest from it.
+ */
+@utility board-tile-relief {
+  box-shadow:
+    0 3px 0 0 color-mix(in srgb, var(--board-color) 55%, var(--card)),
+    0 5px 10px -7px rgb(0 0 0 / 0.2);
+  &:hover {
+    box-shadow:
+      0 5px 0 0 color-mix(in srgb, var(--board-color) 55%, var(--card)),
+      0 12px 18px -10px rgb(0 0 0 / 0.28);
+  }
+}
+
+@utility board-cover {
+  background-color: color-mix(in srgb, var(--board-color) 16%, var(--card));
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 10px,
+    color-mix(in srgb, var(--board-color) 10%, transparent) 10px 11px
+  );
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--board-color) 30%, var(--card));
+  &:where([data-theme='dark'] *) {
+    background-color: color-mix(in srgb, var(--board-color) 26%, var(--card));
+  }
 }
 
 @layer base {

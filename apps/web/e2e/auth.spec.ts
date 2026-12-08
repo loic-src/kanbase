@@ -1,23 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-
-const PASSWORD = 'motdepasse';
-
-/** A fresh address per test: the database is shared, and the login limit counts per email. */
-const uniqueEmail = () =>
-  `camille.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@exemple.fr`;
+import { openAccountMenu, PASSWORD, signUp, uniqueEmail } from './support';
 
 /** The form's alert (Next's route announcer is an alert too). */
 const formAlert = (page: Page) => page.locator('form').getByRole('alert');
-
-async function signUp(page: Page, email: string) {
-  await page.goto('/signup');
-  await page.getByLabel('Prénom').fill('Camille');
-  await page.getByLabel('Nom', { exact: true }).fill('Martin');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
-  await expect(page).toHaveURL('/boards');
-}
 
 async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Email').fill(email);
@@ -28,18 +13,25 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
 test('signs up, lands on the boards and stays signed in', async ({ page }) => {
   await signUp(page, uniqueEmail());
   await expect(
-    page.getByRole('heading', { name: 'Bonjour, Camille' }),
+    page.getByRole('heading', { name: 'Mes tableaux' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Compte de Camille Martin' }),
   ).toBeVisible();
 
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: 'Bonjour, Camille' }),
+    page.getByRole('heading', { name: 'Mes tableaux' }),
   ).toBeVisible();
 });
 
 test('signs out, then the boards need signing in again', async ({ page }) => {
   await signUp(page, uniqueEmail());
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await (
+    await openAccountMenu(page)
+  )
+    .getByRole('menuitem', { name: 'Se déconnecter' })
+    .click();
   await expect(page).toHaveURL('/login');
 
   await page.goto('/boards');
