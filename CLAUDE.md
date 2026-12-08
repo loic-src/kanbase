@@ -27,7 +27,7 @@ Depuis la racine :
 
 Dans `apps/api` : `npm run start:dev`, `npm run format`, `npm run format:check`,
 `npm run db:migrate` (crée et applique une migration), `npm run prisma:generate`.
-Dans `apps/web` : `npm run dev` (port 3001, API attendue sur `API_URL`, par défaut http://localhost:3000), `npm run test:watch`.
+Dans `apps/web` : `npm run dev` (port 3001, API attendue sur `API_URL`, par défaut http://localhost:3000 ; depuis un téléphone du même réseau : `http://<IP de la machine>:3001`, autorisée par `allowedDevOrigins` dans `next.config.ts`, sinon `next dev` refuse ses scripts et la page ne répond pas), `npm run test:watch`.
 Premier lancement : `cp apps/api/.env.example apps/api/.env` (et `apps/web/.env.example` vers `apps/web/.env.local` pour changer `API_URL`). Playwright : `npx playwright install chromium` dans `apps/web`.
 Swagger : http://localhost:3000/docs.
 

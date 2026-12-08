@@ -29,6 +29,8 @@ The front end needs the API. From the repository root, start it first (see [apps
 npm run dev -w @kanbase/web     # http://localhost:3001
 ```
 
+To try it on a phone on the same network, open `http://<this machine's IP>:3001`. `next dev` only serves its scripts to `localhost` and to the hosts listed in `allowedDevOrigins`; `next.config.ts` lists this machine's own name and network addresses, read at startup. Without them, the page would show but nothing on it would respond.
+
 | Variable  | Default                 | Purpose                                                                                                         |
 | --------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `API_URL` | `http://localhost:3000` | where the `/api/*` relay sends requests. Server-side only, read at runtime; required in production (no default) |
