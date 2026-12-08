@@ -27,6 +27,12 @@ export const BOARD_ICONS = [
 export type BoardIcon = (typeof BOARD_ICONS)[number];
 export const DEFAULT_BOARD_ICON: BoardIcon = 'board';
 
+/** The app's languages. */
+export const LOCALES = ['fr', 'en'] as const;
+export type Locale = (typeof LOCALES)[number];
+/** The language when none is asked for: by the browser (front) or on POST /boards (API). */
+export const DEFAULT_LOCALE: Locale = 'en';
+
 export interface User {
   id: string;
   email: string;
@@ -100,8 +106,10 @@ export interface CreateBoardRequest {
   description?: string | null;
   /** Omitted: `board`. */
   icon?: BoardIcon;
+  /** Language of the default lists, at creation only. Omitted: `en`. */
+  locale?: Locale;
 }
-export type UpdateBoardRequest = Partial<CreateBoardRequest>;
+export type UpdateBoardRequest = Partial<Omit<CreateBoardRequest, 'locale'>>;
 
 export interface CreateListRequest {
   boardId: string;

@@ -1,8 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { DEFAULT_LOCALE, type Locale } from '@kanbase/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
 
-const DEFAULT_LISTS = ['À faire', 'En cours', 'Terminé'];
+/** A new board's lists, named once in the user's language. */
+const DEFAULT_LISTS: Record<Locale, string[]> = {
+  fr: ['À faire', 'En cours', 'Terminé'],
+  en: ['To do', 'In progress', 'Done'],
+};
 
 /** Board fields exposed by the API (userId stays internal). */
 const boardFields = {
@@ -25,7 +30,10 @@ export class BoardsService {
     });
   }
 
-  create(userId: string, { title, description, icon }: CreateBoardDto) {
+  create(
+    userId: string,
+    { title, description, icon, locale = DEFAULT_LOCALE }: CreateBoardDto,
+  ) {
     return this.prisma.board.create({
       data: {
         userId,
@@ -33,7 +41,7 @@ export class BoardsService {
         description,
         icon,
         lists: {
-          create: DEFAULT_LISTS.map((listTitle, index) => ({
+          create: DEFAULT_LISTS[locale].map((listTitle, index) => ({
             title: listTitle,
             position: index + 1,
           })),

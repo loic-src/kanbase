@@ -1,5 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- static SVG logos, no resizing needed */
 
+import { ComingSoon } from './coming-soon';
+
 /** Temporary page, replaced by the landing page. */
 export default function Home() {
   return (
@@ -19,7 +21,7 @@ export default function Home() {
         width={230}
         height={64}
       />
-      <p className="text-ink-muted">Kanbase arrive bientôt.</p>
+      <ComingSoon />
     </main>
   );
 }

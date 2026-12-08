@@ -9,15 +9,16 @@
 
 Kanbase keeps the essentials of Trello for a single user: boards, lists, and cards you move around with drag and drop, each card with a checklist, a priority and a due date.
 
-**Project status**: the API is done, tested and deployed ([live documentation](https://kanbase-production.up.railway.app/docs)). The Next.js front end is under way: its foundation is in place (styles, themes, API relay, tests), the pages come next.
+**Project status**: the API is done, tested and deployed ([live documentation](https://kanbase-production.up.railway.app/docs)). The Next.js front end is under way: its foundation is in place (styles, themes, French and English, API relay, tests), the pages come next.
 
 ## Features
 
 - User account (email and password), cookie-based session
-- Boards, each created with three lists: « À faire », « En cours », « Terminé » (to do, in progress, done)
+- Boards, each created with three lists in the user's language: to do, in progress, done
 - Reorderable lists and cards; cards move from one list to another
 - On each card: Markdown description, priority (low, medium, high), due date, checklist, archiving
 - Each user only sees their own boards
+- In French and English: the browser's language at first, then the one chosen in the account menu, switched at once
 
 ## Stack
 

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { LocaleProvider } from '../i18n/locale-provider';
 import { themeInitScript } from '../lib/theme';
 import { Providers } from './providers';
 import './globals.css';
@@ -12,22 +14,33 @@ const jakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: 'Kanbase',
-  description: 'Kanban pour organiser ses projets perso et freelance.',
-  icons: '/favicon.svg',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Metadata');
+  return {
+    title: 'Kanbase',
+    description: t('description'),
+    icons: '/favicon.svg',
+  };
+}
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  // Resolved per request by src/i18n/request.ts (cookie, else browser).
+  const locale = await getLocale();
   return (
     // data-theme is set before hydration by the theme script.
-    <html lang="fr" className={jakarta.variable} suppressHydrationWarning>
+    <html lang={locale} className={jakarta.variable} suppressHydrationWarning>
       <head>
         {/* Sets data-theme before the first paint: no flash of the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <LocaleProvider initialLocale={locale}>
+          <Providers>{children}</Providers>
+        </LocaleProvider>
       </body>
     </html>
   );
