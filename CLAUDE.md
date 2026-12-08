@@ -4,7 +4,7 @@ Kanban mono-utilisateur (Trello simplifié). Monorepo npm workspaces, 100 % Type
 
 ```
 apps/api/         NestJS 12 (API REST), ESM
-apps/web/         Next.js (pas encore créé)
+apps/web/         Next.js 16 (App Router), le front
 packages/shared/  types partagés front/API, compilé par tsc vers dist/
 ```
 
@@ -17,16 +17,18 @@ Depuis la racine :
 | `npm install` | installe tout, compile `packages/shared` et génère le client Prisma (postinstall) |
 | `podman compose up -d db` | démarre Postgres seul (base de dev `kanbase`), pour travailler avec `npm run start:dev` |
 | `podman compose up -d --build` | stack complète en conteneurs : Postgres, migrations (`migrate`), API sur le port 3000 |
-| `npm run build` | build shared puis API |
+| `npm run build` | build shared, API puis web |
 | `npm run lint` | oxlint (type-aware) sur chaque workspace |
 | `npm run format:check` | Prettier sur chaque workspace (config unique : `.prettierrc` à la racine) |
 | `npm run typecheck` | `tsc --noEmit` sur chaque workspace |
-| `npm test` | tests unitaires de l'API (Vitest) |
+| `npm test` | tests unitaires de l'API et du web (Vitest) |
 | `npm run test:e2e` | tests e2e de l'API (Vitest + Supertest) |
+| `npm run test:e2e:web` | tests Playwright du web contre la vraie API (après `npm run build`) |
 
 Dans `apps/api` : `npm run start:dev`, `npm run format`, `npm run format:check`,
 `npm run db:migrate` (crée et applique une migration), `npm run prisma:generate`.
-Premier lancement : `cp apps/api/.env.example apps/api/.env`.
+Dans `apps/web` : `npm run dev` (port 3001, API attendue sur `API_URL`, par défaut http://localhost:3000), `npm run test:watch`.
+Premier lancement : `cp apps/api/.env.example apps/api/.env` (et `apps/web/.env.example` vers `apps/web/.env.local` pour changer `API_URL`). Playwright : `npx playwright install chromium` dans `apps/web`.
 Swagger : http://localhost:3000/docs.
 
 ## Conventions
@@ -51,13 +53,20 @@ Swagger : http://localhost:3000/docs.
 - Champ optionnel non nullable : `@Omittable()` (absent accepté, `null` refusé). `@IsOptional()` laisse passer `null` : le réserver aux champs effaçables (`description`, `dueDate`). Ne pas utiliser `PartialType()` pour la même raison.
 - Champs texte des DTO : `@TextField(maxLength)` (`src/common/text-field.decorator.ts`) : trim, non vide, longueur max.
 
+## Front (`apps/web`)
+
+- **Styles** : `src/styles/ds/` contient la copie à l'identique de `kanbase-tokens.css` et `bundle.css` du design system (classes `kb-*`). Ne jamais les modifier ici : changer le design system puis recopier. Les ajustements vont dans `src/app/globals.css`. Police Plus Jakarta Sans via `next/font` (`--font-sans`).
+- **Thème** : `<html data-theme>` posé avant le premier rendu par `themeInitScript()` (`src/lib/theme.ts`) ; préférence `light` | `dark` | `system` (défaut) dans localStorage `kanbase-theme`. `useTheme()` ne touche à l'attribut que lors d'un changement (choix, thème du système, autre onglet).
+- **Appels à l'API** : toujours `apiFetch()` (`src/lib/api.ts`), qui appelle `/api/*` en même origine (cookie de session) et lève `ApiError` (`status`, message de l'API ou « Erreur <status> »). `src/proxy.ts` relaie `/api/*` vers `API_URL` (variable serveur, lue à l'exécution) avec un `X-Forwarded-For` réduit à l'IP du client (`x-real-ip` de Vercel, sinon la première du `X-Forwarded-For` entrant). Données : TanStack Query (`src/app/providers.tsx` : pas de nouvel essai sur une erreur 4xx).
+- **Tests** : TDD. Vitest + Testing Library (jsdom) pour `src/**/*.test.ts(x)` ; helper `stubMatchMedia()` (`src/test/match-media.ts`). Playwright (`e2e/`) contre la vraie API : Playwright démarre l'API buildée sur le port 3100 (base `kanbase_web_test`, migrée au démarrage) et le web buildé sur 3101, pour ne jamais toucher la base de dev.
+
 ## Docker et CI
 
 - `apps/api/Dockerfile` : multi-stage, construit depuis la racine. Deux images, `node:22-alpine`, utilisateur `node` :
   - `runtime` (cible par défaut, ~340 Mo) : l'API seule (`node dist/main.js`), client Prisma sans CLI ni migrations. `docker build -f apps/api/Dockerfile .`
   - `migrate` : CLI Prisma, schéma et migrations ; lance `prisma migrate deploy` puis s'arrête. `docker build -f apps/api/Dockerfile --target migrate .`
 - `prisma` et `dotenv` sont des dépendances de dev. `@prisma/client` déclare `prisma` en dépendance pair optionnelle : `npm ci --omit=dev` le garde quand même. L'étape `prod-deps` le désinstalle avec npm 11 (npm 10 ne le retire pas) et échoue s'il reste.
-- `.github/workflows/ci.yml` : jobs Quality (lint, format, typecheck), Unit tests, API e2e tests (service Postgres, `TEST_DATABASE_URL`, puis `prisma migrate diff --exit-code` : la base migrée doit correspondre exactement à `schema.prisma`), Dependency audit (`npm audit --audit-level=high`, dépendances de dev comprises : le CLI Prisma touche la base de production), Build (build + les deux images + scan Trivy de chacune : échoue sur une CVE haute ou critique corrigeable), et sur un push sur `main` uniquement Migrate production database.
+- `.github/workflows/ci.yml` : jobs Quality (lint, format, typecheck), Unit tests, API e2e tests (service Postgres, `TEST_DATABASE_URL`, puis `prisma migrate diff --exit-code` : la base migrée doit correspondre exactement à `schema.prisma`), Web e2e tests (service Postgres `kanbase_web_test`, `npm run build` puis Playwright ; rapport en artefact si échec), Dependency audit (`npm audit --audit-level=high`, dépendances de dev comprises : le CLI Prisma touche la base de production), Build (build + les deux images + scan Trivy de chacune : échoue sur une CVE haute ou critique corrigeable), et sur un push sur `main` uniquement Migrate production database.
 - `.github/workflows/codeql.yml` : analyse CodeQL (`security-extended`) sur chaque PR et sur `main`. Pas de lancement planifié : entre deux pushes, les alertes Dependabot signalent les nouvelles failles des dépendances, et l'image est reconstruite (base à jour) à chaque déploiement. Pas de `dependabot.yml` (pas de mises à jour de confort) : seules les alertes et mises à jour de sécurité Dependabot sont activées, dans les réglages GitHub.
 - Les images `runtime` et `migrate` suppriment npm, npx, corepack et yarn : elles tournent avec `node` seul (`migrate` lance `node ../../node_modules/prisma/build/index.js`), et le npm fourni par `node:22-alpine` concentrait les CVE remontées par Trivy.
 - `overrides` (package.json racine) : `effect` sous `@prisma/config` et `minimatch` sous `@nestjs/cli`, figés par leurs parents sur des versions vulnérables. À retirer quand ces paquets les mettront à jour eux-mêmes. Node 22. Les runs de PR s'annulent entre eux, jamais ceux de `main`.
@@ -77,7 +86,7 @@ Swagger : http://localhost:3000/docs.
 - Inscription : `firstName` et `lastName` obligatoires (trimés, 50 caractères max), renvoyés avec l'utilisateur ; la connexion ne prend que email + mot de passe. Les comptes créés avant ont des noms vides (`''`, valeur par défaut de la colonne, qui laisse aussi l'ancienne version inscrire pendant le déploiement).
 - Mots de passe : argon2id, 8 à 128 caractères. Emails normalisés (trim + minuscules). Login : même 401 et même temps de réponse que l'email existe ou non.
 - Limite de connexion : `POST /auth/login` accepte 5 tentatives par tranche de 15 minutes et par couple IP + email (`LoginThrottlerGuard`, `@nestjs/throttler`), puis renvoie 429 avec `Retry-After`. Ni par IP seule (le front relaiera tous les appels depuis ses serveurs) ni par email seul (n'importe qui pourrait bloquer un compte). Compteurs en mémoire : suffisant pour une seule instance de l'API. Les autres routes ne sont pas limitées.
-- `trust proxy` = 1 (`src/app.setup.ts`) : un seul proxy devant l'API, celui de Railway, donc `req.ip` est l'IP du client qu'il indique dans `X-Forwarded-For`. **Quand le front relaiera les appels via `proxy.ts`**, il devra transmettre l'IP du client dans `X-Forwarded-For`, et il faudra revoir ce réglage : sinon l'API verra l'IP des serveurs Vercel. Ne pas l'augmenter sans garantie qu'un client ne peut pas falsifier cet en-tête pour contourner la limite.
+- `trust proxy` = 1 (`src/app.setup.ts`) : un seul proxy devant l'API, celui de Railway, donc `req.ip` est l'IP du client qu'il indique dans `X-Forwarded-For`. Le front relaie déjà les appels via `proxy.ts` en mettant l'IP du client dans `X-Forwarded-For`, mais Railway y ajoute l'IP des serveurs Vercel : **ce réglage reste à revoir au déploiement du front sur Vercel**, sinon l'API verra l'IP des serveurs Vercel. Ne pas l'augmenter sans garantie qu'un client ne peut pas falsifier cet en-tête pour contourner la limite.
 - CORS : origine unique `CORS_ORIGIN` avec `credentials: true`.
 - Ordre des listes, cartes et éléments de checklist : champ `position` (float). Les ID sont des UUID. Suppression en cascade de User jusqu'à ChecklistItem.
 - Un nouveau tableau reçoit les listes « À faire », « En cours », « Terminé » (positions 1, 2, 3). Titres de tableau : 100 caractères max. Description de tableau facultative : texte simple (pas de Markdown), 280 caractères max, trimée ; vide ou `null` l'efface (`null` en base). Icône de tableau : une des 41 clés de `BOARD_ICONS` (`packages/shared`), `board` par défaut, jamais `null` ; le front associe chaque clé à son dessin. La couleur d'un tableau est dérivée de son ID côté front (pas de champ).
