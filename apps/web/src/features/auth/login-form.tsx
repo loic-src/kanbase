@@ -16,7 +16,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const t = useTranslations('Auth');
   const message = useFieldMessage();
   const login = useLogin();
-  const { values, errors, field, validateAll } = useAuthForm(
+  const { values, errors, field, validateAll, setServerError } = useAuthForm(
     { email: '', password: '' },
     validateLogin,
     ['email', 'password'],
@@ -42,6 +42,11 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
       {
         onSuccess: () => onSuccess(),
         onError: (error) => {
+          // Only an email the client found valid can still be refused.
+          if (error instanceof ApiError && error.status === 400) {
+            setServerError('email', { key: 'emailInvalid' });
+            return;
+          }
           setFailure(error);
           if (error instanceof ApiError && error.retryAfter !== undefined) {
             setBlockedUntil(Date.now() + error.retryAfter * 1000);

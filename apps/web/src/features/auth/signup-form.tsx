@@ -37,6 +37,10 @@ export function SignUpForm({ onSuccess }: { onSuccess: () => void }) {
         onError: (error) => {
           if (error instanceof ApiError && error.status === 409) {
             setServerError('email', { key: 'emailTaken' });
+          } else if (error instanceof ApiError && error.status === 400) {
+            // The other fields follow the API's rules exactly: only an
+            // email the client found valid can still be refused.
+            setServerError('email', { key: 'emailInvalid' });
           } else {
             setFailure(error);
           }

@@ -10,16 +10,25 @@ function isAuthPage(path: string): boolean {
   return AUTH_PAGES.includes(pathname);
 }
 
+// Only used to resolve `next`: the real origin does not matter.
+const BASE = 'http://kanbase.invalid';
+
 /**
  * `next` if it is a path of this site, else the boards: never an open
- * redirect (`//host`, `/\host` and absolute URLs leave the site), never
- * back to the sign-in pages.
+ * redirect, never back to the sign-in pages. `next` is resolved as the
+ * browser would (which drops tabs and newlines, so `/\t/host` is `//host`)
+ * and kept only if it stays on this origin.
  */
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith('/')) return HOME;
-  if (next.startsWith('//') || next.startsWith('/\\')) return HOME;
-  if (isAuthPage(next)) return HOME;
-  return next;
+  let url: URL;
+  try {
+    url = new URL(next, BASE);
+  } catch {
+    return HOME;
+  }
+  if (url.origin !== BASE || isAuthPage(url.pathname)) return HOME;
+  return url.pathname + url.search + url.hash;
 }
 
 /**

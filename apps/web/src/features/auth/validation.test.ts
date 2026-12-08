@@ -43,6 +43,12 @@ describe('validateSignUp', () => {
     ).toEqual({});
   });
 
+  it('refuses a one-letter top-level domain, as the API does', () => {
+    expect(validateSignUp({ ...valid, email: 'jean@exemple.c' })).toEqual({
+      email: { key: 'emailInvalid' },
+    });
+  });
+
   it('says how many characters the password lacks', () => {
     expect(validateSignUp({ ...valid, password: 'court' })).toEqual({
       password: { key: 'passwordTooShort', values: { missing: 3 } },

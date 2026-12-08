@@ -150,6 +150,18 @@ describe('LoginForm', () => {
     );
   });
 
+  it('puts an email the API refuses under the Email field', async () => {
+    api.mockRejectedValue(
+      new ApiError(400, { message: ['email must be an email'] }),
+    );
+    renderIntl(<LoginForm onSuccess={vi.fn()} />);
+    fill('camille@exemple.fr', 'secret');
+    submit();
+
+    expect(await screen.findByText("Cet email n'est pas valide.")).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('speaks English', () => {
     renderIntl(<LoginForm onSuccess={vi.fn()} />, 'en');
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();

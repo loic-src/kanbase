@@ -24,8 +24,9 @@ export interface FieldError {
 
 export type FieldErrors<T> = Partial<Record<keyof T, FieldError>>;
 
-// Enough to catch a typo; the API has the last word.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Enough to catch a typo (and a 1-letter TLD, which the API's IsEmail
+// refuses); the API has the last word.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function checkName(
   value: string,

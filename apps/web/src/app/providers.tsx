@@ -9,6 +9,7 @@ import {
 import { useState, type ReactNode } from 'react';
 import { sessionLostRedirect } from '../features/auth/redirect';
 import { ApiError } from '../lib/api';
+import { hardNavigate } from '../lib/navigate';
 
 /** Retrying cannot fix a refusal (4xx): only server or network failures. */
 function shouldRetry(failureCount: number, error: unknown): boolean {
@@ -29,11 +30,16 @@ export function Providers({ children }: { children: ReactNode }) {
       );
       if (target === null) return;
       client.clear();
-      window.location.assign(target);
+      hardNavigate(target);
     };
     const client = new QueryClient({
       queryCache: new QueryCache({ onError }),
-      mutationCache: new MutationCache({ onError }),
+      mutationCache: new MutationCache({
+        // Signing out handles its own 401 (the session was already gone).
+        onError: (error, _variables, _context, mutation) => {
+          if (mutation.meta?.signOut !== true) onError(error);
+        },
+      }),
       defaultOptions: {
         queries: {
           staleTime: 30_000,
