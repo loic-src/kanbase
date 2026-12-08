@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState, type Ref } from 'react';
 import { BrandMark } from '../../components/brand-mark';
 import { Button } from '../../components/ui/button';
+import { Count } from '../../components/ui/count';
 import { ApiError } from '../../lib/api';
 import { AppHeader } from '../account/app-header';
 import { RequestAlert } from '../auth/form-errors';
@@ -50,15 +51,11 @@ export function BoardsPage() {
     <div className="flex min-h-screen flex-col">
       <AppHeader user={user} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-paper px-6 py-5">
-        <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <h1 className="m-0 text-2xl/[30px] font-extrabold tracking-[-0.025em]">
             {t('title')}
           </h1>
-          {boards.data && (
-            <span className="text-[15px]/5 font-semibold text-ink-muted">
-              {boards.data.length}
-            </span>
-          )}
+          {boards.data && <Count>{boards.data.length}</Count>}
         </div>
         {newBoard(headerButton)}
       </div>
