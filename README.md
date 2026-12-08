@@ -21,13 +21,13 @@ Kanbase keeps the essentials of Trello for a single user: boards, lists, and car
 
 ## Stack
 
-| Part      | Technologies                                                                                |
-| --------- | ------------------------------------------------------------------------------------------- |
-| API       | NestJS 12, TypeScript, Prisma 7, PostgreSQL 17                                              |
-| Front end | Next.js 16 (App Router), React 19, TanStack Query, the Kanbase design system (CSS), dnd-kit |
-| Tests     | Vitest, Supertest (API), Testing Library (web), Playwright (web, against the real API)      |
-| Tooling   | npm workspaces, oxlint, Prettier, Podman or Docker Compose                                  |
-| CI/CD     | GitHub Actions, CodeQL, Trivy, Railway (API and database), Vercel (front end, to come)      |
+| Part      | Technologies                                                                              |
+| --------- | ----------------------------------------------------------------------------------------- |
+| API       | NestJS 12, TypeScript, Prisma 7, PostgreSQL 17                                            |
+| Front end | Next.js 16 (App Router), React 19, Tailwind 4, shadcn/ui (Radix), TanStack Query, dnd-kit |
+| Tests     | Vitest, Supertest (API), Testing Library (web), Playwright (web, against the real API)    |
+| Tooling   | npm workspaces, oxlint, Prettier, Podman or Docker Compose                                |
+| CI/CD     | GitHub Actions, CodeQL, Trivy, Railway (API and database), Vercel (front end, to come)    |
 
 ## Architecture
 

@@ -1,8 +1,8 @@
 # Kanbase front end
 
-The web app of [Kanbase](../../README.md). Next.js 16 (App Router), React 19, TanStack Query, styled with the Kanbase design system.
+The web app of [Kanbase](../../README.md). Next.js 16 (App Router), React 19, TanStack Query, Tailwind 4 and shadcn/ui, styled with the Kanbase design system.
 
-**Status**: the foundation is in place (styles, light and dark themes, API relay and client, tests). The pages come next: sign-in and sign-up, boards, the board page, the card modal, drag and drop, archives.
+**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, API relay and client, tests). The pages come next: sign-in and sign-up, boards, the board page, the card modal, drag and drop, archives.
 
 ## Getting started
 
@@ -30,9 +30,11 @@ To change it, copy `.env.example` to `.env.local`.
 
 ## Styles and themes
 
-- `src/styles/ds/` holds exact copies of the design system's `kanbase-tokens.css` and `bundle.css` (`kb-*` classes). Never edit them here: change the design system, then copy them again. Adjustments go in `src/app/globals.css`.
+- **Tailwind 4, driven by the design system tokens.** `src/styles/ds/kanbase-tokens.css` is an exact copy of the design system tokens and the only source of values: never edit it here, change the design system and copy it again. `src/app/globals.css` maps them into Tailwind's theme: the design system colours (`bg-paper`, `text-ink-muted`, `border-line`…), shadcn's names (`bg-background`, `text-primary`…), radii (`rounded-sm|md|lg` = 4, 8, 12 px) and the dot grid (`bg-dots`).
+- **No hard-coded values**: colours, radii and fonts always come from these utilities. The design system's component sheets and the mockups are the visual reference.
+- **Components** go in `src/components/ui/`, without business logic. [shadcn/ui](https://ui.shadcn.com) (Radix) only for complex interactive ones (dialog, menus, popover, search, toasts), restyled to the design system: `npx shadcn@4.24.1 add <name>` in `apps/web`, then review what it wrote. Simple ones are written by hand with `cva` and `cn()` (`src/lib/utils.ts`). Icons: Lucide.
 - Font: Plus Jakarta Sans, through `next/font`.
-- Themes: light, dark or follow the system (default), stored in `localStorage` (`kanbase-theme`). An inline script sets `<html data-theme>` before the first paint, so there is no flash; `useTheme()` (`src/lib/use-theme.ts`) reads and changes the preference.
+- Themes: light, dark or follow the system (default), stored in `localStorage` (`kanbase-theme`). An inline script sets `<html data-theme>` before the first paint, so there is no flash; `useTheme()` (`src/lib/use-theme.ts`) reads and changes the preference. Tailwind's `dark:` variant follows `data-theme`, never the system setting directly.
 
 ## Tests
 
@@ -60,10 +62,11 @@ Run in `apps/web`, or from the repository root with `-w @kanbase/web`.
 
 ```
 src/
-  app/          pages (App Router), root layout, providers, globals.css
-  lib/          API client, relay helpers, environment, theme
+  app/          pages (App Router), root layout, providers, globals.css (Tailwind theme)
+  components/ui/  UI components (shadcn/ui and hand-written), from the first pages on
+  lib/          API client, relay helpers, environment, theme, cn()
   proxy.ts      the /api/* relay
-  styles/ds/    copies of the design system styles
+  styles/ds/    copy of the design system tokens
   test/         test helpers
 e2e/            Playwright tests
 public/         favicon and logos
