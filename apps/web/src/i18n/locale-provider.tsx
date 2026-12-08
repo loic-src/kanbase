@@ -13,7 +13,7 @@ import {
 } from 'react';
 import en from '../../messages/en.json';
 import fr from '../../messages/fr.json';
-import { LOCALE_COOKIE } from './locale';
+import { LOCALE_COOKIE, TIME_ZONE } from './locale';
 
 // Both languages are in the browser, so switching needs no server round trip.
 const MESSAGES: Record<Locale, typeof fr> = { fr, en };
@@ -50,7 +50,11 @@ export function LocaleProvider({
 
   return (
     <ChangeLocaleContext.Provider value={changeLocale}>
-      <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
+      <NextIntlClientProvider
+        locale={locale}
+        messages={MESSAGES[locale]}
+        timeZone={TIME_ZONE}
+      >
         {children}
       </NextIntlClientProvider>
     </ChangeLocaleContext.Provider>

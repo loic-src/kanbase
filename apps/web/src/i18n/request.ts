@@ -1,6 +1,6 @@
 import { getRequestConfig } from 'next-intl/server';
 import { cookies, headers } from 'next/headers';
-import { LOCALE_COOKIE, resolveLocale } from './locale';
+import { LOCALE_COOKIE, resolveLocale, TIME_ZONE } from './locale';
 
 /** The language of each request: the stored choice, else the browser's. */
 export default getRequestConfig(async () => {
@@ -10,6 +10,7 @@ export default getRequestConfig(async () => {
   );
   return {
     locale,
+    timeZone: TIME_ZONE,
     messages: (
       (await import(`../../messages/${locale}.json`)) as {
         default: Record<string, unknown>;

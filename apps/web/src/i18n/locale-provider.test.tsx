@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider, useChangeLocale } from './locale-provider';
 
@@ -25,6 +25,18 @@ afterEach(() => {
 });
 
 describe('LocaleProvider', () => {
+  it('formats dates in the same time zone as the server', () => {
+    function Zone() {
+      return <p>{useTimeZone()}</p>;
+    }
+    render(
+      <LocaleProvider initialLocale="fr">
+        <Zone />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText('Europe/Paris')).toBeTruthy();
+  });
+
   it('renders the texts of the initial language', () => {
     render(
       <LocaleProvider initialLocale="fr">

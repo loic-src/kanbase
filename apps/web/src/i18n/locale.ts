@@ -3,6 +3,12 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from '@kanbase/shared';
 /** The chosen language, kept in the browser (no /fr or /en in URLs). */
 export const LOCALE_COOKIE = 'kanbase-locale';
 
+/**
+ * Dates are formatted in this zone on the server and in the browser alike,
+ * so both render the same text (no hydration mismatch).
+ */
+export const TIME_ZONE = 'Europe/Paris';
+
 export function isLocale(value: unknown): value is Locale {
   return (LOCALES as readonly unknown[]).includes(value);
 }
