@@ -2,7 +2,20 @@
 
 The web app of [Kanbase](../../README.md). Next.js 16 (App Router), React 19, TanStack Query, next-intl, Tailwind 4 and shadcn/ui, styled with the Kanbase design system.
 
-**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, French and English, API relay and client, tests). The pages come next: sign-in and sign-up, boards, the board page, the card modal, drag and drop, archives.
+**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, French and English, API relay and client, tests), and so are sign-up, sign-in and sign-out. Next: the boards, the board page, the card modal, drag and drop, archives.
+
+## Pages
+
+| Path      | Page                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------- |
+| `/`       | temporary home page, replaced later by the landing page                                  |
+| `/signup` | create an account (first name, last name, email, password)                               |
+| `/login`  | sign in; `?next=/some/page` brings the user back there afterwards                        |
+| `/boards` | needs a session. For now it only greets the user and signs out; « My boards » comes next |
+
+**Sessions**: the API sets an `httpOnly` cookie, so the front end never reads the token. `src/proxy.ts` sends a visitor without the cookie from `/boards…` to `/login?next=…`; it only checks that the cookie is there. The API checks that it is valid: any request answered 401 (expired session) clears the cache and goes to `/login?next=…` too, except on `/login` and `/signup`, where a 401 is a form error. Signing out reloads `/login`, even when the session had already expired. `/login` and `/signup` are never redirected by the proxy, so a stale cookie cannot cause a loop: they move on by themselves when `GET /auth/me` answers. Without the cookie they show the form at once and ask nothing; with it they show only the dot grid until the answer, so a signed-in user never sees the form flash. Likewise `/boards` shows nothing until the user is known. `next` is only followed when, resolved as the browser would, it stays on this site (`safeNext()`, `src/features/auth/redirect.ts`).
+
+**Forms** check the same rules as the API (names up to 50 characters, a valid email, a password of 8 to 128 characters) when a field is left and on submit, then focus the first field in error. The sign-in form only checks the password is filled in, so it gives no hint about the rules. Errors are shown in the user's words, never the API's: wrong email or password (401), email already used (409, with a link to sign in), too many attempts (429, with the wait in minutes and the button disabled until then), server down or network failure.
 
 ## Getting started
 
@@ -24,15 +37,15 @@ To change it, copy `.env.example` to `.env.local`.
   <img src="../../docs/assets/diagrams/api-relay.svg" width="880" alt="Sign-in: the browser sends POST /api/auth/login to Next.js, which relays POST /auth/login with the client IP to the API; the API answers with the session cookie, which Next.js passes on as a first-party cookie. Every later request, such as GET /api/boards, goes the same way with the cookie.">
 </p>
 
-- **Always call the API with `apiFetch()`** (`src/lib/api.ts`). It calls `/api/*` on the same origin, sends and parses JSON, and throws an `ApiError` (`status`, and the API's message or `Erreur <status>`) on an error response.
-- **`src/proxy.ts`** relays `/api/*` to `API_URL`, path and query unchanged. It reduces `X-Forwarded-For` to the client's address (`x-real-ip` from Vercel, otherwise the first one received), which the API's login rate limit counts on. This is only trustworthy behind Vercel, which overwrites these headers.
+- **Always call the API with `apiFetch()`** (`src/lib/api.ts`). It calls `/api/*` on the same origin, sends and parses JSON, and throws an `ApiError` (`status`, the API's message or `Erreur <status>`, and `retryAfter` in seconds on a 429) on an error response. To show an error, `describeError()` (`src/lib/api-errors.ts`) turns it into a translated message key: the API's own text is for debugging only.
+- **`src/proxy.ts`** guards the pages that need a session (see Pages above) and relays `/api/*` to `API_URL`, path and query unchanged. It reduces `X-Forwarded-For` to the client's address (`x-real-ip` from Vercel, otherwise the first one received), which the API's login rate limit counts on. This is only trustworthy behind Vercel, which overwrites these headers.
 - **Data** goes through TanStack Query (`src/app/providers.tsx`): no retry on a 4xx error, up to two on a 5xx or network error.
 
 ## Styles and themes
 
 - **Tailwind 4, driven by the design system tokens.** `src/styles/ds/kanbase-tokens.css` is an exact copy of the design system tokens and the only source of values: never edit it here, change the design system and copy it again. `src/app/globals.css` maps them into Tailwind's theme: the design system colours (`bg-paper`, `text-ink-muted`, `border-line`…), shadcn's names (`bg-background`, `text-primary`…), radii (`rounded-sm|md|lg` = 4, 8, 12 px) and the dot grid (`bg-dots`).
 - **No hard-coded values**: colours, radii and fonts always come from these utilities. The design system's component sheets and the mockups are the visual reference.
-- **Components** go in `src/components/ui/`, without business logic. [shadcn/ui](https://ui.shadcn.com) (Radix) only for complex interactive ones (dialog, menus, popover, search, toasts), restyled to the design system: `npx shadcn@4.24.1 add <name>` in `apps/web`, then review what it wrote. Simple ones are written by hand with `cva` and `cn()` (`src/lib/utils.ts`). Icons: Lucide.
+- **Components** go in `src/components/ui/`, without business logic: `Button` (variants, sizes, `busy` state), `TextField`, `PasswordField`, `Alert` so far. Code that belongs to one feature (validation, queries, forms) goes in `src/features/<feature>/`. [shadcn/ui](https://ui.shadcn.com) (Radix) only for complex interactive ones (dialog, menus, popover, search, toasts), restyled to the design system: `npx shadcn@4.24.1 add <name>` in `apps/web`, then review what it wrote. Simple ones are written by hand with `cva` and `cn()` (`src/lib/utils.ts`). Icons: Lucide.
 - Font: Plus Jakarta Sans, through `next/font`.
 - Themes: light, dark or follow the system (default), stored in `localStorage` (`kanbase-theme`). An inline script sets `<html data-theme>` before the first paint, so there is no flash; `useTheme()` (`src/lib/use-theme.ts`) reads and changes the preference. Tailwind's `dark:` variant follows `data-theme`, never the system setting directly.
 
@@ -73,13 +86,14 @@ Run in `apps/web`, or from the repository root with `-w @kanbase/web`.
 ```
 src/
   app/          pages (App Router), root layout, providers, globals.css (Tailwind theme)
-  components/ui/  UI components (shadcn/ui and hand-written), from the first pages on
+  components/   the brand mark; ui/: UI components (shadcn/ui and hand-written)
+  features/     code that belongs to one feature: auth/ (forms, validation, session, redirects)
   i18n/         language resolution, next-intl setup, LocaleProvider
   lib/          API client, relay helpers, environment, theme, cn()
-  proxy.ts      the /api/* relay
+  proxy.ts      the /api/* relay and the guard of signed-in pages
   styles/ds/    copy of the design system tokens
   test/         test helpers
 e2e/            Playwright tests
 messages/       French and English texts
-public/         favicon and logos
+public/         favicon, logo marks and lockups
 ```

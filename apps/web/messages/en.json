@@ -5,5 +5,59 @@
   "Home": {
     "comingSoon": "Kanbase is coming soon.",
     "language": "Language"
+  },
+  "Errors": {
+    "network": "Can't reach Kanbase. Check your internet connection, then try again.",
+    "server": "Kanbase isn't responding right now. Try again in a moment.",
+    "tooManyAttempts": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "tooManyAttemptsLater": "Too many attempts. Try again later.",
+    "unknown": "Something went wrong. Try again."
+  },
+  "Ui": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "Auth": {
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Good to see you again.",
+      "submit": "Sign in",
+      "busy": "Signing in…",
+      "noAccount": "No account yet?",
+      "signUpLink": "Create an account"
+    },
+    "signup": {
+      "title": "Create an account",
+      "subtitle": "Organise your projects, one card at a time.",
+      "submit": "Create my account",
+      "busy": "Creating…",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Sign in"
+    },
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "password": "Password",
+      "passwordHint": "8 characters minimum"
+    },
+    "errors": {
+      "invalidCredentials": "Incorrect email or password.",
+      "emailTaken": "An account already exists with this email.",
+      "emailTakenAction": "Sign in",
+      "firstNameRequired": "Enter your first name.",
+      "lastNameRequired": "Enter your last name.",
+      "emailRequired": "Enter your email.",
+      "emailInvalid": "This email isn't valid.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "8 characters minimum: {missing} more needed.",
+      "tooLong": "{max} characters maximum."
+    }
+  },
+  "Boards": {
+    "greeting": "Hello, {firstName}",
+    "greetingNoName": "Hello",
+    "signOut": "Sign out"
   }
 }

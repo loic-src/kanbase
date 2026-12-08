@@ -3,6 +3,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly body: unknown,
+    /** Seconds to wait, from Retry-After (429), when the API gives them. */
+    readonly retryAfter?: number,
   ) {
     super(messageOf(body) ?? `Erreur ${status}`);
     this.name = 'ApiError';
@@ -20,6 +22,14 @@ function messageOf(body: unknown): string | undefined {
     return message[0];
   }
   return undefined;
+}
+
+/** Retry-After in seconds; an HTTP date or anything else is ignored. */
+function retryAfterOf(response: Response): number | undefined {
+  const value = response.headers.get('retry-after');
+  return value !== null && /^\d+$/.test(value.trim())
+    ? Number(value.trim())
+    : undefined;
 }
 
 async function readBody(response: Response): Promise<unknown> {
@@ -52,6 +62,8 @@ export async function apiFetch<T>(
   });
 
   const body = await readBody(response);
-  if (!response.ok) throw new ApiError(response.status, body);
+  if (!response.ok) {
+    throw new ApiError(response.status, body, retryAfterOf(response));
+  }
   return body as T;
 }

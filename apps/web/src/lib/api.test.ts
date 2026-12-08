@@ -91,3 +91,33 @@ describe('apiFetch', () => {
     expect(error.message).toBe('Erreur 500');
   });
 });
+
+describe('ApiError.retryAfter', () => {
+  it('reads Retry-After in seconds', async () => {
+    stubFetch(
+      new Response(JSON.stringify({ statusCode: 429 }), {
+        status: 429,
+        headers: { 'retry-after': '700' },
+      }),
+    );
+    const error = await errorOf(apiFetch('/auth/login', { method: 'POST' }));
+    expect(error.retryAfter).toBe(700);
+  });
+
+  it('ignores a Retry-After that is not a number of seconds', async () => {
+    stubFetch(
+      new Response(null, {
+        status: 429,
+        headers: { 'retry-after': 'Wed, 21 Oct 2026 07:28:00 GMT' },
+      }),
+    );
+    const error = await errorOf(apiFetch('/auth/login', { method: 'POST' }));
+    expect(error.retryAfter).toBeUndefined();
+  });
+
+  it('is undefined without the header', async () => {
+    stubFetch(new Response(null, { status: 429 }));
+    const error = await errorOf(apiFetch('/auth/login', { method: 'POST' }));
+    expect(error.retryAfter).toBeUndefined();
+  });
+});

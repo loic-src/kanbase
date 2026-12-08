@@ -1,0 +1,85 @@
+import { cva, type VariantProps } from 'class-variance-authority';
+import { LoaderCircle } from 'lucide-react';
+import {
+  Children,
+  isValidElement,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
+import { cn } from '../../lib/utils';
+
+/** Design system kb-btn. */
+const buttonVariants = cva(
+  [
+    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap',
+    'h-9 rounded-md border border-transparent bg-transparent px-3.5 text-sm/5 font-semibold text-ink',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+    'disabled:cursor-progress disabled:opacity-70',
+    '[&_svg]:size-4 [&_svg]:shrink-0',
+  ],
+  {
+    variants: {
+      variant: {
+        primary:
+          'bg-brand text-primary-foreground shadow-raised-brand transition-[translate,box-shadow] duration-120 enabled:hover:bg-brand-hover enabled:active:translate-y-0.5 enabled:active:shadow-pressed',
+        secondary:
+          'border-edge-strong bg-card shadow-raised transition-[translate,box-shadow] duration-120 enabled:hover:bg-column enabled:active:translate-y-0.5 enabled:active:shadow-pressed',
+        ghost: 'text-ink-muted enabled:hover:bg-column enabled:hover:text-ink',
+        danger: 'border-danger text-danger',
+        'danger-solid': 'bg-danger text-card enabled:hover:brightness-[0.94]',
+      },
+      size: {
+        sm: 'h-7 px-2 text-[13px]',
+        md: '',
+        lg: 'h-10 w-full text-[15px]',
+      },
+      icon: { true: 'w-9 px-0', false: '' },
+    },
+    compoundVariants: [{ size: 'sm', icon: true, className: 'w-7' }],
+    defaultVariants: { variant: 'secondary', size: 'md', icon: false },
+  },
+);
+
+export type ButtonProps = ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & {
+    /** Waiting for an answer: disabled, announced busy, spinner as icon. */
+    busy?: boolean;
+  };
+
+/** While busy, the leading icon (or nothing) gives way to a spinner. */
+function withSpinner(children: ReactNode): ReactNode {
+  const [first, ...rest] = Children.toArray(children);
+  const spinner = (
+    <LoaderCircle
+      key="spinner"
+      aria-hidden
+      strokeWidth={1.75}
+      className="animate-[spin_0.8s_linear_infinite] motion-reduce:animate-[spin_2.4s_linear_infinite]"
+    />
+  );
+  return isValidElement(first) ? [spinner, ...rest] : [spinner, first, ...rest];
+}
+
+export function Button({
+  variant,
+  size,
+  icon,
+  busy = false,
+  className,
+  type = 'button',
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      className={cn(buttonVariants({ variant, size, icon }), className)}
+      {...props}
+    >
+      {busy ? withSpinner(children) : children}
+    </button>
+  );
+}

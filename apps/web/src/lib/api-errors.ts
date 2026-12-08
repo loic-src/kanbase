@@ -1,0 +1,32 @@
+import { ApiError } from './api';
+
+export type ErrorKey =
+  | 'Errors.network'
+  | 'Errors.server'
+  | 'Errors.tooManyAttempts'
+  | 'Errors.tooManyAttemptsLater'
+  | 'Errors.unknown';
+
+export interface ErrorDescription {
+  key: ErrorKey;
+  values?: { minutes: number };
+}
+
+/**
+ * The message key for a failed request that no form handles itself (401,
+ * 409 are for the feature). Never shows the API's or browser's own text.
+ */
+export function describeError(error: unknown): ErrorDescription {
+  // fetch rejects with a TypeError when the network fails.
+  if (error instanceof TypeError) return { key: 'Errors.network' };
+  if (!(error instanceof ApiError)) return { key: 'Errors.unknown' };
+  if (error.status >= 500) return { key: 'Errors.server' };
+  if (error.status === 429) {
+    if (error.retryAfter === undefined) {
+      return { key: 'Errors.tooManyAttemptsLater' };
+    }
+    const minutes = Math.max(1, Math.ceil(error.retryAfter / 60));
+    return { key: 'Errors.tooManyAttempts', values: { minutes } };
+  }
+  return { key: 'Errors.unknown' };
+}
