@@ -86,9 +86,10 @@ export function IconPicker({
       </PopoverTrigger>
       <PopoverContent
         aria-label={tForm('iconPicker')}
-        // 16 px from the screen edges, the dialog's margin on a phone: it stays inside.
+        // 16 px from the screen edges, the dialog's margin on a phone: it stays
+        // inside. No taller than the room left on screen: its icons scroll.
         collisionPadding={16}
-        className="flex w-84 flex-col gap-0.5 p-2"
+        className="flex max-h-(--radix-popover-content-available-height) w-84 flex-col gap-0.5 overflow-y-auto p-2"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           options.current[ORDER.indexOf(value)]?.focus();
@@ -109,6 +110,8 @@ export function IconPicker({
             >
               {icons.map((icon) => {
                 const index = ORDER.indexOf(icon);
+                // The tooltips of the first and last columns line up with
+                // their icon's edge, so the scrolling panel doesn't cut them.
                 return (
                   <button
                     key={icon}
@@ -126,7 +129,7 @@ export function IconPicker({
                       onChange(icon);
                       setOpen(false);
                     }}
-                    className="relative inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-column hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-checked:bg-[color-mix(in_srgb,var(--brand)_14%,var(--card))] aria-checked:text-brand-text aria-checked:shadow-[inset_0_0_0_1.5px_var(--brand)] after:pointer-events-none after:absolute after:bottom-[calc(100%+6px)] after:left-1/2 after:z-10 after:translate-x-[-50%] after:translate-y-0.5 after:rounded-sm after:bg-ink after:px-2 after:py-1 after:text-xs after:font-semibold after:whitespace-nowrap after:text-paper after:opacity-0 after:shadow-tip after:transition-[opacity,translate] after:delay-150 after:duration-120 after:content-[attr(aria-label)] hover:after:translate-y-0 hover:after:opacity-100 focus-visible:after:translate-y-0 focus-visible:after:opacity-100"
+                    className="relative inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-column hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-checked:bg-[color-mix(in_srgb,var(--brand)_14%,var(--card))] aria-checked:text-brand-text aria-checked:shadow-[inset_0_0_0_1.5px_var(--brand)] after:pointer-events-none after:absolute after:bottom-[calc(100%+6px)] after:left-1/2 after:z-10 after:translate-x-[-50%] after:translate-y-0.5 nth-[8n+1]:after:left-0 nth-[8n+1]:after:translate-x-0 nth-[8n]:after:right-0 nth-[8n]:after:left-auto nth-[8n]:after:translate-x-0 after:rounded-sm after:bg-ink after:px-2 after:py-1 after:text-xs after:font-semibold after:whitespace-nowrap after:text-paper after:opacity-0 after:shadow-tip after:transition-[opacity,translate] after:delay-150 after:duration-120 after:content-[attr(aria-label)] hover:after:translate-y-0 hover:after:opacity-100 focus-visible:after:translate-y-0 focus-visible:after:opacity-100"
                   >
                     <BoardIcon icon={icon} className="size-[18px]" />
                   </button>

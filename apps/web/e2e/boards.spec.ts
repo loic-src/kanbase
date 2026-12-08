@@ -111,3 +111,32 @@ test.describe('on a phone', () => {
     expect(panel.x + panel.width).toBeLessThanOrEqual(box.x + box.width);
   });
 });
+
+test.describe('on a short screen', () => {
+  test.use({ viewport: { width: 390, height: 560 } });
+
+  test('keeps the icon picker on screen, scrolling its icons', async ({
+    page,
+  }) => {
+    await signUp(page);
+    await page.getByRole('button', { name: 'Nouveau tableau' }).first().click();
+    await page.getByRole('button', { name: /Icône : Tableau/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Icône du tableau' });
+    await picker.evaluate((element) =>
+      Promise.all(
+        element.getAnimations().map((animation) => animation.finished),
+      ),
+    );
+    const panel = (await picker.boundingBox())!;
+    expect(panel.y).toBeGreaterThanOrEqual(0);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(560);
+
+    // The last icon is reached by scrolling the panel.
+    const gift = page.getByRole('radio', { name: 'Événement' });
+    await gift.scrollIntoViewIfNeeded();
+    await gift.click();
+    await expect(
+      page.getByRole('button', { name: /Icône : Événement/ }),
+    ).toBeVisible();
+  });
+});
