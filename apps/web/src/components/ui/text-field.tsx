@@ -22,7 +22,7 @@ export type TextFieldProps = Omit<ComponentProps<'input'>, 'size'> & {
   label: string;
   /** Help under the field, replaced by the error when there is one. */
   hint?: string;
-  error?: string;
+  error?: ReactNode;
   size?: 'md' | 'lg';
   /** After the input, inside the box (e.g. a button). */
   end?: ReactNode;

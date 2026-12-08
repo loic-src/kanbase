@@ -16,5 +16,43 @@
   "Ui": {
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe"
+  },
+  "Auth": {
+    "login": {
+      "title": "Connexion",
+      "subtitle": "Content de vous revoir.",
+      "submit": "Se connecter",
+      "busy": "Connexion…",
+      "noAccount": "Pas encore de compte ?",
+      "signUpLink": "Créer un compte"
+    },
+    "signup": {
+      "title": "Créer un compte",
+      "subtitle": "Organisez vos projets, une carte à la fois.",
+      "submit": "Créer mon compte",
+      "busy": "Création…",
+      "haveAccount": "Déjà un compte ?",
+      "loginLink": "Se connecter"
+    },
+    "fields": {
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "Email",
+      "emailPlaceholder": "vous@exemple.fr",
+      "password": "Mot de passe",
+      "passwordHint": "8 caractères minimum"
+    },
+    "errors": {
+      "invalidCredentials": "Email ou mot de passe incorrect.",
+      "emailTaken": "Un compte existe déjà avec cet email.",
+      "emailTakenAction": "Se connecter",
+      "firstNameRequired": "Indiquez votre prénom.",
+      "lastNameRequired": "Indiquez votre nom.",
+      "emailRequired": "Indiquez votre email.",
+      "emailInvalid": "Cet email n'est pas valide.",
+      "passwordRequired": "Indiquez votre mot de passe.",
+      "passwordTooShort": "8 caractères minimum : il en manque {missing}.",
+      "tooLong": "{max} caractères maximum."
+    }
   }
 }

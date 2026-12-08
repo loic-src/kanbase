@@ -1,0 +1,90 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useState, type FormEvent } from 'react';
+import { Button } from '../../components/ui/button';
+import { PasswordField } from '../../components/ui/password-field';
+import { TextField } from '../../components/ui/text-field';
+import { ApiError } from '../../lib/api';
+import { RequestAlert, useFieldMessage } from './form-errors';
+import { useSignUp } from './session';
+import { useAuthForm } from './use-auth-form';
+import { validateSignUp } from './validation';
+
+export function SignUpForm({ onSuccess }: { onSuccess: () => void }) {
+  const t = useTranslations('Auth');
+  const message = useFieldMessage();
+  const signUp = useSignUp();
+  const { values, errors, field, validateAll, setServerError } = useAuthForm(
+    { firstName: '', lastName: '', email: '', password: '' },
+    validateSignUp,
+    ['firstName', 'lastName', 'email', 'password'],
+  );
+  const [failure, setFailure] = useState<unknown>(null);
+
+  function submit(event: FormEvent) {
+    if (!validateAll(event)) return;
+    setFailure(null);
+    signUp.mutate(
+      {
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        email: values.email.trim(),
+        password: values.password,
+      },
+      {
+        onSuccess: () => onSuccess(),
+        onError: (error) => {
+          if (error instanceof ApiError && error.status === 409) {
+            setServerError('email', { key: 'emailTaken' });
+          } else {
+            setFailure(error);
+          }
+        },
+      },
+    );
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+      {failure !== null && <RequestAlert error={failure} />}
+      <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
+        <TextField
+          {...field('firstName')}
+          label={t('fields.firstName')}
+          autoComplete="given-name"
+          size="lg"
+          error={message(errors.firstName)}
+        />
+        <TextField
+          {...field('lastName')}
+          label={t('fields.lastName')}
+          autoComplete="family-name"
+          size="lg"
+          error={message(errors.lastName)}
+        />
+      </div>
+      <TextField
+        {...field('email')}
+        label={t('fields.email')}
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        placeholder={t('fields.emailPlaceholder')}
+        size="lg"
+        error={message(errors.email)}
+      />
+      <PasswordField
+        {...field('password')}
+        label={t('fields.password')}
+        autoComplete="new-password"
+        size="lg"
+        hint={t('fields.passwordHint')}
+        error={message(errors.password)}
+      />
+      <Button type="submit" variant="primary" size="lg" busy={signUp.isPending}>
+        {signUp.isPending ? t('signup.busy') : t('signup.submit')}
+      </Button>
+    </form>
+  );
+}
