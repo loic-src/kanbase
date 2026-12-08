@@ -1,0 +1,29 @@
+/**
+ * The /api/* relay: the browser only talks to the web app's origin (so the
+ * session cookie is first-party), and proxy.ts forwards to the API.
+ */
+
+/** `/api/boards/1?x=1` → `<apiBase>/boards/1?x=1`, path and query untouched. */
+export function upstreamUrl(requestUrl: URL, apiBase: string): URL {
+  const url = new URL(apiBase);
+  const path = requestUrl.pathname.replace(/^\/api(?=\/|$)/, '') || '/';
+  url.pathname = url.pathname.replace(/\/$/, '') + path;
+  url.search = requestUrl.search;
+  return url;
+}
+
+/**
+ * The request's headers for the API. X-Forwarded-For carries a single
+ * address, the client's: the API's login rate limit keys on it. On Vercel,
+ * x-real-ip is set by the platform and cannot be forged by the browser.
+ */
+export function upstreamHeaders(incoming: Headers): Headers {
+  const headers = new Headers(incoming);
+  headers.delete('host');
+  const clientIp =
+    incoming.get('x-real-ip')?.trim() ||
+    incoming.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (clientIp) headers.set('x-forwarded-for', clientIp);
+  else headers.delete('x-forwarded-for');
+  return headers;
+}
