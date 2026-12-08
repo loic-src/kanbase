@@ -29,7 +29,7 @@ jobs:
       # postinstall builds packages/shared and generates the Prisma client.
       - run: npm ci
       - run: npm run lint
-      - run: npm run format:check -w @kanbase/api
+      - run: npm run format:check
       - run: npm run typecheck
 
   unit:
@@ -72,6 +72,25 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:e2e
+      # The e2e setup has applied every migration: the database must now
+      # match schema.prisma exactly (exit code 2 when it does not).
+      - name: Check migrations match the Prisma schema
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Dev dependencies included: the Prisma CLI runs against the production
+      # database (migrate job and image).
+      - run: npm audit --audit-level=high
 
   build:
     name: Build
@@ -88,6 +107,22 @@ jobs:
         run: docker build -f apps/api/Dockerfile --target runtime -t kanbase-api:ci .
       - name: Build migration Docker image
         run: docker build -f apps/api/Dockerfile --target migrate -t kanbase-api-migrate:ci .
+      # Fail on a high or critical CVE that has a fix (OS packages and
+      # node_modules of each image).
+      - name: Scan API Docker image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: kanbase-api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Scan migration Docker image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: kanbase-api-migrate:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
 
   # Applies the migrations to production once every check is green. Railway
   # ("Wait for CI") deploys the API only after this job succeeds.
