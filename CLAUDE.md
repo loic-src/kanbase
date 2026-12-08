@@ -76,6 +76,7 @@ Swagger : http://localhost:3000/docs.
 - Plan avant tout code sur une feature non triviale.
 - Une tâche = une branche = une PR relue avant merge. Pas de push direct sur `main`.
 - Après chaque génération : lint, typecheck, tests, format.
+- Chaque PR met à jour les README qu'elle touche (racine, `apps/api`, `apps/web`, en anglais), diagrammes Mermaid compris (architecture et CI/CD dans le README racine, relais `/api` dans `apps/web`).
 - Aucun secret dans le repo ; `.env` ignoré par Git.
 
 ## Décisions
