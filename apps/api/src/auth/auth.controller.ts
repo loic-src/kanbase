@@ -25,7 +25,7 @@ import type { User } from '../generated/prisma/client.js';
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from './auth.constants.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
-import { CredentialsDto } from './dto/credentials.dto.js';
+import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
 import { LoginThrottlerGuard } from './login-throttler.guard.js';
 import { Public } from './public.decorator.js';
@@ -52,7 +52,7 @@ export class AuthController {
   @ApiCreatedResponse({ type: UserResponseDto })
   @ApiConflictResponse({ description: 'Email already registered' })
   async register(
-    @Body() body: CredentialsDto,
+    @Body() body: RegisterDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UserResponseDto> {
     const user = await this.auth.register(body);

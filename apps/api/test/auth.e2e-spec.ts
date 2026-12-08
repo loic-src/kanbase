@@ -7,6 +7,8 @@ import { createTestApp } from './support/app.js';
 import { resetDb } from './support/db.js';
 
 const credentials = { email: 'ada@example.com', password: 'correct-horse' };
+const names = { firstName: 'Ada', lastName: 'Lovelace' };
+const registration = { ...credentials, ...names };
 
 function sessionCookie(res: request.Response): string | undefined {
   const cookies = res.headers['set-cookie'] as unknown as string[] | undefined;
@@ -32,12 +34,14 @@ describe('Auth (e2e)', () => {
     it('creates the user and returns it without the password hash', async () => {
       const res = await request(app.getHttpServer())
         .post('/auth/register')
-        .send(credentials)
+        .send(registration)
         .expect(201);
 
       expect(res.body).toEqual({
         id: expect.any(String),
         email: 'ada@example.com',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
         createdAt: expect.any(String),
       });
     });
@@ -45,7 +49,7 @@ describe('Auth (e2e)', () => {
     it('sets an httpOnly, sameSite=lax session cookie valid for 7 days', async () => {
       const res = await request(app.getHttpServer())
         .post('/auth/register')
-        .send(credentials)
+        .send(registration)
         .expect(201);
 
       const cookie = sessionCookie(res);
@@ -61,7 +65,7 @@ describe('Auth (e2e)', () => {
     it('stores the password hashed with argon2id', async () => {
       await request(app.getHttpServer())
         .post('/auth/register')
-        .send(credentials)
+        .send(registration)
         .expect(201);
 
       const user = await app
@@ -73,7 +77,7 @@ describe('Auth (e2e)', () => {
     it('normalizes the email to lowercase without surrounding spaces', async () => {
       const res = await request(app.getHttpServer())
         .post('/auth/register')
-        .send({ ...credentials, email: '  Ada@Example.COM ' })
+        .send({ ...registration, email: '  Ada@Example.COM ' })
         .expect(201);
 
       expect(res.body.email).toBe('ada@example.com');
@@ -82,27 +86,52 @@ describe('Auth (e2e)', () => {
     it('returns 409 when the email is already used', async () => {
       await request(app.getHttpServer())
         .post('/auth/register')
-        .send(credentials)
+        .send(registration)
         .expect(201);
 
       await request(app.getHttpServer())
         .post('/auth/register')
-        .send({ ...credentials, email: 'ADA@example.com' })
+        .send({ ...registration, email: 'ADA@example.com' })
         .expect(409);
+    });
+
+    it('trims the first and last names', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ ...credentials, firstName: '  Ada ', lastName: ' Lovelace  ' })
+        .expect(201);
+
+      expect(res.body).toMatchObject(names);
     });
 
     it.each([
       [
         'an invalid email',
-        { email: 'not-an-email', password: 'correct-horse' },
+        { ...names, email: 'not-an-email', password: 'correct-horse' },
       ],
-      ['a password under 8 characters', { email: 'a@b.co', password: 'short' }],
-      ['a missing password', { email: 'a@b.co' }],
+      [
+        'a password under 8 characters',
+        { ...names, email: 'a@b.co', password: 'short' },
+      ],
+      ['a missing password', { ...names, email: 'a@b.co' }],
       [
         'a password over 128 characters',
-        { email: 'a@b.co', password: 'x'.repeat(129) },
+        { ...names, email: 'a@b.co', password: 'x'.repeat(129) },
       ],
-      ['an unknown property', { ...credentials, isAdmin: true }],
+      ['a missing first name', { ...credentials, lastName: 'Lovelace' }],
+      ['a missing last name', { ...credentials, firstName: 'Ada' }],
+      ['a blank first name', { ...registration, firstName: '   ' }],
+      ['a null last name', { ...registration, lastName: null }],
+      [
+        'a first name over 50 characters',
+        { ...registration, firstName: 'x'.repeat(51) },
+      ],
+      [
+        'a last name over 50 characters',
+        { ...registration, lastName: 'x'.repeat(51) },
+      ],
+      ['a non-string first name', { ...registration, firstName: 42 }],
+      ['an unknown property', { ...registration, isAdmin: true }],
     ])('returns 400 for %s', async (_label, body) => {
       await request(app.getHttpServer())
         .post('/auth/register')
@@ -115,7 +144,7 @@ describe('Auth (e2e)', () => {
     beforeEach(async () => {
       await request(app.getHttpServer())
         .post('/auth/register')
-        .send(credentials)
+        .send(registration)
         .expect(201);
     });
 
@@ -128,6 +157,8 @@ describe('Auth (e2e)', () => {
       expect(res.body).toEqual({
         id: expect.any(String),
         email: 'ada@example.com',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
         createdAt: expect.any(String),
       });
       expect(sessionCookie(res)).toBeDefined();
@@ -163,13 +194,15 @@ describe('Auth (e2e)', () => {
 
     it('returns the current user with a valid session', async () => {
       const agent = request.agent(app.getHttpServer());
-      await agent.post('/auth/register').send(credentials).expect(201);
+      await agent.post('/auth/register').send(registration).expect(201);
 
       const res = await agent.get('/auth/me').expect(200);
 
       expect(res.body).toEqual({
         id: expect.any(String),
         email: 'ada@example.com',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
         createdAt: expect.any(String),
       });
     });
@@ -189,7 +222,7 @@ describe('Auth (e2e)', () => {
       const agent = request.agent(app.getHttpServer());
       const res = await agent
         .post('/auth/register')
-        .send(credentials)
+        .send(registration)
         .expect(201);
       const expired = app
         .get(JwtService)
@@ -203,7 +236,7 @@ describe('Auth (e2e)', () => {
 
     it('returns 401 when the user no longer exists', async () => {
       const agent = request.agent(app.getHttpServer());
-      await agent.post('/auth/register').send(credentials).expect(201);
+      await agent.post('/auth/register').send(registration).expect(201);
       await resetDb(app);
 
       await agent.get('/auth/me').expect(401);
@@ -213,7 +246,7 @@ describe('Auth (e2e)', () => {
   describe('POST /auth/logout', () => {
     it('clears the session cookie', async () => {
       const agent = request.agent(app.getHttpServer());
-      await agent.post('/auth/register').send(credentials).expect(201);
+      await agent.post('/auth/register').send(registration).expect(201);
 
       const res = await agent.post('/auth/logout').expect(204);
 

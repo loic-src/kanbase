@@ -73,7 +73,12 @@ describe('Login rate limit (e2e)', () => {
     for (let i = 0; i < LIMIT + 1; i++) {
       await request(app.getHttpServer())
         .post('/auth/register')
-        .send({ email: EMAIL, password: PASSWORD })
+        .send({
+          email: EMAIL,
+          password: PASSWORD,
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+        })
         .expect(409);
     }
   });
