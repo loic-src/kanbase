@@ -34,9 +34,6 @@ model Board {
   title       String
   /// Plain text, 280 characters max; null when there is none.
   description String?
-  /// Unused: boards have no icon. Kept until a later migration drops it,
-  /// because the version still online reads it during a deploy.
-  icon        String   @default("board")
   createdAt   DateTime @default(now())
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   lists       List[]
