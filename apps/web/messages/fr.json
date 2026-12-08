@@ -56,9 +56,11 @@
     }
   },
   "Boards": {
-    "greeting": "Bonjour, {firstName}",
-    "greetingNoName": "Bonjour",
-    "signOut": "Se déconnecter"
+    "title": "Mes tableaux",
+    "newBoard": "Nouveau tableau",
+    "createdOn": "Créé le {date}",
+    "emptyTitle": "Créez votre premier tableau",
+    "emptyText": "Un tableau par projet : il commence avec trois listes, À faire, En cours et Terminé."
   },
   "BoardIcons": {
     "names": {

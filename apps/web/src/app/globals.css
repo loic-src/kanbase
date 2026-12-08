@@ -113,6 +113,44 @@
   background-size: 18px 18px;
 }
 
+/*
+ * Board colour (design system BoardTile, BoardBadge): elements below set
+ * --board-color to one of the board-N tokens; these derive the rest from it.
+ */
+@utility board-tile-relief {
+  box-shadow:
+    0 3px 0 0 color-mix(in srgb, var(--board-color) 55%, var(--card)),
+    0 5px 10px -7px rgb(0 0 0 / 0.2);
+  &:hover {
+    box-shadow:
+      0 5px 0 0 color-mix(in srgb, var(--board-color) 55%, var(--card)),
+      0 12px 18px -10px rgb(0 0 0 / 0.28);
+  }
+}
+
+@utility board-cover {
+  background-color: color-mix(in srgb, var(--board-color) 16%, var(--card));
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 10px,
+    color-mix(in srgb, var(--board-color) 10%, transparent) 10px 11px
+  );
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--board-color) 30%, var(--card));
+  &:where([data-theme='dark'] *) {
+    background-color: color-mix(in srgb, var(--board-color) 26%, var(--card));
+  }
+}
+
+@utility board-mark {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--board-color) 86%, #fff),
+    var(--board-color) 32%
+  );
+  box-shadow: 0 3px 0 0 color-mix(in srgb, var(--board-color) 62%, #000);
+}
+
 @layer base {
   *,
   ::after,
