@@ -56,6 +56,10 @@
   --color-edge: var(--edge);
   --color-edge-strong: var(--edge-strong);
   --color-card-side: var(--card-side);
+  /* Raised buttons (design system kb-btn): pressed, they sink by 2 px. */
+  --shadow-raised: 0 3px 0 var(--edge);
+  --shadow-raised-brand: 0 3px 0 color-mix(in srgb, var(--brand) 64%, #000);
+  --shadow-pressed: 0 1px 0 var(--edge);
 
   /* shadcn/ui names, mapped to the design system */
   --color-background: var(--paper);

@@ -12,5 +12,9 @@
     "tooManyAttempts": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
     "tooManyAttemptsLater": "Too many attempts. Try again later.",
     "unknown": "Something went wrong. Try again."
+  },
+  "Ui": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   }
 }

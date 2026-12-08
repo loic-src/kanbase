@@ -12,5 +12,9 @@
     "tooManyAttempts": "Trop de tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
     "tooManyAttemptsLater": "Trop de tentatives. Réessayez plus tard.",
     "unknown": "Un problème est survenu. Réessayez."
+  },
+  "Ui": {
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
   }
 }
