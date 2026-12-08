@@ -8,17 +8,6 @@ import { resetDb } from './support/db.js';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
-/** The icon keys the front offers, in picker order. */
-// prettier-ignore
-const BOARD_ICONS = [
-  'board',
-  'briefcase', 'users', 'contract', 'receipt', 'chart', 'target', 'calendar', 'mail',
-  'camera', 'palette', 'pencil', 'video', 'music', 'mic', 'layout', 'type',
-  'code', 'terminal', 'server', 'smartphone', 'globe', 'bug', 'database', 'lock',
-  'cart', 'store', 'package', 'card', 'tag', 'megaphone', 'handshake', 'coins',
-  'home', 'plane', 'heart', 'dumbbell', 'book', 'graduation', 'sprout', 'gift',
-];
-
 describe('Boards (e2e)', () => {
   let app: INestApplication<App>;
   let ada: TestAgent;
@@ -42,7 +31,6 @@ describe('Boards (e2e)', () => {
       id: string;
       title: string;
       description: string | null;
-      icon: string;
       createdAt: string;
     };
   }
@@ -66,18 +54,8 @@ describe('Boards (e2e)', () => {
         id: expect.any(String),
         title: 'Freelance',
         description: null,
-        icon: 'board',
         createdAt: expect.any(String),
       });
-    });
-
-    it('creates a board with an icon', async () => {
-      const res = await ada
-        .post('/boards')
-        .send({ title: 'Studio photo', icon: 'camera' })
-        .expect(201);
-
-      expect(res.body.icon).toBe('camera');
     });
 
     it('creates a board with a description, trimmed', async () => {
@@ -135,9 +113,7 @@ describe('Boards (e2e)', () => {
         { title: 'x', description: 'x'.repeat(281) },
       ],
       ['a non-string description', { title: 'x', description: 42 }],
-      ['an unknown icon', { title: 'x', icon: 'rocket' }],
-      ['a null icon', { title: 'x', icon: null }],
-      ['a non-string icon', { title: 'x', icon: 42 }],
+      ['an icon (boards have none)', { title: 'x', icon: 'board' }],
       ['an unknown locale', { title: 'x', locale: 'de' }],
       ['a null locale', { title: 'x', locale: null }],
     ])('returns 400 for %s', async (_label, body) => {
@@ -160,10 +136,10 @@ describe('Boards (e2e)', () => {
       ]);
     });
 
-    it('includes the description and icon of each board', async () => {
+    it('includes the description of each board', async () => {
       await ada
         .post('/boards')
-        .send({ title: 'Freelance', description: 'Les clients.', icon: 'mail' })
+        .send({ title: 'Freelance', description: 'Les clients.' })
         .expect(201);
 
       const res = await ada.get('/boards').expect(200);
@@ -172,7 +148,6 @@ describe('Boards (e2e)', () => {
         id: expect.any(String),
         title: 'Freelance',
         description: 'Les clients.',
-        icon: 'mail',
         createdAt: expect.any(String),
       });
     });
@@ -188,10 +163,10 @@ describe('Boards (e2e)', () => {
         id: board.id,
         title: 'Projet',
         description: null,
-        icon: 'board',
         createdAt: board.createdAt,
       });
       expect(res.body).not.toHaveProperty('userId');
+      expect(res.body).not.toHaveProperty('icon');
       expect(res.body.lists).toHaveLength(3);
       for (const list of res.body.lists) {
         expect(list).toEqual({
@@ -251,39 +226,15 @@ describe('Boards (e2e)', () => {
       expect(cleared.body.description).toBeNull();
     });
 
-    it('changes the icon', async () => {
+    it('returns 400 for an icon and leaves the board unchanged', async () => {
       const board = await createBoard(ada);
-
-      const res = await ada
+      await ada
         .patch(`/boards/${board.id}`)
-        .send({ icon: 'receipt' })
-        .expect(200);
+        .send({ icon: 'board' })
+        .expect(400);
 
-      expect(res.body).toEqual({ ...board, icon: 'receipt' });
-    });
-
-    it('accepts each of the 41 icons', async () => {
-      const board = await createBoard(ada);
-
-      for (const icon of BOARD_ICONS) {
-        const res = await ada
-          .patch(`/boards/${board.id}`)
-          .send({ icon })
-          .expect(200);
-        expect(res.body.icon).toBe(icon);
-      }
-      expect(new Set(BOARD_ICONS).size).toBe(41);
-    });
-
-    it.each([
-      ['an unknown icon', { icon: 'rocket' }],
-      ['a null icon', { icon: null }],
-    ])('returns 400 for %s', async (_label, body) => {
-      const board = await createBoard(ada);
-      await ada.patch(`/boards/${board.id}`).send(body).expect(400);
-
-      const res = await ada.get(`/boards/${board.id}`).expect(200);
-      expect(res.body.icon).toBe('board');
+      const res = await ada.get('/boards').expect(200);
+      expect(res.body).toEqual([board]);
     });
 
     it('stores a blank description as null', async () => {

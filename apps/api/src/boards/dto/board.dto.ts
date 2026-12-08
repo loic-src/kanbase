@@ -1,11 +1,8 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  BOARD_ICONS,
-  DEFAULT_BOARD_ICON,
   DEFAULT_LOCALE,
   LOCALES,
-  type BoardIcon,
   type Locale,
   type CreateBoardRequest,
   type UpdateBoardRequest,
@@ -33,15 +30,6 @@ function DescriptionField() {
   );
 }
 
-/** One of the 41 icon keys; may be omitted, not null. */
-function IconField() {
-  return applyDecorators(
-    ApiPropertyOptional({ enum: BOARD_ICONS, default: DEFAULT_BOARD_ICON }),
-    Omittable(),
-    IsIn(BOARD_ICONS),
-  );
-}
-
 /** Language of the default lists; may be omitted (English), not null. */
 function LocaleField() {
   return applyDecorators(
@@ -62,9 +50,6 @@ export class CreateBoardDto implements CreateBoardRequest {
   @DescriptionField()
   description?: string | null;
 
-  @IconField()
-  icon?: BoardIcon;
-
   @LocaleField()
   locale?: Locale;
 }
@@ -77,7 +62,4 @@ export class UpdateBoardDto implements UpdateBoardRequest {
 
   @DescriptionField()
   description?: string | null;
-
-  @IconField()
-  icon?: BoardIcon;
 }
