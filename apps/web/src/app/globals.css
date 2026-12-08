@@ -1,18 +1,110 @@
-/* Adjustments on top of the design system copies in ../styles/ds. */
+/*
+ * Tailwind, driven by the design system tokens (../styles/ds, a verbatim copy).
+ * Utilities only use these tokens: no hard-coded colours, radii or fonts.
+ */
+@import 'tailwindcss';
+@import '../styles/ds/kanbase-tokens.css';
+
+/* The font loaded by next/font (layout.tsx), over the tokens' plain family name. */
 :root {
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
 }
 
-html,
-body {
-  margin: 0;
-  min-height: 100%;
+/* dark: follows data-theme, set by the theme script (never the media query). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Same values as the design system radii (checked by src/styles/tokens.test.ts). */
+@theme {
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 }
 
-body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
+@theme inline {
+  /* Design system colours */
+  --color-paper: var(--paper);
+  --color-column: var(--column);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-accent: var(--on-accent);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-text: var(--brand-text);
+  --color-accent-orange: var(--accent-orange);
+  --color-priority-high-bg: var(--priority-high-bg);
+  --color-priority-high-text: var(--priority-high-text);
+  --color-priority-medium-bg: var(--priority-medium-bg);
+  --color-priority-medium-text: var(--priority-medium-text);
+  --color-priority-low-bg: var(--priority-low-bg);
+  --color-priority-low-text: var(--priority-low-text);
+  --color-danger: var(--danger);
+
+  /* Relief (borders and card sides) */
+  --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
+  --color-card-side: var(--card-side);
+
+  /* shadcn/ui names, mapped to the design system */
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--brand);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--column);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--column);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--column);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--danger);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--brand);
+}
+
+/* Relief: computed from ink, so right in both themes (from the design system). */
+:root,
+[data-theme] {
+  --edge: color-mix(in srgb, var(--ink) 13%, transparent);
+  --edge-strong: color-mix(in srgb, var(--ink) 22%, transparent);
+  /* neutral card side, so it never mixes with the drag orange or the focus turquoise */
+  --card-side: color-mix(in srgb, var(--ink) 20%, var(--column));
+}
+
+/* Background dot grid (design system kb-grid). */
+@utility bg-dots {
+  background-color: var(--paper);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink) 12%, transparent) 1px,
+    transparent 1.3px
+  );
+  background-size: 18px 18px;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body {
+    margin: 0;
+    min-height: 100%;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
 }
 
 /* Logo: one file per theme (the gaps between the slabs match the background). */
