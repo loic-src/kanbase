@@ -9,7 +9,6 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(-
 .zlabel{font-size:11px;font-weight:700;letter-spacing:.08em;fill:var(--muted)}
 .box{fill:var(--card);stroke:var(--line)}
 .edge{fill:var(--edge)}
-.accent{stroke:var(--brand);stroke-width:1.5}
 .dashed{fill:none;stroke:var(--strong);stroke-dasharray:4 4}
 .t{font-size:14px;font-weight:700}
 .s{font-size:12px;fill:var(--muted)}
@@ -84,7 +83,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(-
   <text class="t" x="830.0" y="101.0" text-anchor="middle">Migrate the database</text>
   <text class="s" x="830.0" y="118.0" text-anchor="middle">once checks pass on main</text>
   <rect class="edge" x="740" y="183" width="180" height="64" rx="10"/>
-  <rect class="box accent" x="740" y="180" width="180" height="64" rx="10"/>
+  <rect class="box" x="740" y="180" width="180" height="64" rx="10"/>
   <text class="t" x="830.0" y="209.0" text-anchor="middle">Railway: the API</text>
   <text class="s" x="830.0" y="226.0" text-anchor="middle">deploys after CI + /health</text>
   <rect class="dashed" x="740" y="288" width="180" height="56" rx="10"/>
