@@ -113,6 +113,8 @@ End-to-end tests use their own database, `kanbase_test`, on the same Postgres se
 | `npm run typecheck`               | `tsc --noEmit`                                      |
 | `npm run format` / `format:check` | Prettier                                            |
 | `npm run test:cov`                | unit test coverage                                  |
+| `npm run test:watch`              | unit tests in watch mode                            |
+| `npm run test:debug`              | unit tests with the Node inspector                  |
 
 ## Layout
 
@@ -122,6 +124,7 @@ src/
   app.setup.ts       global setup: CORS, cookies, validation, proxy (shared with the tests)
   app.controller.ts  GET /health
   config/            environment variable validation
+  dto/               GET /health response
   prisma/            PrismaService
   auth/              accounts, session, global guard, login rate limit
   boards/ lists/ cards/ checklist/   one module per resource: controller, service, DTOs

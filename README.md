@@ -86,6 +86,7 @@ cp apps/api/.env.example apps/api/.env     # then replace JWT_SECRET (openssl ra
 podman compose up -d db                    # Postgres on port 5432 (or docker compose)
 npm run db:deploy -w @kanbase/api          # creates the tables
 npm run start:dev -w @kanbase/api          # API on http://localhost:3000
+npm run dev -w @kanbase/web                # front end on http://localhost:3001 (in another terminal)
 ```
 
 The interactive API documentation is then at http://localhost:3000/docs, and `GET /health` should answer `"database":"up"`.
