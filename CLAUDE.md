@@ -37,7 +37,7 @@ Swagger : http://localhost:3000/docs.
 - **Tests e2e** : surtout des tests de routes sur un vrai Postgres, pas de mocks de Prisma. Toujours démarrer l'app via `test/support/app.ts` (`createTestApp`), qui applique `configureApp()` comme `main.ts`.
 - **Base de test** : `kanbase_test`, créée si besoin puis migrée automatiquement avant la suite e2e (`test/support/global-setup.ts`). Garde-fou : le setup refuse toute base dont le nom ne finit pas par `_test`. Les fichiers e2e tournent en série. Variables de test définies dans `vitest.config.e2e.ts` (`TEST_DATABASE_URL` pour surcharger).
 - **Tests unitaires** : `src/**/*.spec.ts`, pour la logique pure.
-- Imports relatifs ESM avec extension `.js` (`./app.module.js`).
+- API : imports relatifs ESM avec extension `.js` (`./app.module.js`). Le front (bundler Next) importe sans extension, alias `@/` vers `src/`.
 - Toute la config globale (pipes, CORS, middlewares) va dans `src/app.setup.ts`.
 - Variables d'environnement déclarées et validées dans `src/config/env.ts` ; documentées dans `apps/api/.env.example`. Lire via `ConfigService<Env, true>`.
 - Entrées validées par DTO class-validator (`whitelist` + `forbidNonWhitelisted`) : une propriété inconnue renvoie 400.
@@ -57,8 +57,8 @@ Swagger : http://localhost:3000/docs.
 
 - **Styles** : `src/styles/ds/` contient la copie à l'identique de `kanbase-tokens.css` et `bundle.css` du design system (classes `kb-*`). Ne jamais les modifier ici : changer le design system puis recopier. Les ajustements vont dans `src/app/globals.css`. Police Plus Jakarta Sans via `next/font` (`--font-sans`).
 - **Thème** : `<html data-theme>` posé avant le premier rendu par `themeInitScript()` (`src/lib/theme.ts`) ; préférence `light` | `dark` | `system` (défaut) dans localStorage `kanbase-theme`. `useTheme()` ne touche à l'attribut que lors d'un changement (choix, thème du système, autre onglet).
-- **Appels à l'API** : toujours `apiFetch()` (`src/lib/api.ts`), qui appelle `/api/*` en même origine (cookie de session) et lève `ApiError` (`status`, message de l'API ou « Erreur <status> »). `src/proxy.ts` relaie `/api/*` vers `API_URL` (variable serveur, lue à l'exécution) avec un `X-Forwarded-For` réduit à l'IP du client (`x-real-ip` de Vercel, sinon la première du `X-Forwarded-For` entrant). Données : TanStack Query (`src/app/providers.tsx` : pas de nouvel essai sur une erreur 4xx).
-- **Tests** : TDD. Vitest + Testing Library (jsdom) pour `src/**/*.test.ts(x)` ; helper `stubMatchMedia()` (`src/test/match-media.ts`). Playwright (`e2e/`) contre la vraie API : Playwright démarre l'API buildée sur le port 3100 (base `kanbase_web_test`, migrée au démarrage) et le web buildé sur 3101, pour ne jamais toucher la base de dev.
+- **Appels à l'API** : toujours `apiFetch()` (`src/lib/api.ts`), qui appelle `/api/*` en même origine (cookie de session) et lève `ApiError` (`status`, message de l'API ou « Erreur <status> »). `src/proxy.ts` relaie `/api/*` vers `API_URL` (variable serveur, lue à l'exécution) avec un `X-Forwarded-For` réduit à l'IP du client (`x-real-ip` de Vercel, sinon la première du `X-Forwarded-For` entrant). Fiable seulement derrière Vercel, qui écrase ces en-têtes : ailleurs, un client pourrait choisir son IP et contourner la limite de connexion. Données : TanStack Query (`src/app/providers.tsx` : pas de nouvel essai sur une erreur 4xx).
+- **Tests** : TDD. Vitest + Testing Library (jsdom) pour `src/**/*.test.ts(x)` ; helper `stubMatchMedia()` (`src/test/match-media.ts`). Pas de jest-dom (non résolu dans le monorepo) : assertions Vitest standard. Playwright (`e2e/`) contre la vraie API : Playwright démarre l'API buildée sur le port 3100 (base `kanbase_web_test`, migrée au démarrage) et le web buildé sur 3101, pour ne jamais toucher la base de dev. Sa config refuse une base dont le nom ne finit pas par `_test` (`E2E_DATABASE_URL` pour surcharger).
 
 ## Docker et CI
 

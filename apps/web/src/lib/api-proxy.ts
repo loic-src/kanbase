@@ -14,8 +14,12 @@ export function upstreamUrl(requestUrl: URL, apiBase: string): URL {
 
 /**
  * The request's headers for the API. X-Forwarded-For carries a single
- * address, the client's: the API's login rate limit keys on it. On Vercel,
- * x-real-ip is set by the platform and cannot be forged by the browser.
+ * address, the client's: the API's login rate limit keys on it.
+ *
+ * Trusted only behind Vercel, which overwrites x-real-ip and
+ * X-Forwarded-For with the address it sees. Anywhere else (next start on a
+ * server exposed directly), a client could send its own and bypass the
+ * rate limit: put a proxy that overwrites them in front.
  */
 export function upstreamHeaders(incoming: Headers): Headers {
   const headers = new Headers(incoming);
