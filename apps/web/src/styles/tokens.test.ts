@@ -27,6 +27,18 @@ describe('Tailwind theme', () => {
     }
   });
 
+  it('maps the radii the DS lacks to its nearest one', () => {
+    // shadcn components use rounded-xs and rounded-xl to rounded-4xl:
+    // without a value they would generate no CSS (square corners).
+    const theme = block(globals, '@theme');
+    expect(value(theme, 'radius-xs')).toBe('var(--radius-sm)');
+    for (const size of ['xl', '2xl', '3xl', '4xl']) {
+      expect(value(theme, `radius-${size}`), `radius-${size}`).toBe(
+        'var(--radius-lg)',
+      );
+    }
+  });
+
   it('exposes every DS colour token as a Tailwind colour', () => {
     const names = [
       ...block(tokens, '[data-theme="dark"]').matchAll(/--([\w-]+):/g),
