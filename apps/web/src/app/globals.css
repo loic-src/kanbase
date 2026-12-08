@@ -65,6 +65,8 @@
   --color-edge: var(--edge);
   --color-edge-strong: var(--edge-strong);
   --color-card-side: var(--card-side);
+  /* Behind dialogs (design system kb-scrim). */
+  --color-scrim: var(--scrim);
   /* Raised buttons (design system kb-btn): pressed, they sink by 2 px. */
   --shadow-raised: 0 3px 0 var(--edge);
   --shadow-raised-brand: 0 3px 0 color-mix(in srgb, var(--brand) 64%, #000);
@@ -105,6 +107,12 @@
   --edge-strong: color-mix(in srgb, var(--ink) 22%, transparent);
   /* neutral card side, so it never mixes with the drag orange or the focus turquoise */
   --card-side: color-mix(in srgb, var(--ink) 20%, var(--column));
+  --scrim: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+
+/* In dark, ink is light: the scrim darkens instead (design system kb-scrim). */
+[data-theme='dark'] {
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
 /* Background dot grid (design system kb-grid). */

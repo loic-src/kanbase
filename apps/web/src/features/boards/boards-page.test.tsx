@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
@@ -103,6 +103,32 @@ describe('BoardsPage', () => {
       fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
       expect(screen.queryByRole('dialog')).toBeNull();
     }
+  });
+
+  it('keeps the focus on the page after creating the first board', async () => {
+    let boards: unknown[] = [];
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'POST') {
+        boards = [board('b1', 'Compta', '2026-12-08T10:00:00.000Z')];
+        return Promise.resolve(boards[0]);
+      }
+      return Promise.resolve(boards);
+    });
+    renderIntl(<BoardsPage />);
+    await screen.findByRole('heading', { name: 'Créez votre premier tableau' });
+    const [header, empty] = screen.getAllByRole('button', {
+      name: 'Nouveau tableau',
+    });
+    fireEvent.click(empty!);
+    fireEvent.change(screen.getByLabelText('Titre du tableau'), {
+      target: { value: 'Compta' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le tableau' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByRole('link', { name: 'Compta' })).toBeTruthy();
+    expect(document.activeElement).toBe(header);
   });
 
   it('explains a failure to load the boards', async () => {

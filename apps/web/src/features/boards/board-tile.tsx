@@ -48,7 +48,7 @@ export function BoardTile({ board }: { board: Board }) {
           })}
         </span>
         {board.description && (
-          <p className="m-0 mt-1 line-clamp-2 text-[13px]/[18px] text-ink-muted">
+          <p className="m-0 mt-1 line-clamp-2 text-[13px]/[18px] text-ink-muted wrap-anywhere">
             {board.description}
           </p>
         )}

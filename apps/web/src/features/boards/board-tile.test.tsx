@@ -55,4 +55,11 @@ describe('BoardTile', () => {
     const link = screen.getByRole('link', { name: 'a'.repeat(100) });
     expect(link.className).toContain('wrap-anywhere');
   });
+
+  it('keeps a long word of the description inside the tile', () => {
+    inList({ ...compta, description: 'b'.repeat(280) });
+    expect(screen.getByText('b'.repeat(280)).className).toContain(
+      'wrap-anywhere',
+    );
+  });
 });

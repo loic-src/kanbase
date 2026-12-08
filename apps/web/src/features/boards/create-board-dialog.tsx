@@ -31,15 +31,32 @@ import {
 export function CreateBoardDialog({
   open,
   onOpenChange,
+  returnFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Where the focus goes once closed (default: the button that opened it). */
+  returnFocus?: () => HTMLElement | null;
 }) {
   const t = useTranslations('BoardForm');
+  // A fresh form each time the dialog opens, kept while it fades out.
+  const [openings, setOpenings] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpenings((count) => count + 1);
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          const target = returnFocus?.();
+          if (target) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
         onOpenAutoFocus={(event) => {
           // The title, not the icon button that comes first.
           const title =
@@ -55,8 +72,7 @@ export function CreateBoardDialog({
         }}
       >
         <DialogTitle>{t('newTitle')}</DialogTitle>
-        {/* A fresh form each time the dialog opens. */}
-        {open && <CreateBoardForm onDone={() => onOpenChange(false)} />}
+        <CreateBoardForm key={openings} onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );

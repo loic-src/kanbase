@@ -34,6 +34,48 @@ describe('CreateBoardDialog', () => {
     expect(screen.getByText(/Il commence avec trois listes/)).toBeTruthy();
   });
 
+  it('describes what it creates to assistive technologies', () => {
+    setup();
+    const dialog = screen.getByRole('dialog', { name: 'Nouveau tableau' });
+    const id = dialog.getAttribute('aria-describedby');
+    expect(id && document.getElementById(id)?.textContent).toContain(
+      'trois listes',
+    );
+  });
+
+  it('keeps its form while it fades out', () => {
+    // Radix keeps a closing dialog on screen while its exit animation runs.
+    const styles = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      const style = styles(element);
+      return new Proxy(style, {
+        get: (target, key) =>
+          key === 'animationName'
+            ? element.getAttribute('data-state') === 'closed'
+              ? 'exit'
+              : 'enter'
+            : Reflect.get(target, key, target),
+      });
+    });
+    const onOpenChange = vi.fn();
+    const { rerender } = renderIntl(
+      <CreateBoardDialog open onOpenChange={onOpenChange} />,
+    );
+    rerender(<CreateBoardDialog open={false} onOpenChange={onOpenChange} />);
+    expect(screen.getByLabelText('Titre du tableau')).toBeTruthy();
+  });
+
+  it('starts afresh each time it opens', () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = renderIntl(
+      <CreateBoardDialog open onOpenChange={onOpenChange} />,
+    );
+    fireEvent.change(title(), { target: { value: 'Brouillon' } });
+    rerender(<CreateBoardDialog open={false} onOpenChange={onOpenChange} />);
+    rerender(<CreateBoardDialog open onOpenChange={onOpenChange} />);
+    expect((title() as HTMLInputElement).value).toBe('');
+  });
+
   it('asks for a title, without calling the API', () => {
     setup();
     fireEvent.change(title(), { target: { value: '   ' } });

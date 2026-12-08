@@ -2,7 +2,7 @@
 
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { BrandMark } from '../../components/brand-mark';
 import { Button } from '../../components/ui/button';
 import { ApiError } from '../../lib/api';
@@ -19,6 +19,8 @@ export function BoardsPage() {
   const { data: user, error: meError } = useMe();
   const boards = useBoards();
   const [creating, setCreating] = useState(false);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const headerButton = useRef<HTMLButtonElement>(null);
 
   if (!user) {
     // A 401 is on its way to the sign-in page (providers.tsx): show nothing.
@@ -30,8 +32,15 @@ export function BoardsPage() {
     );
   }
 
-  const newBoard = (
-    <Button variant="primary" onClick={() => setCreating(true)}>
+  const newBoard = (ref?: Ref<HTMLButtonElement>) => (
+    <Button
+      ref={ref}
+      variant="primary"
+      onClick={(event) => {
+        opener.current = event.currentTarget;
+        setCreating(true);
+      }}
+    >
       <Plus aria-hidden strokeWidth={1.75} />
       {t('newBoard')}
     </Button>
@@ -51,7 +60,7 @@ export function BoardsPage() {
             </span>
           )}
         </div>
-        {newBoard}
+        {newBoard(headerButton)}
       </div>
       <main
         aria-busy={boards.isPending}
@@ -67,7 +76,7 @@ export function BoardsPage() {
             <p className="m-0 mb-2 text-sm/[22px] text-ink-muted">
               {t('emptyText')}
             </p>
-            {newBoard}
+            {newBoard()}
           </div>
         )}
         {boards.data && boards.data.length > 0 && (
@@ -78,7 +87,14 @@ export function BoardsPage() {
           </ul>
         )}
       </main>
-      <CreateBoardDialog open={creating} onOpenChange={setCreating} />
+      <CreateBoardDialog
+        open={creating}
+        onOpenChange={setCreating}
+        // The empty state's button is gone once the first board exists.
+        returnFocus={() =>
+          opener.current?.isConnected ? opener.current : headerButton.current
+        }
+      />
     </div>
   );
 }
