@@ -54,5 +54,10 @@
       "passwordTooShort": "8 caractères minimum : il en manque {missing}.",
       "tooLong": "{max} caractères maximum."
     }
+  },
+  "Boards": {
+    "greeting": "Bonjour, {firstName}",
+    "greetingNoName": "Bonjour",
+    "signOut": "Se déconnecter"
   }
 }

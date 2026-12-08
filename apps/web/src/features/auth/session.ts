@@ -33,11 +33,14 @@ export function useSignUp() {
   });
 }
 
-/** Signs out, then forgets everything cached for this user. */
+/**
+ * Signs out, then loads the sign-in page afresh: a full load drops
+ * everything cached for this user. (Clearing the cache in place would make
+ * the page still shown fetch again, get a 401 and come back as `next`.)
+ */
 export function useLogout() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
-    onSuccess: () => queryClient.clear(),
+    onSuccess: () => window.location.assign('/login'),
   });
 }
