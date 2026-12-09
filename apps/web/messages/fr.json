@@ -132,7 +132,18 @@
     "listName": "Nom de la liste",
     "addListSubmit": "Ajouter la liste",
     "adding": "Ajout…",
-    "close": "Fermer"
+    "close": "Fermer",
+    "listActions": "Actions de la liste {title}",
+    "rename": "Renommer…",
+    "renameTitle": "Renommer la liste",
+    "name": "Nom",
+    "nameRequired": "Le nom est obligatoire.",
+    "nameTooLong": "100 caractères maximum.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "moveLeft": "Déplacer vers la gauche",
+    "moveRight": "Déplacer vers la droite",
+    "deleteList": "Supprimer la liste"
   },
   "Failures": {
     "cardAdd": "La carte n’a pas pu être ajoutée.",

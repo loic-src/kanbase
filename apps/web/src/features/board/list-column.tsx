@@ -3,7 +3,13 @@
 import type { BoardDetail, Card } from '@kanbase/shared';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
 import { BoardCardItem } from './board-card-item';
@@ -25,6 +31,7 @@ export function ListColumn({
   onCompose,
   onCloseComposer,
   onCardAdded,
+  actions,
 }: {
   boardId: string;
   list: BoardDetail['lists'][number];
@@ -34,6 +41,8 @@ export function ListColumn({
   onCompose: () => void;
   onCloseComposer: () => void;
   onCardAdded: (card: Card) => void;
+  /** The list's « … » menu, at the end of its header. */
+  actions?: ReactNode;
 }) {
   const t = useTranslations('Board');
   const titleId = useId();
@@ -71,6 +80,7 @@ export function ListColumn({
             {t('cardCount', { count: cards.length })}
           </span>
         </Count>
+        {actions}
       </div>
       {cards.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">

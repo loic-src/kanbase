@@ -466,4 +466,29 @@ describe('BoardPage', () => {
       ).toBeNull();
     });
   });
+
+  describe('list menu', () => {
+    const listMenu = (name: string) => {
+      const button = screen.getByRole('button', {
+        name: `Actions de la liste ${name}`,
+      });
+      fireEvent.keyDown(button, { key: 'Enter' });
+      return button;
+    };
+
+    it('renames a list in a dialog, then gives the focus back to its menu', async () => {
+      await showBoard();
+      const button = listMenu('En cours');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Renommer…' }));
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Renommer la liste',
+      });
+      expect(
+        (within(dialog).getByLabelText('Nom') as HTMLInputElement).value,
+      ).toBe('En cours');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(document.activeElement).toBe(button);
+    });
+  });
 });

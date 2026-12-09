@@ -132,7 +132,18 @@
     "listName": "List name",
     "addListSubmit": "Add list",
     "adding": "Adding…",
-    "close": "Close"
+    "close": "Close",
+    "listActions": "Actions for list {title}",
+    "rename": "Rename…",
+    "renameTitle": "Rename list",
+    "name": "Name",
+    "nameRequired": "Name is required.",
+    "nameTooLong": "100 characters maximum.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "deleteList": "Delete list"
   },
   "Failures": {
     "cardAdd": "The card couldn’t be added.",

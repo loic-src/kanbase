@@ -20,9 +20,11 @@ import {
   visibleCards,
   type PriorityFilter,
 } from './card-filter';
+import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
 import { useBoard } from './queries';
+import { RenameListDialog } from './rename-list-dialog';
 
 /**
  * A board's page: its title, « … » menu (Modifier…, Supprimer) and
@@ -44,6 +46,9 @@ export function BoardPage({ id }: { id: string }) {
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // The list whose « Renommer… » dialog is open (kept while it fades out).
+  const [renaming, setRenaming] = useState<{ id: string; title: string }>();
+  const [renameOpen, setRenameOpen] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
 
   // The tab's title comes from the page's metadata (server side, a single
@@ -174,6 +179,21 @@ export function BoardPage({ id }: { id: string }) {
             onCardAdded={(card) =>
               setAdded((current) => new Set(current).add(card.id))
             }
+            actions={
+              <ListActionsMenu
+                title={list.title}
+                first={index === 0}
+                last={index === data.lists.length - 1}
+                moving={false}
+                onRename={(button) => {
+                  opener.current = button;
+                  setRenaming(list);
+                  setRenameOpen(true);
+                }}
+                onMove={() => {}}
+                onDelete={() => {}}
+              />
+            }
           />
         ))}
         <NewListColumn
@@ -189,6 +209,15 @@ export function BoardPage({ id }: { id: string }) {
         onOpenChange={setEditing}
         returnFocus={returnFocus}
       />
+      {renaming && (
+        <RenameListDialog
+          boardId={id}
+          list={renaming}
+          open={renameOpen}
+          onOpenChange={setRenameOpen}
+          returnFocus={returnFocus}
+        />
+      )}
       <DeleteBoardDialog
         board={data}
         open={deleting}
