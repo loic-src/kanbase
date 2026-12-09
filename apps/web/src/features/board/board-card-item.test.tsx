@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
 import { BoardCardItem } from './board-card-item';
@@ -71,6 +71,18 @@ describe('BoardCardItem', () => {
     show({ dueDate: '2026-12-02T10:00:00.000Z' });
     const overdue = screen.getByText('En retard · 2 déc.');
     expect(overdue.closest('.text-danger')).not.toBeNull();
+  });
+
+  it('turns overdue at midnight on a page left open', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    // 23:58 in Paris, the due day.
+    vi.setSystemTime(new Date('2026-12-09T22:58:00Z'));
+    show({ dueDate: '2026-12-09T10:00:00.000Z' });
+    expect(text()).not.toContain('En retard');
+    act(() => {
+      vi.advanceTimersByTime(3 * 60_000);
+    });
+    expect(text()).toContain('En retard · 9 déc.');
   });
 
   it('adds the year when it is not this one', () => {

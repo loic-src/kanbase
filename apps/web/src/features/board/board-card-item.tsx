@@ -24,7 +24,8 @@ const icon = 'size-3.5 shrink-0';
 export function BoardCardItem({ card }: { card: BoardCard }) {
   const t = useTranslations('Board');
   const format = useFormatter();
-  const now = useNow();
+  // Every minute: « En retard » appears at midnight on a page left open.
+  const now = useNow({ updateInterval: 60_000 });
   const timeZone = useTimeZone() ?? 'UTC';
   const done = card.checklist.filter((item) => item.done).length;
   const total = card.checklist.length;
