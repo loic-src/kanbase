@@ -18,11 +18,10 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label={label}
       className={cn(
-        'inline-flex gap-0.5 rounded-md bg-column p-[3px]',
+        'm-0 inline-flex min-w-0 gap-0.5 rounded-md border-0 bg-column p-[3px]',
         className,
       )}
     >
@@ -41,6 +40,6 @@ export function Segmented<T extends string>({
           {option.label}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }
