@@ -150,4 +150,16 @@ describe('CardComposer', () => {
     });
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('leaves the focus where the user went meanwhile', async () => {
+    let finish!: (value: unknown) => void;
+    api.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    setup();
+    type('Appeler le client');
+    enter();
+    const elsewhere = screen.getByRole('button', { name: 'ailleurs' });
+    elsewhere.focus();
+    await act(async () => finish(created));
+    expect(document.activeElement).toBe(elsewhere);
+  });
 });

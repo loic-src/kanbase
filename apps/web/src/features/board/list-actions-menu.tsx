@@ -33,17 +33,18 @@ export function ListActionsMenu({
   moving: boolean;
   onRename: (opener: HTMLButtonElement) => void;
   onMove: (direction: -1 | 1) => void;
-  onDelete: (opener: HTMLButtonElement) => void;
+  /** Returns false when no dialog opens: the menu then gives the focus back. */
+  onDelete: (opener: HTMLButtonElement) => boolean | void;
 }) {
   const t = useTranslations('Board');
   const trigger = useRef<HTMLButtonElement>(null);
   // An action may open a dialog, which takes the focus: the menu must not
   // give it back to its button as it closes.
   const chose = useRef(false);
-  const choose = (action: (opener: HTMLButtonElement) => void) => () => {
-    chose.current = true;
-    if (trigger.current) action(trigger.current);
-  };
+  const choose =
+    (action: (opener: HTMLButtonElement) => boolean | void) => () => {
+      if (trigger.current) chose.current = action(trigger.current) !== false;
+    };
   const move = (direction: -1 | 1) => (event: Event) => {
     event.preventDefault();
     onMove(direction);

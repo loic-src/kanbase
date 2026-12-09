@@ -1,6 +1,8 @@
 'use client';
 
 import { ChevronLeft } from 'lucide-react';
+import type { BoardDetail } from '@kanbase/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,6 +28,7 @@ import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
 import { movedPosition } from './position';
 import { useBoard, useDeleteList, useUpdateList } from './queries';
+import { boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
 
@@ -63,6 +66,26 @@ export function BoardPage({ id }: { id: string }) {
   const [removeOpen, setRemoveOpen] = useState(false);
   const deleteList = useDeleteList(id);
   const opener = useRef<HTMLButtonElement | null>(null);
+  // Where the focus goes when the button that opened a dialog is gone
+  // (its list deleted).
+  const addListButton = useRef<HTMLButtonElement>(null);
+  const queryClient = useQueryClient();
+  // Set as a move starts, so a Retry cannot send a second one meanwhile.
+  const movingNow = useRef(false);
+
+  // A list deleted from its menu takes the focused button with it: the
+  // focus goes to « Ajouter une liste » rather than to the page's top.
+  const shownLists = board.data?.lists;
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (
+      opener.current &&
+      !opener.current.isConnected &&
+      (!focused || focused === document.body)
+    ) {
+      addListButton.current?.focus();
+    }
+  }, [shownLists]);
 
   // The tab's title comes from the page's metadata (server side, a single
   // <title>): renew it when the board is renamed.
@@ -115,13 +138,17 @@ export function BoardPage({ id }: { id: string }) {
 
   const lists = data.lists;
   const move = (listId: string, direction: -1 | 1) => {
-    const index = lists.findIndex((list) => list.id === listId);
-    if (index < 0) return;
+    // The board as it is now (a Retry comes later: it may have changed).
+    const current =
+      queryClient.getQueryData<BoardDetail>(boardKey(id))?.lists ?? lists;
+    const index = current.findIndex((list) => list.id === listId);
+    if (index < 0 || movingNow.current) return;
+    movingNow.current = true;
     setMoving(true);
     updateList
       .mutateAsync({
         id: listId,
-        position: movedPosition(lists, index, direction),
+        position: movedPosition(current, index, direction),
       })
       .then(
         () => {
@@ -130,15 +157,19 @@ export function BoardPage({ id }: { id: string }) {
         },
         () => fail('listMove', () => move(listId, direction)),
       )
-      .finally(() => setMoving(false));
+      .finally(() => {
+        movingNow.current = false;
+        setMoving(false);
+      });
   };
-  // An empty list goes at once; one with cards asks first.
+  // An empty list goes at once; one with cards asks first. Returns
+  // whether a dialog opened (it takes the focus from the menu).
   const remove = (list: DeletedList, button: HTMLButtonElement) => {
+    opener.current = button;
     if (list.cards.length > 0) {
-      opener.current = button;
       setRemoving(list);
       setRemoveOpen(true);
-      return;
+      return true;
     }
     const send = () =>
       deleteList.mutateAsync(list.id).then(
@@ -146,11 +177,13 @@ export function BoardPage({ id }: { id: string }) {
         () => fail('listDelete', () => void send()),
       );
     void send();
+    return false;
   };
   const movedIndex = lists.findIndex((list) => list.id === moved);
 
   const filter = { query, priority };
-  const returnFocus = () => opener.current;
+  const returnFocus = () =>
+    opener.current?.isConnected ? opener.current : addListButton.current;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -254,6 +287,7 @@ export function BoardPage({ id }: { id: string }) {
           />
         ))}
         <NewListColumn
+          buttonRef={addListButton}
           boardId={id}
           composing={composing === 'list'}
           onCompose={() => setComposing('list')}

@@ -613,5 +613,85 @@ describe('BoardPage', () => {
         'La liste n’a pas pu être supprimée.',
       );
     });
+
+    it('puts the focus on « Ajouter une liste » once an empty list is deleted', async () => {
+      await showBoard();
+      const [todo, doing] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': { ...board, lists: [todo, doing] },
+        'DELETE /lists/l3': {},
+      });
+      listMenu('Terminé');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: 'Ajouter une liste' }),
+        ),
+      );
+    });
+
+    it('puts the focus on « Ajouter une liste » once a list with cards is deleted', async () => {
+      await showBoard();
+      const [, doing, done] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': { ...board, lists: [doing, done] },
+        'DELETE /lists/l1': {},
+      });
+      listMenu('À faire');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      const dialog = await screen.findByRole('alertdialog');
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Supprimer la liste' }),
+      );
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: 'Ajouter une liste' }),
+        ),
+      );
+    });
+
+    it('retries a move from the board as it is now', async () => {
+      const { queryClient } = await showBoard();
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'PATCH /lists/l3': new TypeError('Failed to fetch'),
+      });
+      listMenu('Terminé');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la gauche' }),
+      );
+      await screen.findByRole('alert');
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      // Meanwhile the board changed (another move, another tab).
+      const [todo, doing, done] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': {
+          ...board,
+          lists: [
+            { ...todo!, position: 1 },
+            { ...doing!, position: 10 },
+            { ...done!, position: 20 },
+          ],
+        },
+        'PATCH /lists/l3': {},
+      });
+      await act(() => queryClient.invalidateQueries());
+      fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+      await waitFor(() =>
+        expect(api).toHaveBeenCalledWith('/lists/l3', {
+          method: 'PATCH',
+          body: { position: 5.5 },
+        }),
+      );
+    });
   });
 });

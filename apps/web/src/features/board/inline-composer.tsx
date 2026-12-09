@@ -68,7 +68,15 @@ export function InlineComposer({
       .finally(() => {
         sending.current = false;
         setBusy(false);
-        field.current?.focus();
+        // Back to the field, unless the user went elsewhere meanwhile.
+        const focused = document.activeElement;
+        if (
+          !focused ||
+          focused === document.body ||
+          form.current?.contains(focused)
+        ) {
+          field.current?.focus();
+        }
       });
   };
 
@@ -120,7 +128,7 @@ export function InlineComposer({
         <textarea
           {...common}
           rows={2}
-          className="card-relief mb-[3px] block min-h-15.5 w-full resize-none overflow-hidden rounded-lg border border-edge bg-card px-3 py-2.5 text-sm/5 font-semibold text-ink field-sizing-content placeholder:font-normal placeholder:text-ink-muted focus:outline-2 focus:outline-offset-2 focus:outline-brand"
+          className="card-relief mb-0.75 block min-h-15.5 w-full resize-none overflow-hidden rounded-lg border border-edge bg-card px-3 py-2.5 text-sm/5 font-semibold text-ink field-sizing-content placeholder:font-normal placeholder:text-ink-muted focus:outline-2 focus:outline-offset-2 focus:outline-brand"
         />
       ) : (
         <div className={fieldBoxVariants({ size: 'md', invalid: false })}>

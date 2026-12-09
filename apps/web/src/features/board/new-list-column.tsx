@@ -2,7 +2,7 @@
 
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Button } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
 import { ListComposer } from './list-composer';
@@ -12,18 +12,22 @@ import { ListComposer } from './list-composer';
  * « Ajouter une liste », which opens its field in place.
  */
 export function NewListColumn({
+  buttonRef,
   boardId,
   composing,
   onCompose,
   onCloseComposer,
 }: {
+  /** The « Ajouter une liste » button, for the page to give it the focus. */
+  buttonRef?: RefObject<HTMLButtonElement | null>;
   boardId: string;
   composing: boolean;
   onCompose: () => void;
   onCloseComposer: () => void;
 }) {
   const t = useTranslations('Board');
-  const addButton = useRef<HTMLButtonElement>(null);
+  const ownButton = useRef<HTMLButtonElement>(null);
+  const addButton = buttonRef ?? ownButton;
   const refocus = useRef(false);
 
   useEffect(() => {
@@ -31,7 +35,7 @@ export function NewListColumn({
       refocus.current = false;
       addButton.current?.focus();
     }
-  }, [composing]);
+  }, [composing, addButton]);
 
   return (
     <div
