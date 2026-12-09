@@ -59,7 +59,7 @@ describe('isMissingBoard', () => {
 });
 
 describe('useDeleteBoard on the board page', () => {
-  it('forgets the deleted board instead of loading it again', async () => {
+  it('marks the deleted board stale instead of loading it again', async () => {
     api.mockImplementation((path: string) =>
       Promise.resolve(path === '/boards' ? [] : detail),
     );
@@ -82,9 +82,12 @@ describe('useDeleteBoard on the board page', () => {
     expect(api.mock.calls.filter(([path]) => path === '/boards/b1')).toEqual([
       ['/boards/b1', { method: 'DELETE' }],
     ]);
-    expect(client.getQueryCache().find({ queryKey: ['boards', 'b1'] })).toBe(
-      undefined,
-    );
+    expect(
+      client
+        .getQueryCache()
+        .find({ queryKey: ['boards', 'b1'] })
+        ?.isStale(),
+    ).toBe(true);
     expect(api).toHaveBeenCalledWith('/boards', expect.anything());
   });
 });

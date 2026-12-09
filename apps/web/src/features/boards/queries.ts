@@ -45,8 +45,8 @@ export function useUpdateBoard() {
 
 /**
  * Deletes a board, then lists the boards again. A board already gone
- * (deleted in another tab: 404) counts as deleted. Its own page is
- * forgotten, not loaded again: it would answer 404 before the page leaves.
+ * (deleted in another tab: 404) counts as deleted. Its own page is not
+ * loaded again: it would answer 404 before the page leaves.
  */
 export function useDeleteBoard() {
   const queryClient = useQueryClient();
@@ -58,8 +58,14 @@ export function useDeleteBoard() {
         if (!(error instanceof ApiError && error.status === 404)) throw error;
       }
     },
-    onSuccess: (_, id) => {
-      queryClient.removeQueries({ queryKey: boardKey(id) });
+    onSuccess: async (_, id) => {
+      // Marked stale but not loaded again: its page, still open, keeps
+      // showing it until it leaves (removed from the cache, the page would
+      // load it again at once and show « introuvable »).
+      await queryClient.invalidateQueries({
+        queryKey: boardKey(id),
+        refetchType: 'none',
+      });
       return queryClient.invalidateQueries({
         queryKey: BOARDS_KEY,
         exact: true,

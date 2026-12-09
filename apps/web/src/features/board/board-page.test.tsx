@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
@@ -226,6 +232,41 @@ describe('BoardPage', () => {
       );
       await waitFor(() => expect(replace).toHaveBeenCalledWith('/boards'));
       expect(api).toHaveBeenCalledWith('/boards/b1', { method: 'DELETE' });
+    });
+
+    it('does not load the deleted board again before leaving', async () => {
+      await showBoard();
+      let deleted = false;
+      api.mockImplementation((path: string, init?: { method?: string }) => {
+        if (path === '/auth/me') return Promise.resolve(user);
+        if (init?.method === 'DELETE') {
+          deleted = true;
+          return Promise.resolve(undefined);
+        }
+        if (path === '/boards') return Promise.resolve([]);
+        return deleted
+          ? Promise.reject(new ApiError(404, undefined))
+          : Promise.resolve(board);
+      });
+      api.mockClear();
+      openActions();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'Supprimer le tableau',
+        }),
+      );
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/boards'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(
+        api.mock.calls.filter(
+          ([path, init]) => path === '/boards/b1' && init?.method !== 'DELETE',
+        ),
+      ).toEqual([]);
+      expect(screen.queryByText('Tableau introuvable')).toBeNull();
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Site du studio' }),
+      ).toBeTruthy();
     });
 
     it('stays when the deletion is cancelled', async () => {
