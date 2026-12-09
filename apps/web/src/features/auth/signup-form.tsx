@@ -1,11 +1,14 @@
 'use client';
 
+import type { RegisterRequest } from '@kanbase/shared';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/button';
 import { PasswordField } from '../../components/ui/password-field';
 import { TextField } from '../../components/ui/text-field';
 import { ApiError } from '../../lib/api';
+import { isTechnicalError } from '../../lib/api-errors';
+import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert, useFieldMessage } from './form-errors';
 import { useSignUp } from './session';
 import { useAuthForm } from './use-auth-form';
@@ -15,6 +18,7 @@ export function SignUpForm({ onSuccess }: { onSuccess: () => void }) {
   const t = useTranslations('Auth');
   const message = useFieldMessage();
   const signUp = useSignUp();
+  const { fail, clear } = useFailureToast();
   const { values, errors, field, validateAll, setServerError } = useAuthForm(
     { firstName: '', lastName: '', email: '', password: '' },
     validateSignUp,
@@ -24,29 +28,39 @@ export function SignUpForm({ onSuccess }: { onSuccess: () => void }) {
 
   function submit(event: FormEvent) {
     if (!validateAll(event)) return;
+    send({
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
+      email: values.email.trim(),
+      password: values.password,
+    });
+  }
+
+  function send(request: RegisterRequest) {
     setFailure(null);
-    signUp.mutate(
-      {
-        firstName: values.firstName.trim(),
-        lastName: values.lastName.trim(),
-        email: values.email.trim(),
-        password: values.password,
+    signUp.mutate(request, {
+      onSuccess: () => {
+        clear('signup');
+        onSuccess();
       },
-      {
-        onSuccess: () => onSuccess(),
-        onError: (error) => {
-          if (error instanceof ApiError && error.status === 409) {
-            setServerError('email', { key: 'emailTaken' });
-          } else if (error instanceof ApiError && error.status === 400) {
-            // The other fields follow the API's rules exactly: only an
-            // email the client found valid can still be refused.
-            setServerError('email', { key: 'emailInvalid' });
-          } else {
-            setFailure(error);
-          }
-        },
+      onError: (error) => {
+        // No network, server down: nothing wrong with what was typed.
+        if (isTechnicalError(error)) {
+          fail('signup', () => send(request));
+          return;
+        }
+        clear('signup');
+        if (error instanceof ApiError && error.status === 409) {
+          setServerError('email', { key: 'emailTaken' });
+        } else if (error instanceof ApiError && error.status === 400) {
+          // The other fields follow the API's rules exactly: only an
+          // email the client found valid can still be refused.
+          setServerError('email', { key: 'emailInvalid' });
+        } else {
+          setFailure(error);
+        }
       },
-    );
+    });
   }
 
   return (
