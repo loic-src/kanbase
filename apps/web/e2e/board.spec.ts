@@ -129,6 +129,15 @@ test('filters the cards by text and priority', async ({ page }) => {
     /Choisir l’hébergeur/,
   ]);
   await expect(list(page, 'En cours').getByRole('listitem')).toHaveCount(0);
+
+  // The card without priority shows under none of them, Moyenne included.
+  await page
+    .getByRole('group', { name: 'Priorité' })
+    .getByRole('button', { name: 'Moyenne' })
+    .click();
+  await expect(list(page, 'En cours').getByRole('listitem')).toHaveText([
+    /Maquette de la galerie/,
+  ]);
 });
 
 test('edits the title and description from the page menu', async ({ page }) => {

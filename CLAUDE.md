@@ -51,7 +51,7 @@ Swagger : http://localhost:3000/docs.
 - Champs `position` des DTO : `@PositionField()` (optionnel, float fini). Sans position, l'élément est ajouté en fin : `positionAfter(max)` (`src/common/position.ts`).
 - Fixtures e2e : `createBoard(agent)` et `getBoard(agent, id)` dans `test/support/fixtures.ts`.
 - Migration de données : ses requêtes vont après une ligne `-- Backfill` ; un test e2e les rejoue sur des lignes qu'il écrit, via `backfill(migration)` (`test/support/migration.ts` ; voir `color-backfill` et `priority-backfill`).
-- Champ optionnel non nullable : `@Omittable()` (absent accepté, `null` refusé). `@IsOptional()` laisse passer `null` : le réserver aux champs effaçables (`description`, `dueDate`). Ne pas utiliser `PartialType()` pour la même raison.
+- Champ optionnel non nullable : `@Omittable()` (absent accepté, `null` refusé). `@IsOptional()` laisse passer `null` : le réserver aux champs effaçables (`description`, `priority`, `dueDate`). Ne pas utiliser `PartialType()` pour la même raison.
 - Champs texte des DTO : `@TextField(maxLength)` (`src/common/text-field.decorator.ts`) : trim, non vide, longueur max.
 
 ## Front (`apps/web`)
