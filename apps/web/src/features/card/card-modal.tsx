@@ -13,6 +13,7 @@ import {
 } from '../../components/ui/modal';
 import { colorHue } from '../../lib/colors';
 import { CardTitleField } from './card-title-field';
+import { PrioritySelect } from './priority-select';
 import type { BoardCard, BoardList } from './find-card';
 
 /**
@@ -96,7 +97,9 @@ export function CardModal({
         )}
         <div className="flex flex-wrap gap-x-8 gap-y-6 px-6 pt-4 pb-6">
           <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-7" />
-          <div className="flex flex-[1_1_208px] flex-col gap-4" />
+          <div className="flex flex-[1_1_208px] flex-col gap-4">
+            <PrioritySelect boardId={board.id} card={card} />
+          </div>
         </div>
       </ModalContent>
     </Modal>

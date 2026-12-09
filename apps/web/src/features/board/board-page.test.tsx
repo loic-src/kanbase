@@ -880,4 +880,44 @@ describe('BoardPage, the card modal', () => {
     fireEvent.keyDown(title, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
+
+  it('keeps the modal open when a new priority takes the card out of the filter', async () => {
+    await showBoard();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Priorité' })).getByRole(
+        'button',
+        { name: 'Haute' },
+      ),
+    );
+    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('dialog', { name: 'Envoyer le devis' });
+    const lowered = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.map((c) =>
+          (c as { id: string }).id === 'c1'
+            ? { ...(c as object), priority: 'LOW' }
+            : c,
+        ),
+      })),
+    };
+    answer({
+      '/auth/me': user,
+      '/boards/b1': lowered,
+      'PATCH /cards/c1': {},
+    });
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Priorité/ }), {
+      key: 'Enter',
+    });
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Basse' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /^Priorité/ }).textContent,
+      ).toContain('Basse'),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Envoyer le devis' }),
+    ).toBeDefined();
+  });
 });

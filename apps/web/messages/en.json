@@ -192,6 +192,9 @@
     "close": "Close",
     "archived": "This card is archived.",
     "restore": "Restore",
-    "titleLabel": "Card title"
+    "titleLabel": "Card title",
+    "priority": "Priority",
+    "noPriority": "No priority",
+    "priorityNone": "None"
   }
 }

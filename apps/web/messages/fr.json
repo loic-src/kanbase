@@ -192,6 +192,9 @@
     "close": "Fermer",
     "archived": "Cette carte est archivée.",
     "restore": "Restaurer",
-    "titleLabel": "Titre de la carte"
+    "titleLabel": "Titre de la carte",
+    "priority": "Priorité",
+    "noPriority": "Aucune priorité",
+    "priorityNone": "Aucune"
   }
 }
