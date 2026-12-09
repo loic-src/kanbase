@@ -1,0 +1,147 @@
+'use client';
+
+import { ChevronLeft } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
+import { SearchField } from '../../components/ui/search-field';
+import { Segmented } from '../../components/ui/segmented';
+import { ApiError } from '../../lib/api';
+import { AppHeader } from '../account/app-header';
+import { RequestAlert } from '../auth/form-errors';
+import { useMe } from '../auth/session';
+import { BoardActionsMenu } from '../boards/board-actions-menu';
+import { DeleteBoardDialog } from '../boards/delete-board-dialog';
+import { EditBoardDialog } from '../boards/edit-board-dialog';
+import { BoardDescription } from './board-description';
+import { BoardError } from './board-error';
+import {
+  PRIORITY_FILTERS,
+  visibleCards,
+  type PriorityFilter,
+} from './card-filter';
+import { ListColumn } from './list-column';
+import { useBoard } from './queries';
+
+/**
+ * A board's page: its title, « … » menu and description, the card filter
+ * (text, priority; not kept), then its lists as columns. Cards cannot be
+ * opened yet.
+ */
+export function BoardPage({ id }: { id: string }) {
+  const t = useTranslations('Board');
+  const router = useRouter();
+  const { data: user, error: meError } = useMe();
+  const board = useBoard(id);
+  const [query, setQuery] = useState('');
+  const [priority, setPriority] = useState<PriorityFilter>('ALL');
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const opener = useRef<HTMLButtonElement | null>(null);
+
+  if (!user) {
+    // A 401 is on its way to the sign-in page (providers.tsx): show nothing.
+    const lost = meError instanceof ApiError && meError.status === 401;
+    return (
+      <main aria-busy={!meError} className="min-h-screen bg-dots p-6">
+        {meError && !lost && <RequestAlert error={meError} />}
+      </main>
+    );
+  }
+
+  const data = board.data;
+  if (!data) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <AppHeader user={user} />
+        {board.error ? (
+          <BoardError
+            error={board.error}
+            onRetry={() => void board.refetch()}
+            retrying={board.isFetching}
+          />
+        ) : (
+          <main aria-busy className="flex-1 bg-dots" />
+        )}
+      </div>
+    );
+  }
+
+  const filter = { query, priority };
+  const returnFocus = () => opener.current;
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <AppHeader user={user} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-paper px-6 pt-4 pb-5">
+        <div className="flex min-w-0 flex-auto flex-col gap-1.5">
+          <Link
+            href="/boards"
+            className="mb-1 inline-flex items-center gap-0.5 self-start text-[13px]/[18px] font-semibold text-ink-muted no-underline hover:text-ink"
+          >
+            <ChevronLeft aria-hidden strokeWidth={1.75} className="size-4" />
+            {t('back')}
+          </Link>
+          <div className="flex items-center gap-1">
+            <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
+              {data.title}
+            </h1>
+            <BoardActionsMenu
+              title={data.title}
+              size="md"
+              onEdit={(button) => {
+                opener.current = button;
+                setEditing(true);
+              }}
+              onDelete={(button) => {
+                opener.current = button;
+                setDeleting(true);
+              }}
+            />
+          </div>
+          <BoardDescription board={data} />
+        </div>
+        <SearchField
+          label={t('filter')}
+          clearLabel={t('clearFilter')}
+          value={query}
+          onValueChange={setQuery}
+          className="w-60"
+        />
+        <Segmented
+          label={t('priority')}
+          options={PRIORITY_FILTERS.map((value) => ({
+            value,
+            label: t(`priority${value}`),
+          }))}
+          value={priority}
+          onValueChange={setPriority}
+        />
+      </div>
+      <main className="flex flex-1 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
+        {data.lists.map((list, index) => (
+          <ListColumn
+            key={list.id}
+            list={list}
+            cards={visibleCards(list.cards, filter)}
+            index={index}
+          />
+        ))}
+      </main>
+      <EditBoardDialog
+        board={data}
+        open={editing}
+        onOpenChange={setEditing}
+        returnFocus={returnFocus}
+      />
+      <DeleteBoardDialog
+        board={data}
+        open={deleting}
+        onOpenChange={setDeleting}
+        returnFocus={returnFocus}
+        onDeleted={() => router.replace('/boards')}
+      />
+    </div>
+  );
+}

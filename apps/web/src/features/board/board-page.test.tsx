@@ -1,0 +1,240 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, apiFetch } from '../../lib/api';
+import { renderIntl } from '../../test/intl';
+import { stubMatchMedia } from '../../test/match-media';
+import { BoardPage } from './board-page';
+
+vi.mock('../../lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/api')>()),
+  apiFetch: vi.fn(),
+}));
+vi.mock('../../i18n/locale-provider', () => ({ useChangeLocale: vi.fn() }));
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+const api = vi.mocked(apiFetch);
+
+const user = {
+  id: 'u1',
+  email: 'camille@exemple.fr',
+  firstName: 'Camille',
+  lastName: 'Martin',
+  createdAt: '2026-12-01T10:00:00.000Z',
+};
+
+let n = 0;
+const card = (
+  listId: string,
+  title: string,
+  extra: { priority?: 'HIGH' | 'MEDIUM' | 'LOW'; archived?: boolean } = {},
+) => ({
+  id: `c${++n}`,
+  listId,
+  title,
+  description: null,
+  priority: extra.priority ?? 'MEDIUM',
+  dueDate: null,
+  position: n,
+  archived: extra.archived ?? false,
+  checklist: [],
+});
+const list = (id: string, title: string, cards: unknown[]) => ({
+  id,
+  boardId: 'b1',
+  title,
+  position: 1,
+  cards,
+});
+
+const board = {
+  id: 'b1',
+  title: 'Site du studio',
+  description: 'Galerie, tarifs, contact.',
+  createdAt: '2026-12-01T10:00:00.000Z',
+  lists: [
+    list('l1', 'À faire', [
+      card('l1', 'Envoyer le devis', { priority: 'HIGH' }),
+      card('l1', 'Choisir l’hébergeur', { priority: 'LOW' }),
+      card('l1', 'Ancienne idée', { archived: true }),
+    ]),
+    list('l2', 'En cours', [card('l2', 'Maquette de la galerie')]),
+    list('l3', 'Terminé', []),
+  ],
+};
+
+/** Answers each path; an Error rejects; an absent path never answers. */
+function answer(byPath: Record<string, unknown>) {
+  api.mockImplementation((path: string, init?: { method?: string }) => {
+    const key = `${init?.method ?? 'GET'} ${path}`;
+    const value = key in byPath ? byPath[key] : byPath[path];
+    if (value === undefined) return new Promise(() => {});
+    return value instanceof Error
+      ? Promise.reject(value)
+      : Promise.resolve(value);
+  });
+}
+
+const listRegion = (name: string) => screen.getByRole('region', { name });
+const cardTitles = (name: string) =>
+  within(listRegion(name))
+    .queryAllByRole('listitem')
+    .map((item) => item.firstChild?.textContent);
+const count = (name: string) =>
+  within(listRegion(name)).getByRole('heading').parentElement?.textContent;
+
+async function showBoard() {
+  answer({ '/auth/me': user, '/boards/b1': board });
+  renderIntl(<BoardPage id="b1" />);
+  await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+}
+
+beforeEach(() => {
+  api.mockReset();
+  replace.mockReset();
+  stubMatchMedia(false);
+});
+
+describe('BoardPage', () => {
+  it('shows nothing until the user is known', () => {
+    answer({ '/boards/b1': board });
+    renderIntl(<BoardPage id="b1" />);
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+
+  it('shows the board: back link, title, description, lists in order', async () => {
+    await showBoard();
+    expect(
+      screen.getByRole('link', { name: 'Mes tableaux' }).getAttribute('href'),
+    ).toBe('/boards');
+    expect(
+      screen.getByRole('button', { name: 'Galerie, tarifs, contact.' }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['À faire', 'En cours', 'Terminé']);
+  });
+
+  it('hides archived cards and does not count them', async () => {
+    await showBoard();
+    expect(cardTitles('À faire')).toEqual([
+      'Envoyer le devis',
+      'Choisir l’hébergeur',
+    ]);
+    expect(count('À faire')).toContain('2 cartes');
+  });
+
+  it('filters the cards by text, counts follow, Escape brings them back', async () => {
+    await showBoard();
+    const filter = screen.getByRole('searchbox', {
+      name: 'Filtrer les cartes',
+    });
+    fireEvent.change(filter, { target: { value: 'devis' } });
+    expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
+    expect(count('À faire')).toContain('1 carte');
+    expect(cardTitles('En cours')).toEqual([]);
+    expect(count('En cours')).toContain('0 carte');
+
+    fireEvent.change(filter, { target: { value: 'zzz' } });
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3);
+
+    fireEvent.keyDown(filter, { key: 'Escape' });
+    expect(cardTitles('À faire')).toHaveLength(2);
+    expect(cardTitles('En cours')).toHaveLength(1);
+  });
+
+  it('filters the cards by priority', async () => {
+    await showBoard();
+    const priority = screen.getByRole('group', { name: 'Priorité' });
+    fireEvent.click(within(priority).getByRole('button', { name: 'Haute' }));
+    expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
+    expect(cardTitles('En cours')).toEqual([]);
+    fireEvent.click(within(priority).getByRole('button', { name: 'Toutes' }));
+    expect(cardTitles('En cours')).toHaveLength(1);
+  });
+
+  it.each([404, 400])('says the board is not found on a %i', async (status) => {
+    answer({ '/auth/me': user, '/boards/b1': new ApiError(status, undefined) });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { name: 'Tableau introuvable' });
+    expect(
+      screen
+        .getByRole('link', { name: 'Retour à mes tableaux' })
+        .getAttribute('href'),
+    ).toBe('/boards');
+  });
+
+  it('offers to try again when the network fails', async () => {
+    answer({
+      '/auth/me': user,
+      '/boards/b1': new TypeError('Failed to fetch'),
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', {
+      name: 'Impossible de charger le tableau',
+    });
+    api.mockClear();
+    answer({ '/auth/me': user, '/boards/b1': board });
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    expect(api).toHaveBeenCalledWith('/boards/b1', expect.anything());
+  });
+
+  it('says something went wrong on a server error', async () => {
+    answer({ '/auth/me': user, '/boards/b1': new ApiError(500, undefined) });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { name: 'Un problème est survenu' });
+    expect(screen.getByRole('link', { name: 'Mes tableaux' })).toBeTruthy();
+  });
+
+  describe('its « … » menu', () => {
+    const openActions = () =>
+      fireEvent.keyDown(
+        screen.getByRole('button', {
+          name: 'Actions du tableau Site du studio',
+        }),
+        { key: 'Enter' },
+      );
+
+    it('edits the board in a dialog', async () => {
+      await showBoard();
+      openActions();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier…' }));
+      const dialog = screen.getByRole('dialog', {
+        name: 'Modifier le tableau',
+      });
+      expect(
+        (within(dialog).getByLabelText('Titre') as HTMLInputElement).value,
+      ).toBe('Site du studio');
+    });
+
+    it('deletes the board, then goes back to the boards', async () => {
+      await showBoard();
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'DELETE /boards/b1': null,
+        '/boards': [],
+      });
+      openActions();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'Supprimer le tableau',
+        }),
+      );
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/boards'));
+      expect(api).toHaveBeenCalledWith('/boards/b1', { method: 'DELETE' });
+    });
+
+    it('stays when the deletion is cancelled', async () => {
+      await showBoard();
+      openActions();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      expect(replace).not.toHaveBeenCalled();
+    });
+  });
+});
