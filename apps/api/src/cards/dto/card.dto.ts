@@ -54,10 +54,14 @@ export class UpdateCardDto implements UpdateCardRequest {
   @MaxLength(10000)
   description?: string | null;
 
-  @ApiPropertyOptional({ enum: PRIORITIES })
-  @Omittable()
+  @ApiPropertyOptional({
+    enum: PRIORITIES,
+    nullable: true,
+    description: 'Optional (none by default); null clears it.',
+  })
+  @IsOptional()
   @IsIn(PRIORITIES)
-  priority?: Priority;
+  priority?: Priority | null;
 
   @ApiPropertyOptional({
     nullable: true,

@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import type { Priority } from '@kanbase/shared';
 import { onlineManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
@@ -37,13 +38,13 @@ let n = 0;
 const card = (
   listId: string,
   title: string,
-  extra: { priority?: 'HIGH' | 'MEDIUM' | 'LOW'; archived?: boolean } = {},
+  extra: { priority?: Priority | null; archived?: boolean } = {},
 ) => ({
   id: `c${++n}`,
   listId,
   title,
   description: null,
-  priority: extra.priority ?? 'MEDIUM',
+  priority: extra.priority ?? null,
   dueDate: null,
   position: n,
   archived: extra.archived ?? false,

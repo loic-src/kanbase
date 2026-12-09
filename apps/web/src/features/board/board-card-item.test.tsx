@@ -9,7 +9,7 @@ const card = (overrides: Partial<BoardCard> = {}): BoardCard => ({
   listId: 'l1',
   title: 'Envoyer le devis',
   description: null,
-  priority: 'MEDIUM',
+  priority: null,
   dueDate: null,
   position: 1,
   archived: false,
@@ -51,6 +51,16 @@ describe('BoardCardItem', () => {
     show({ priority: 'HIGH' });
     expect(text()).toContain('Envoyer le devis');
     expect(screen.getByText('Haute')).toBeTruthy();
+  });
+
+  it('shows no badge without a priority', () => {
+    show();
+    expect(text()).toBe('Envoyer le devis');
+  });
+
+  it('leaves out the details line when there is nothing to show', () => {
+    show();
+    expect(screen.getByRole('listitem').children).toHaveLength(1);
   });
 
   it.each([
