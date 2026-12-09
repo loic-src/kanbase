@@ -27,8 +27,11 @@ function backfill(): string[] {
 }
 
 /** The colour the front gave a board before it was stored (boardHue() - 1). */
-const legacyHue = (id: string) =>
-  [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 8;
+function legacyHue(id: string): number {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  return sum % 8;
+}
 
 describe('Colour backfill (e2e)', () => {
   let app: INestApplication<App>;

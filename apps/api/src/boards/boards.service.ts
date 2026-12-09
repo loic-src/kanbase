@@ -24,6 +24,9 @@ const boardFields = {
   createdAt: true,
 } as const;
 
+/** Lists, cards, checklist items: by position, ties broken by id. */
+const byPosition = [{ position: 'asc' as const }, { id: 'asc' as const }];
+
 @Injectable()
 export class BoardsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -62,7 +65,7 @@ export class BoardsService {
   private async colorAfterNewest(userId: string): Promise<Color> {
     const newest = await this.prisma.board.findFirst({
       where: { userId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { color: true },
     });
     return newest ? nextColor(newest.color) : 'TURQUOISE';
@@ -74,11 +77,11 @@ export class BoardsService {
       select: {
         ...boardFields,
         lists: {
-          orderBy: { position: 'asc' },
+          orderBy: byPosition,
           include: {
             cards: {
-              orderBy: { position: 'asc' },
-              include: { checklist: { orderBy: { position: 'asc' } } },
+              orderBy: byPosition,
+              include: { checklist: { orderBy: byPosition } },
             },
           },
         },

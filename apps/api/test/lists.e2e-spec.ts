@@ -209,6 +209,20 @@ describe('Lists (e2e)', () => {
       expect((await add()).color).toBe('ORANGE');
     });
 
+    it('shows lists with the same position in id order, the last one last', async () => {
+      const [, doing, done] = board.lists;
+      const [low, high] = [doing, done].sort((a, b) => (a.id < b.id ? -1 : 1));
+      // The higher id is written first, so the table holds them in the
+      // opposite order.
+      await recolour(high.id, { position: 99, color: 'BLUE' });
+      await recolour(low.id, { position: 99, color: 'PINK' });
+
+      const detail = await getBoard(ada, board.id);
+      expect(detail.lists.slice(1).map((l) => l.id)).toEqual([low.id, high.id]);
+      // The one shown last (blue) gives the next colour.
+      expect((await add()).color).toBe('GREEN');
+    });
+
     it('breaks a tie of positions by id', async () => {
       const [, doing, done] = board.lists;
       await recolour(doing.id, { position: 99, color: 'BLUE' });

@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
@@ -325,6 +326,32 @@ describe('Boards (e2e)', () => {
       expect((await create(ada, {})).color).toBe('GREEN');
       await create(ada, { color: 'GRAY' });
       expect((await create(ada, {})).color).toBe('TURQUOISE');
+    });
+
+    it('breaks a tie of creation dates by id', async () => {
+      const { id: userId } = await app
+        .get(PrismaService)
+        .user.findFirstOrThrow();
+      const createdAt = new Date('2026-12-01T10:00:00.000Z');
+      const ids = [
+        '00000000-0000-4000-8000-000000000001',
+        'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      ];
+      // The lower id is written first, so the table holds it first.
+      for (const [index, id] of ids.entries()) {
+        await app.get(PrismaService).board.create({
+          data: {
+            id,
+            userId,
+            title: id,
+            createdAt,
+            color: index === 0 ? 'PINK' : 'BLUE',
+          },
+        });
+      }
+
+      // The newest is the higher id (blue): next is green.
+      expect((await create(ada, {})).color).toBe('GREEN');
     });
 
     it("ignores another user's boards", async () => {

@@ -56,7 +56,7 @@ curl -b cookies.txt http://localhost:3000/boards
 | `GET`    | `/auth/me`                 | signed in       | current user                                                                       |
 | `GET`    | `/boards`                  | signed in       | my boards, oldest first                                                            |
 | `POST`   | `/boards`                  | signed in       | creates a board, with three default lists in the requested language                |
-| `GET`    | `/boards/:id`              | owner           | the whole board: lists, cards and checklists, sorted by position                   |
+| `GET`    | `/boards/:id`              | owner           | the whole board: lists, cards and checklists, sorted by position (then id)         |
 | `PATCH`  | `/boards/:id`              | owner           | renames the board, changes its description or its colour                           |
 | `DELETE` | `/boards/:id`              | owner           | deletes the board and everything in it                                             |
 | `POST`   | `/lists`                   | owner           | creates a list in a board                                                          |
