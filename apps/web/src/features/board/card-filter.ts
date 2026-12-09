@@ -1,0 +1,29 @@
+import type { BoardDetail } from '@kanbase/shared';
+import { matches } from '../../lib/fold';
+
+/** A card as GET /boards/:id returns it, with its checklist. */
+export type BoardCard = BoardDetail['lists'][number]['cards'][number];
+
+export const PRIORITY_FILTERS = ['ALL', 'HIGH', 'MEDIUM', 'LOW'] as const;
+export type PriorityFilter = (typeof PRIORITY_FILTERS)[number];
+
+export interface CardFilter {
+  query: string;
+  priority: PriorityFilter;
+}
+
+/**
+ * The cards a list shows: never the archived ones, and only those whose
+ * title or description contains the query and that have the chosen priority.
+ */
+export function visibleCards(
+  cards: readonly BoardCard[],
+  { query, priority }: CardFilter,
+): BoardCard[] {
+  return cards.filter(
+    (card) =>
+      !card.archived &&
+      (priority === 'ALL' || card.priority === priority) &&
+      matches(query, card.title, card.description),
+  );
+}

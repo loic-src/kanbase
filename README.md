@@ -9,7 +9,7 @@
 
 Kanbase keeps the essentials of Trello for a single user: boards, lists, and cards you move around with drag and drop, each card with a checklist, a priority and a due date.
 
-**Project status**: the API is done, tested and deployed ([live documentation](https://kanbase-production.up.railway.app/docs)). The Next.js front end is under way: its foundation is in place (styles, themes, French and English, API relay, tests), and so are sign-up, sign-in and the list of boards with board creation; the board page comes next.
+**Project status**: the API is done, tested and deployed ([live documentation](https://kanbase-production.up.railway.app/docs)). The Next.js front end is under way: its foundation is in place (styles, themes, French and English, API relay, tests), and so are sign-up, sign-in, « My boards » (create, edit, delete, search, sort) and the board page (lists and cards, with a filter); adding lists and cards comes next.
 
 ## Features
 
@@ -79,13 +79,13 @@ podman compose up -d --build
 
 Run from the repository root:
 
-| Command             | Effect                                            |
-| ------------------- | ------------------------------------------------- |
-| `npm run build`     | builds every workspace                            |
-| `npm run lint`      | oxlint on every workspace                         |
-| `npm run typecheck` | `tsc --noEmit` on every workspace                 |
-| `npm test`          | unit tests of the API and the front end           |
-| `npm run test:e2e`  | API end-to-end tests, on a real Postgres database |
+| Command             | Effect                                                        |
+| ------------------- | ------------------------------------------------------------- |
+| `npm run build`     | builds every workspace                                        |
+| `npm run lint`      | oxlint on every workspace                                     |
+| `npm run typecheck` | `tsc --noEmit` on every workspace (web: after `next typegen`) |
+| `npm test`          | unit tests of the API and the front end                       |
+| `npm run test:e2e`  | API end-to-end tests, on a real Postgres database             |
 
 The other commands (database, Playwright tests, debug mode) are in [apps/api/README.md](apps/api/README.md) and [apps/web/README.md](apps/web/README.md).
 

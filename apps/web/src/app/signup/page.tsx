@@ -7,7 +7,7 @@ import { SESSION_COOKIE } from '../../features/auth/session-cookie';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Auth.signup');
-  return { title: `${t('title')} · Kanbase` };
+  return { title: t('title') };
 }
 
 export default async function SignUpPage({

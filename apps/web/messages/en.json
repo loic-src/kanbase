@@ -103,5 +103,27 @@
     "text": "“{title}” will be deleted with all its lists and cards, archived ones included. This can’t be undone.",
     "cancel": "Cancel",
     "confirm": "Delete board"
+  },
+  "Board": {
+    "back": "My boards",
+    "filter": "Filter cards",
+    "clearFilter": "Clear filter",
+    "priority": "Priority",
+    "priorityALL": "All",
+    "priorityHIGH": "High",
+    "priorityMEDIUM": "Medium",
+    "priorityLOW": "Low",
+    "cardCount": "{count, plural, one {card} other {cards}}",
+    "due": "Due:",
+    "overdue": "Overdue · {date}",
+    "checklist": "Checklist:",
+    "hasDescription": "Has a description",
+    "notFoundTitle": "Board not found",
+    "notFoundText": "It may have been deleted, or the link is wrong.",
+    "backToBoards": "Back to my boards",
+    "loadFailedTitle": "Couldn't load the board",
+    "loadFailedText": "Check your internet connection, then try again.",
+    "serverTitle": "Something went wrong",
+    "retry": "Try again"
   }
 }

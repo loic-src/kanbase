@@ -24,12 +24,15 @@ export function DeleteBoardDialog({
   open,
   onOpenChange,
   returnFocus,
+  onDeleted,
 }: {
   board: Board;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Where the focus goes once closed (default: the button that opened it). */
   returnFocus?: () => HTMLElement | null;
+  /** Once the API has deleted it (e.g. to leave the board's page). */
+  onDeleted?: () => void;
 }) {
   const t = useTranslations('DeleteBoard');
   const openings = useOpenings(open);
@@ -51,7 +54,10 @@ export function DeleteBoardDialog({
         <DeleteBoardActions
           key={openings}
           board={board}
-          onDone={() => onOpenChange(false)}
+          onDone={() => {
+            onDeleted?.();
+            onOpenChange(false);
+          }}
         />
       </AlertDialogContent>
     </AlertDialog>

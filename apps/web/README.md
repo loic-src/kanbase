@@ -2,22 +2,25 @@
 
 The web app of [Kanbase](../../README.md). Next.js 16 (App Router), React 19, TanStack Query, next-intl, Tailwind 4 and shadcn/ui, styled with the Kanbase design system.
 
-**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, French and English, API relay and client, tests), and so are sign-up, sign-in and sign-out, and « My boards » (the account menu, the board grid; creating, editing, deleting, searching and sorting boards). Next: the board page, the card modal, drag and drop, archives.
+**Status**: the foundation is in place (Tailwind and shadcn/ui on the design system tokens, light and dark themes, French and English, API relay and client, tests), and so are sign-up, sign-in and sign-out, « My boards » (the account menu, the board grid; creating, editing, deleting, searching and sorting boards), and the board page (lists and cards, read-only, with a card filter). Next: adding lists and cards, the card modal, drag and drop, archives.
 
 ## Pages
 
-| Path      | Page                                                                               |
-| --------- | ---------------------------------------------------------------------------------- |
-| `/`       | temporary home page, replaced later by the landing page                            |
-| `/signup` | create an account (first name, last name, email, password)                         |
-| `/login`  | sign in; `?next=/some/page` brings the user back there afterwards                  |
-| `/boards` | needs a session. « My boards »: the user's boards (search, sort), « New board », and each board's « … » menu |
+| Path           | Page                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/`            | temporary home page, replaced later by the landing page                                                      |
+| `/signup`      | create an account (first name, last name, email, password)                                                   |
+| `/login`       | sign in; `?next=/some/page` brings the user back there afterwards                                            |
+| `/boards`      | needs a session. « My boards »: the user's boards (search, sort), « New board », and each board's « … » menu |
+| `/boards/[id]` | needs a session. A board: its lists and cards, the card filter, its « … » menu and description               |
 
-**Sessions**: the API sets an `httpOnly` cookie, so the front end never reads the token. `src/proxy.ts` sends a visitor without the cookie from `/boards…` to `/login?next=…`; it only checks that the cookie is there. The API checks that it is valid: any request answered 401 (expired session) clears the cache and goes to `/login?next=…` too, except on `/login` and `/signup`, where a 401 is a form error. Signing out reloads `/login`, even when the session had already expired. `/login` and `/signup` are never redirected by the proxy, so a stale cookie cannot cause a loop: they move on by themselves when `GET /auth/me` answers. Without the cookie they show the form at once and ask nothing; with it they show only the dot grid until the answer, so a signed-in user never sees the form flash. Likewise `/boards` shows nothing until the user is known. `next` is only followed when, resolved as the browser would, it stays on this site (`safeNext()`, `src/features/auth/redirect.ts`).
+**Sessions**: the API sets an `httpOnly` cookie, so the front end never reads the token. `src/proxy.ts` sends a visitor without the cookie from `/boards…` to `/login?next=…`; it only checks that the cookie is there. The API checks that it is valid: any request answered 401 (expired session) clears the cache and goes to `/login?next=…` too, except on `/login` and `/signup`, where a 401 is a form error. Signing out reloads `/login`, even when the session had already expired. `/login` and `/signup` are never redirected by the proxy, so a stale cookie cannot cause a loop: they move on by themselves when `GET /auth/me` answers. Without the cookie they show the form at once and ask nothing; with it they show only the dot grid until the answer, so a signed-in user never sees the form flash. Likewise `/boards` and a board's page show nothing until the user is known. `next` is only followed when, resolved as the browser would, it stays on this site (`safeNext()`, `src/features/auth/redirect.ts`).
 
-**My boards** (`src/features/boards/`): a header with the brand and the account menu (`src/features/account/`: name and email, theme, language, sign out), then the boards as tiles, newest first, or an invitation to create the first one. Each tile opens its board (the board page comes next). « New board » opens a dialog: a title (100 characters) and an optional description (280); the board is created in the language shown, which names its three lists. The language is changed only in the account menu.
+**My boards** (`src/features/boards/`): a header with the brand and the account menu (`src/features/account/`: name and email, theme, language, sign out), then the boards as tiles, newest first, or an invitation to create the first one. Each tile opens its board. « New board » opens a dialog: a title (100 characters) and an optional description (280); the board is created in the language shown, which names its three lists. The language is changed only in the account menu.
 
 Each tile has a « … » menu on its cover: « Edit… » opens the same fields prefilled (an emptied description is cleared), « Delete » asks for confirmation, then waits for the API before the tile goes (a board already deleted in another tab counts as deleted). Above the grid, as soon as there is a board, a search field filters on the title and the description as one types, ignoring case and accents (the count then reads « 1 of 24 »), and a sort menu orders the tiles newest first (default), oldest first or by name in the language shown; the sort is kept in localStorage (`kanbase-boards-sort`). From 1024 px wide the header holds everything on one line; narrower, the search and the sort go under the title and « New board », on the whole width, and on a phone the sort shows only its icons.
+
+**Board page** (`src/features/board/`): `GET /boards/:id` (query key `['boards', id]`, so whatever refreshes the boards refreshes it too). Under the header: « ← My boards », the title with the same « … » menu as the tiles (« Delete » goes back to `/boards`), and the description as plain text (nothing when there is none), changed only through « Edit… » in that menu. Then the lists as columns, in order, each with its slab (the logo's colours by position: design system tokens `--list-1` to `--list-3`), its title and the number of cards shown. Archived cards are never shown nor counted. A card shows its title, priority, due date (« Overdue · Dec 2 » in red once the day is past, in Paris time, checked every minute on a page left open), checklist progress (« 2/5 », in the brand colour when done) and a sign of a description; cards cannot be opened yet. The filter (title and description, ignoring case and accents; priority All / High / Medium / Low) runs in the browser and is not kept: the counts then give the cards shown. A board that does not exist for the user, or a link whose id is no UUID, shows « Board not found »; a network or server failure offers « Try again ». Without network, the page says so from the first failure (the retries go on) or at once when the browser is offline, and loads by itself once back online. The browser tab shows the board's name: the page's `generateMetadata` asks the API for it server side, with the visitor's session cookie, and the root layout's title template adds « · Kanbase » (as do « My boards », sign-in and sign-up, whose tabs follow the language). Deleting a board marks its page stale without loading it again (it would answer 404 before the page leaves). From 1024 px the filters sit beside the title line, however long the description below; narrower, they come under it.
 
 **Board colour**: a board's colour is not stored. `boardHue()` derives it from the board's id (sum of its character codes, modulo 8) and the tile reads the design system's `--board-1` to `--board-8` tokens through `--board-color`; `globals.css` derives the cover band and the tile's side from it. Boards have no icon.
 
@@ -81,13 +84,13 @@ Playwright starts the built API on port 3100, with its own database (`kanbase_we
 
 Run in `apps/web`, or from the repository root with `-w @kanbase/web`.
 
-| Command                           | Effect                        |
-| --------------------------------- | ----------------------------- |
-| `npm run build`                   | production build              |
-| `npm run start`                   | runs the build on port 3001   |
-| `npm run lint`                    | oxlint, with type-aware rules |
-| `npm run typecheck`               | `tsc --noEmit`                |
-| `npm run format` / `format:check` | Prettier                      |
+| Command                           | Effect                                                                                                     |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `npm run build`                   | production build                                                                                           |
+| `npm run start`                   | runs the build on port 3001                                                                                |
+| `npm run lint`                    | oxlint, with type-aware rules                                                                              |
+| `npm run typecheck`               | `next typegen && tsc --noEmit` (route types such as `PageProps` come from Next, generated without a build) |
+| `npm run format` / `format:check` | Prettier                                                                                                   |
 
 ## Layout
 
@@ -96,7 +99,8 @@ src/
   app/          pages (App Router), root layout, providers, globals.css (Tailwind theme)
   components/   the brand mark; ui/: UI components (shadcn/ui and hand-written)
   features/     code that belongs to one feature: auth/ (forms, validation, session, redirects),
-                account/ (header, account menu), boards/ (My boards, tiles, board dialogs, search and sort)
+                account/ (header, account menu), boards/ (My boards, tiles, board dialogs, search and sort),
+                board/ (the board page: lists, cards, filter)
   i18n/         language resolution, next-intl setup, LocaleProvider
   lib/          API client, relay helpers, environment, theme, cn()
   proxy.ts      the /api/* relay and the guard of signed-in pages

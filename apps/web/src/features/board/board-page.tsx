@@ -1,0 +1,176 @@
+'use client';
+
+import { ChevronLeft } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { SearchField } from '../../components/ui/search-field';
+import { Segmented } from '../../components/ui/segmented';
+import { ApiError } from '../../lib/api';
+import { AppHeader } from '../account/app-header';
+import { RequestAlert } from '../auth/form-errors';
+import { useMe } from '../auth/session';
+import { BoardActionsMenu } from '../boards/board-actions-menu';
+import { DeleteBoardDialog } from '../boards/delete-board-dialog';
+import { EditBoardDialog } from '../boards/edit-board-dialog';
+import { BoardError } from './board-error';
+import {
+  PRIORITY_FILTERS,
+  visibleCards,
+  type PriorityFilter,
+} from './card-filter';
+import { ListColumn } from './list-column';
+import { useBoard } from './queries';
+
+/**
+ * A board's page: its title, « … » menu (Modifier…, Supprimer) and
+ * description (plain text, edited in « Modifier… » only), the card filter
+ * (text, priority; not kept), then its lists as columns. Cards cannot be
+ * opened yet.
+ */
+export function BoardPage({ id }: { id: string }) {
+  const t = useTranslations('Board');
+  const router = useRouter();
+  const { data: user, error: meError } = useMe();
+  const board = useBoard(id);
+  const [query, setQuery] = useState('');
+  const [priority, setPriority] = useState<PriorityFilter>('ALL');
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const opener = useRef<HTMLButtonElement | null>(null);
+
+  // The tab's title comes from the page's metadata (server side, a single
+  // <title>): renew it when the board is renamed.
+  const title = board.data?.title;
+  const shownTitle = useRef(title);
+  useEffect(() => {
+    if (title === undefined) return;
+    if (shownTitle.current !== undefined && shownTitle.current !== title) {
+      router.refresh();
+    }
+    shownTitle.current = title;
+  }, [title, router]);
+
+  if (!user) {
+    // A 401 is on its way to the sign-in page (providers.tsx): show nothing.
+    const lost = meError instanceof ApiError && meError.status === 401;
+    return (
+      <main aria-busy={!meError} className="min-h-screen bg-dots p-6">
+        {meError && !lost && <RequestAlert error={meError} />}
+      </main>
+    );
+  }
+
+  const data = board.data;
+  if (!data) {
+    // No network: say so at once, not after the retries (they go on, and a
+    // paused query loads by itself once the browser is back online).
+    const failure =
+      board.error ??
+      (board.isPaused
+        ? new TypeError('offline')
+        : board.failureReason instanceof TypeError
+          ? board.failureReason
+          : null);
+    return (
+      <div className="flex min-h-screen flex-col">
+        <AppHeader user={user} />
+        {failure ? (
+          <BoardError
+            error={failure}
+            onRetry={() => void board.refetch()}
+            retrying={board.isFetching}
+          />
+        ) : (
+          <main aria-busy className="flex-1 bg-dots" />
+        )}
+      </div>
+    );
+  }
+
+  const filter = { query, priority };
+  const returnFocus = () => opener.current;
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <AppHeader user={user} />
+      {/* From 1024 px the filters sit beside the title line, however long
+          the description below; narrower, they come under it. */}
+      <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 pt-4 pb-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-4">
+        <Link
+          href="/boards"
+          className="mb-1 inline-flex items-center gap-0.5 self-start justify-self-start text-[13px]/[18px] font-semibold text-ink-muted no-underline hover:text-ink lg:col-start-1"
+        >
+          <ChevronLeft aria-hidden strokeWidth={1.75} className="size-4" />
+          {t('back')}
+        </Link>
+        <div className="flex min-w-0 items-center gap-1 lg:col-start-1 lg:row-start-2">
+          <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
+            {data.title}
+          </h1>
+          <BoardActionsMenu
+            title={data.title}
+            size="md"
+            onEdit={(button) => {
+              opener.current = button;
+              setEditing(true);
+            }}
+            onDelete={(button) => {
+              opener.current = button;
+              setDeleting(true);
+            }}
+          />
+        </div>
+        {data.description && (
+          <p className="m-0 max-w-160 text-sm/5 text-ink-muted wrap-anywhere lg:col-start-1 lg:row-start-3">
+            {data.description}
+          </p>
+        )}
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 lg:col-start-2 lg:row-start-2 lg:mt-0 lg:self-center">
+          <SearchField
+            label={t('filter')}
+            clearLabel={t('clearFilter')}
+            value={query}
+            onValueChange={setQuery}
+            className="w-60 max-sm:w-full"
+          />
+          <Segmented
+            label={t('priority')}
+            options={PRIORITY_FILTERS.map((value) => ({
+              value,
+              label: t(`priority${value}`),
+            }))}
+            value={priority}
+            onValueChange={setPriority}
+          />
+        </div>
+      </div>
+      {/* relative: the screen-reader texts (absolute) scroll with the lists
+          instead of widening the page. */}
+      <main className="relative flex flex-1 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
+        {data.lists.map((list, index) => (
+          <ListColumn
+            key={list.id}
+            list={list}
+            cards={visibleCards(list.cards, filter)}
+            index={index}
+          />
+        ))}
+      </main>
+      <EditBoardDialog
+        board={data}
+        open={editing}
+        onOpenChange={setEditing}
+        returnFocus={returnFocus}
+      />
+      <DeleteBoardDialog
+        board={data}
+        open={deleting}
+        onOpenChange={setDeleting}
+        returnFocus={returnFocus}
+        onDeleted={() => router.replace('/boards')}
+      />
+    </div>
+  );
+}

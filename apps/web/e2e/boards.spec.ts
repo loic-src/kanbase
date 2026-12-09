@@ -56,10 +56,13 @@ test('switches to the dark theme from the account menu', async ({ page }) => {
 
 test('a board created in English has English lists', async ({ page }) => {
   await signUp(page);
+  await expect(page).toHaveTitle('Mes tableaux · Kanbase');
   const menu = await openAccountMenu(page);
   await menu.getByRole('menuitem', { name: /Langue/ }).click();
   await menu.getByRole('menuitemradio', { name: 'English' }).click();
   await page.keyboard.press('Escape');
+  // The tab follows the language (the server render is refreshed).
+  await expect(page).toHaveTitle('My boards · Kanbase');
 
   await page.getByRole('button', { name: 'New board' }).first().click();
   await page.getByLabel('Title').fill('Launch');

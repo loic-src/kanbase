@@ -8,8 +8,8 @@ import {
 } from 'react';
 import { cn } from '../../lib/utils';
 
-/** Design system kb-btn. */
-const buttonVariants = cva(
+/** Design system kb-btn (also for links that look like buttons). */
+export const buttonVariants = cva(
   [
     'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap',
     'h-9 rounded-md border border-transparent bg-transparent px-3.5 text-sm/5 font-semibold text-ink',

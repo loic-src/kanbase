@@ -60,6 +60,10 @@
   --color-board-6: var(--board-6);
   --color-board-7: var(--board-7);
   --color-board-8: var(--board-8);
+  /* List slabs, by position (3n+1, 3n+2, 3n+3): the logo's colours. */
+  --color-list-1: var(--list-1);
+  --color-list-2: var(--list-2);
+  --color-list-3: var(--list-3);
 
   /* Relief (borders and card sides) */
   --color-edge: var(--edge);
@@ -150,6 +154,35 @@
   &:where([data-theme='dark'] *) {
     background-color: color-mix(in srgb, var(--board-color) 26%, var(--card));
   }
+}
+
+/*
+ * List slab (design system kb-list__dot): a plate of the logo's pile, top in
+ * --list-color, both faces darkened. Decorative.
+ */
+@utility list-slab {
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 11px;
+  flex: none;
+  background: var(--list-color, var(--list-1));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 11'%3E%3Cpath d='M8 1l7 3.5v2L8 10 1 6.5v-2z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 11'%3E%3Cpath d='M1 4.5 8 8v2L1 6.5z' fill-opacity='.22'/%3E%3Cpath d='M8 8l7-3.5v2L8 10z' fill-opacity='.36'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+  }
+}
+
+/* A card set on its list (design system kb-card): a neutral side, a soft shadow. */
+@utility card-relief {
+  box-shadow:
+    0 3px 0 0 var(--card-side),
+    0 5px 10px -7px rgb(0 0 0 / 0.2);
 }
 
 @layer base {

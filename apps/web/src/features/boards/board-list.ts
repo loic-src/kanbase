@@ -1,4 +1,5 @@
 import type { Board } from '@kanbase/shared';
+import { matches } from '../../lib/fold';
 
 export const BOARD_SORTS = ['newest', 'oldest', 'name'] as const;
 export type BoardSort = (typeof BOARD_SORTS)[number];
@@ -7,22 +8,10 @@ export function isBoardSort(value: unknown): value is BoardSort {
   return BOARD_SORTS.includes(value as BoardSort);
 }
 
-/** Lower case, without accents: « Comptabilité » → « comptabilite ». */
-function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-}
-
 /** The boards whose title or description contains the query (case and accents ignored). */
 export function filterBoards(boards: readonly Board[], query: string): Board[] {
-  const wanted = fold(query.trim());
-  if (!wanted) return [...boards];
-  return boards.filter(
-    (board) =>
-      fold(board.title).includes(wanted) ||
-      (board.description !== null && fold(board.description).includes(wanted)),
+  return boards.filter((board) =>
+    matches(query, board.title, board.description),
   );
 }
 

@@ -125,4 +125,43 @@ describe('DeleteBoardDialog', () => {
     rerender(dialog(true));
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('tells once the board is deleted, not before', async () => {
+    let finish = () => {};
+    api.mockReturnValue(
+      new Promise<undefined>((resolve) => {
+        finish = () => resolve(undefined);
+      }),
+    );
+    const onDeleted = vi.fn();
+    renderIntl(
+      <DeleteBoardDialog
+        board={compta}
+        open
+        onOpenChange={() => {}}
+        onDeleted={onDeleted}
+      />,
+    );
+    fireEvent.click(confirm());
+    await waitFor(() => expect(api).toHaveBeenCalled());
+    expect(onDeleted).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not tell a failed deletion', async () => {
+    api.mockRejectedValue(new ApiError(500, undefined));
+    const onDeleted = vi.fn();
+    renderIntl(
+      <DeleteBoardDialog
+        board={compta}
+        open
+        onOpenChange={() => {}}
+        onDeleted={onDeleted}
+      />,
+    );
+    fireEvent.click(confirm());
+    await screen.findByRole('alert');
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
 });

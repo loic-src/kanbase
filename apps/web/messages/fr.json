@@ -103,5 +103,27 @@
     "text": "« {title} » sera supprimé avec toutes ses listes et ses cartes, archivées comprises. Impossible de revenir en arrière.",
     "cancel": "Annuler",
     "confirm": "Supprimer le tableau"
+  },
+  "Board": {
+    "back": "Mes tableaux",
+    "filter": "Filtrer les cartes",
+    "clearFilter": "Effacer le filtre",
+    "priority": "Priorité",
+    "priorityALL": "Toutes",
+    "priorityHIGH": "Haute",
+    "priorityMEDIUM": "Moyenne",
+    "priorityLOW": "Basse",
+    "cardCount": "{count, plural, one {carte} other {cartes}}",
+    "due": "Échéance :",
+    "overdue": "En retard · {date}",
+    "checklist": "Checklist :",
+    "hasDescription": "Contient une description",
+    "notFoundTitle": "Tableau introuvable",
+    "notFoundText": "Il a peut-être été supprimé, ou le lien est incorrect.",
+    "backToBoards": "Retour à mes tableaux",
+    "loadFailedTitle": "Impossible de charger le tableau",
+    "loadFailedText": "Vérifiez votre connexion internet, puis réessayez.",
+    "serverTitle": "Un problème est survenu",
+    "retry": "Réessayer"
   }
 }
