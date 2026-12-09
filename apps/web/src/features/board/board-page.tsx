@@ -262,7 +262,6 @@ export function BoardPage({ id }: { id: string }) {
             boardId={id}
             list={list}
             cards={visibleCards(list.cards, filter, added)}
-            index={index}
             composing={composing === list.id}
             onCompose={() => setComposing(list.id)}
             onCloseComposer={() => setComposing(null)}

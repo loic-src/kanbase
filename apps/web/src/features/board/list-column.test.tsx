@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import type { Color } from '@kanbase/shared';
 import { describe, expect, it } from 'vitest';
 import { renderIntl } from '../../test/intl';
 import type { BoardCard } from './card-filter';
@@ -21,16 +22,15 @@ const list = {
   boardId: 'b1',
   title: 'À faire',
   position: 1,
-  color: 'TURQUOISE' as const,
+  color: 'TURQUOISE' as Color,
   cards,
 };
 
-const column = (shown = cards) => (
+const column = (shown = cards, shownList = list) => (
   <ListColumn
     boardId="b1"
-    list={list}
+    list={shownList}
     cards={shown}
-    index={0}
     composing={false}
     onCompose={() => {}}
     onCloseComposer={() => {}}
@@ -56,5 +56,11 @@ describe('ListColumn', () => {
       .map((item) => item.textContent);
     expect(titles).toHaveLength(1);
     expect(titles[0]).toContain('Maquette');
+  });
+
+  it('takes the slab colour from the list, not from its place', () => {
+    renderIntl(column(cards, { ...list, color: 'BLUE' }));
+    const region = screen.getByRole('region', { name: 'À faire' });
+    expect(region.style.getPropertyValue('--list-color')).toBe('var(--list-5)');
   });
 });

@@ -54,6 +54,7 @@ const list = (id: string, title: string, cards: unknown[]) => ({
   boardId: 'b1',
   title,
   position: Number(id.slice(1)),
+  color: 'TURQUOISE',
   cards,
 });
 

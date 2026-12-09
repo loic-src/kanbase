@@ -12,13 +12,14 @@ import {
 } from 'react';
 import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
+import { colorHue } from '../../lib/colors';
 import { BoardCardItem } from './board-card-item';
 import type { BoardCard } from './card-filter';
 import { CardComposer } from './card-composer';
 
 /**
- * A list as a column (design system kb-list): its slab in the colour of its
- * place (turquoise, red, orange, again), title, count, then its cards and
+ * A list as a column (design system kb-list): its slab in its own colour
+ * (it keeps it when it moves), title, count, then its cards and
  * « Ajouter une carte ». The caller passes the cards to show (filtered,
  * without the archived ones) and says whether its field is the open one.
  */
@@ -26,7 +27,6 @@ export function ListColumn({
   boardId,
   list,
   cards,
-  index,
   composing,
   onCompose,
   onCloseComposer,
@@ -36,7 +36,6 @@ export function ListColumn({
   boardId: string;
   list: BoardDetail['lists'][number];
   cards: BoardCard[];
-  index: number;
   composing: boolean;
   onCompose: () => void;
   onCloseComposer: () => void;
@@ -47,7 +46,7 @@ export function ListColumn({
   const t = useTranslations('Board');
   const titleId = useId();
   const colour = {
-    '--list-color': `var(--list-${(index % 3) + 1})`,
+    '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
   const addButton = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
