@@ -1,6 +1,7 @@
--- Priority becomes optional, with no default. The API still online sends
--- none (the default was in the database), so it creates cards without a
--- priority too, and reads null without error.
+-- Priority becomes optional, with no default. The API still online reads
+-- null without error, but its Prisma client writes the old default itself:
+-- cards it creates before the new API is deployed still get MEDIUM. A
+-- later migration clears them again, before the front can choose one.
 
 -- AlterTable
 ALTER TABLE "Card" ALTER COLUMN "priority" DROP NOT NULL,
