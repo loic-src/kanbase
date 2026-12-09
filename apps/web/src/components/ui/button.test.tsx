@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { Plus } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
-import { Button } from './button';
+import { Button, buttonVariants } from './button';
 
 describe('Button', () => {
   it('is a plain button by default, not a submit', () => {
@@ -42,4 +42,33 @@ describe('Button', () => {
     render(<Button>OK</Button>);
     expect(screen.getByRole('button').getAttribute('aria-busy')).toBeNull();
   });
+});
+
+describe('buttonVariants', () => {
+  // A link styled as a button takes these classes as they are: the variant's
+  // background and text must replace the base ones, whatever the CSS order.
+  it('lets the variant override the base background and text', () => {
+    const classes = buttonVariants({ variant: 'primary' }).split(' ');
+    expect(classes).toContain('bg-brand');
+    expect(classes).not.toContain('bg-transparent');
+    expect(classes).toContain('text-primary-foreground');
+    expect(classes).not.toContain('text-ink');
+  });
+
+  it('lets a className override the variant', () => {
+    const classes = buttonVariants({
+      variant: 'ghost',
+      className: 'text-ink',
+    }).split(' ');
+    expect(classes).toContain('text-ink');
+    expect(classes).not.toContain('text-ink-muted');
+  });
+
+  // A link is never :enabled: hover and press must not depend on it.
+  it.each(['primary', 'secondary', 'ghost', 'danger', 'danger-solid'] as const)(
+    'gives a %s link its hover and press effects',
+    (variant) => {
+      expect(buttonVariants({ variant })).not.toContain('enabled:');
+    },
+  );
 });

@@ -8,8 +8,7 @@ import {
 } from 'react';
 import { cn } from '../../lib/utils';
 
-/** Design system kb-btn (also for links that look like buttons). */
-export const buttonVariants = cva(
+const variants = cva(
   [
     'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap',
     'h-9 rounded-md border border-transparent bg-transparent px-3.5 text-sm/5 font-semibold text-ink',
@@ -21,12 +20,14 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-brand text-primary-foreground shadow-raised-brand transition-[translate,box-shadow] duration-120 enabled:hover:bg-brand-hover enabled:active:translate-y-0.5 enabled:active:shadow-pressed',
+          'bg-brand text-primary-foreground shadow-raised-brand transition-[translate,box-shadow] duration-120 not-disabled:hover:bg-brand-hover not-disabled:active:translate-y-0.5 not-disabled:active:shadow-pressed',
         secondary:
-          'border-edge-strong bg-card shadow-raised transition-[translate,box-shadow] duration-120 enabled:hover:bg-column enabled:active:translate-y-0.5 enabled:active:shadow-pressed',
-        ghost: 'text-ink-muted enabled:hover:bg-column enabled:hover:text-ink',
+          'border-edge-strong bg-card shadow-raised transition-[translate,box-shadow] duration-120 not-disabled:hover:bg-column not-disabled:active:translate-y-0.5 not-disabled:active:shadow-pressed',
+        ghost:
+          'text-ink-muted not-disabled:hover:bg-column not-disabled:hover:text-ink',
         danger: 'border-danger text-danger',
-        'danger-solid': 'bg-danger text-card enabled:hover:brightness-[0.94]',
+        'danger-solid':
+          'bg-danger text-card not-disabled:hover:brightness-[0.94]',
       },
       size: {
         sm: 'h-7 px-2 text-[13px]',
@@ -40,8 +41,17 @@ export const buttonVariants = cva(
   },
 );
 
+/**
+ * Design system kb-btn (also for links that look like buttons). Merged so the
+ * variant (and `className`) replaces the base background and text: unmerged,
+ * the CSS order decides, and `bg-transparent` beat `bg-brand`.
+ */
+export function buttonVariants(props?: Parameters<typeof variants>[0]): string {
+  return cn(variants(props));
+}
+
 export type ButtonProps = ComponentProps<'button'> &
-  VariantProps<typeof buttonVariants> & {
+  VariantProps<typeof variants> & {
     /** Waiting for an answer: disabled, announced busy, spinner as icon. */
     busy?: boolean;
   };
@@ -76,7 +86,7 @@ export function Button({
       type={type}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={cn(buttonVariants({ variant, size, icon }), className)}
+      className={buttonVariants({ variant, size, icon, className })}
       {...props}
     >
       {busy ? withSpinner(children) : children}

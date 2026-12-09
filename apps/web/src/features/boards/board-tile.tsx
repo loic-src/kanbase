@@ -60,7 +60,7 @@ export function BoardTile({
         title={board.title}
         onEdit={(opener) => onEdit(board, opener)}
         onDelete={(opener) => onDelete(board, opener)}
-        className="absolute top-1.5 right-1.5 z-1 text-ink enabled:hover:bg-card/70"
+        className="absolute top-1.5 right-1.5 z-1 text-ink not-disabled:hover:bg-card/70"
       />
     </li>
   );
