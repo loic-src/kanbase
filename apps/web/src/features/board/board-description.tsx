@@ -97,7 +97,8 @@ export function BoardDescription({ board }: { board: Board }) {
   }
 
   return (
-    <div className="mt-1 flex w-full max-w-160 flex-col gap-1">
+    // -11 px: the text stays where it was shown (border + padding).
+    <div className="-ml-[11px] flex w-[calc(100%+11px)] max-w-[651px] flex-col gap-1">
       <textarea
         ref={field}
         aria-label={t('descriptionLabel')}

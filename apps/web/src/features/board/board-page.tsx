@@ -74,50 +74,55 @@ export function BoardPage({ id }: { id: string }) {
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader user={user} />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-paper px-6 pt-4 pb-5">
-        <div className="flex min-w-0 flex-auto flex-col gap-1.5">
-          <Link
-            href="/boards"
-            className="mb-1 inline-flex items-center gap-0.5 self-start text-[13px]/[18px] font-semibold text-ink-muted no-underline hover:text-ink"
-          >
-            <ChevronLeft aria-hidden strokeWidth={1.75} className="size-4" />
-            {t('back')}
-          </Link>
-          <div className="flex items-center gap-1">
-            <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
-              {data.title}
-            </h1>
-            <BoardActionsMenu
-              title={data.title}
-              size="md"
-              onEdit={(button) => {
-                opener.current = button;
-                setEditing(true);
-              }}
-              onDelete={(button) => {
-                opener.current = button;
-                setDeleting(true);
-              }}
-            />
-          </div>
+      {/* From 1024 px the filters sit beside the title line, whatever the
+          description below does (editing it opens a taller field);
+          narrower, they come under the description. */}
+      <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 pt-4 pb-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-4">
+        <Link
+          href="/boards"
+          className="mb-1 inline-flex items-center gap-0.5 self-start justify-self-start text-[13px]/[18px] font-semibold text-ink-muted no-underline hover:text-ink lg:col-start-1"
+        >
+          <ChevronLeft aria-hidden strokeWidth={1.75} className="size-4" />
+          {t('back')}
+        </Link>
+        <div className="flex min-w-0 items-center gap-1 lg:col-start-1 lg:row-start-2">
+          <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
+            {data.title}
+          </h1>
+          <BoardActionsMenu
+            title={data.title}
+            size="md"
+            onEdit={(button) => {
+              opener.current = button;
+              setEditing(true);
+            }}
+            onDelete={(button) => {
+              opener.current = button;
+              setDeleting(true);
+            }}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col lg:col-start-1 lg:row-start-3">
           <BoardDescription board={data} />
         </div>
-        <SearchField
-          label={t('filter')}
-          clearLabel={t('clearFilter')}
-          value={query}
-          onValueChange={setQuery}
-          className="w-60"
-        />
-        <Segmented
-          label={t('priority')}
-          options={PRIORITY_FILTERS.map((value) => ({
-            value,
-            label: t(`priority${value}`),
-          }))}
-          value={priority}
-          onValueChange={setPriority}
-        />
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 lg:col-start-2 lg:row-start-2 lg:mt-0 lg:self-center">
+          <SearchField
+            label={t('filter')}
+            clearLabel={t('clearFilter')}
+            value={query}
+            onValueChange={setQuery}
+            className="w-60 max-sm:w-full"
+          />
+          <Segmented
+            label={t('priority')}
+            options={PRIORITY_FILTERS.map((value) => ({
+              value,
+              label: t(`priority${value}`),
+            }))}
+            value={priority}
+            onValueChange={setPriority}
+          />
+        </div>
       </div>
       {/* relative: the screen-reader texts (absolute) scroll with the lists
           instead of widening the page. */}

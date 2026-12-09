@@ -134,6 +134,30 @@ test('edits the description in place', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('the filters stay beside the title while the description is edited', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signUp(page);
+  const id = await seedBoard(page);
+  await page.goto(`/boards/${id}`);
+
+  const filter = page.getByRole('searchbox', { name: 'Filtrer les cartes' });
+  const title = page.getByRole('heading', { level: 1 });
+  const before = (await filter.boundingBox())!;
+  const titleBox = (await title.boundingBox())!;
+  // Centred on the title line.
+  expect(
+    Math.abs(before.y + before.height / 2 - (titleBox.y + titleBox.height / 2)),
+  ).toBeLessThanOrEqual(4);
+
+  await page.getByRole('button', { name: 'Galerie, tarifs, contact.' }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'Description du tableau' }),
+  ).toBeVisible();
+  expect((await filter.boundingBox())!.y).toBe(before.y);
+});
+
 test('deletes the board from its page', async ({ page }) => {
   await signUp(page);
   const id = await seedBoard(page);
