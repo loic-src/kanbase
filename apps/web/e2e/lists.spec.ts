@@ -116,3 +116,31 @@ test('reports a network failure in a toast, then retries', async ({ page }) => {
   await expect(todo.getByRole('listitem')).toHaveText([/Devis/]);
   await expect(toast).toBeHidden();
 });
+
+test('a list keeps the colour chosen in its menu when it moves', async ({
+  page,
+}) => {
+  await signUp(page);
+  await openNewBoard(page);
+
+  await listMenu(page, 'En cours');
+  await page.getByRole('menuitem', { name: /^Couleur/ }).click();
+  await expect(
+    page.getByRole('menuitemradio', { name: 'Rouge' }),
+  ).toBeFocused();
+  await page.getByRole('menuitemradio', { name: 'Vert' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Couleur/ })).toContainText(
+    'Vert',
+  );
+  // The menu hides the rest of the page from assistive technologies.
+  await expect(
+    page.getByRole('region', { name: 'En cours', includeHidden: true }),
+  ).toHaveAttribute('style', /--list-6/);
+
+  await page.getByRole('menuitem', { name: 'Déplacer vers la droite' }).click();
+  await page.keyboard.press('Escape');
+  await expect(titles(page)).toHaveText(['À faire', 'Terminé', 'En cours']);
+  await page.reload();
+  await expect(list(page, 'En cours')).toHaveAttribute('style', /--list-6/);
+  await expect(list(page, 'Terminé')).toHaveAttribute('style', /--list-3/);
+});
