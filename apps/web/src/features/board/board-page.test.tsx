@@ -571,5 +571,47 @@ describe('BoardPage', () => {
           .map((heading) => heading.textContent),
       ).toEqual(['À faire', 'En cours', 'Terminé']);
     });
+
+    it('deletes an empty list at once', async () => {
+      await showBoard();
+      answer({ '/auth/me': user, '/boards/b1': board, 'DELETE /lists/l3': {} });
+      listMenu('Terminé');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      await waitFor(() =>
+        expect(api).toHaveBeenCalledWith('/lists/l3', { method: 'DELETE' }),
+      );
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('asks first for a list with cards, archived ones counted', async () => {
+      await showBoard();
+      listMenu('À faire');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      const dialog = await screen.findByRole('alertdialog');
+      expect(dialog.textContent).toContain('Ses 3 cartes, dont 1 archivée');
+      expect(api.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(
+        false,
+      );
+    });
+
+    it('reports a failed deletion of an empty list in a toast', async () => {
+      await showBoard();
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'DELETE /lists/l3': new ApiError(500, undefined),
+      });
+      listMenu('Terminé');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'La liste n’a pas pu être supprimée.',
+      );
+    });
   });
 });

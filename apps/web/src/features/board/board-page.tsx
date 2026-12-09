@@ -25,7 +25,8 @@ import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
 import { movedPosition } from './position';
-import { useBoard, useUpdateList } from './queries';
+import { useBoard, useDeleteList, useUpdateList } from './queries';
+import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
 
 /**
@@ -57,6 +58,10 @@ export function BoardPage({ id }: { id: string }) {
   // whose new place is announced.
   const [moving, setMoving] = useState(false);
   const [moved, setMoved] = useState<string>();
+  // The list whose deletion is being confirmed (kept while it fades out).
+  const [removing, setRemoving] = useState<DeletedList>();
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const deleteList = useDeleteList(id);
   const opener = useRef<HTMLButtonElement | null>(null);
 
   // The tab's title comes from the page's metadata (server side, a single
@@ -126,6 +131,21 @@ export function BoardPage({ id }: { id: string }) {
         () => fail('listMove', () => move(listId, direction)),
       )
       .finally(() => setMoving(false));
+  };
+  // An empty list goes at once; one with cards asks first.
+  const remove = (list: DeletedList, button: HTMLButtonElement) => {
+    if (list.cards.length > 0) {
+      opener.current = button;
+      setRemoving(list);
+      setRemoveOpen(true);
+      return;
+    }
+    const send = () =>
+      deleteList.mutateAsync(list.id).then(
+        () => clear('listDelete'),
+        () => fail('listDelete', () => void send()),
+      );
+    void send();
   };
   const movedIndex = lists.findIndex((list) => list.id === moved);
 
@@ -228,7 +248,7 @@ export function BoardPage({ id }: { id: string }) {
                   setRenameOpen(true);
                 }}
                 onMove={(direction) => move(list.id, direction)}
-                onDelete={() => {}}
+                onDelete={(button) => remove(list, button)}
               />
             }
           />
@@ -252,6 +272,15 @@ export function BoardPage({ id }: { id: string }) {
           list={renaming}
           open={renameOpen}
           onOpenChange={setRenameOpen}
+          returnFocus={returnFocus}
+        />
+      )}
+      {removing && (
+        <DeleteListDialog
+          boardId={id}
+          list={removing}
+          open={removeOpen}
+          onOpenChange={setRemoveOpen}
           returnFocus={returnFocus}
         />
       )}

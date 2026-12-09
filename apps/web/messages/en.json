@@ -144,7 +144,9 @@
     "moveLeft": "Move left",
     "moveRight": "Move right",
     "deleteList": "Delete list",
-    "listMoved": "{title}, list {position} of {total}"
+    "listMoved": "{title}, list {position} of {total}",
+    "deleteListTitle": "Delete list “{title}”?",
+    "deleteListText": "{count, plural, one {Its card{archived, plural, =0 {} other {, archived,}} will be deleted for good, with its checklist. To keep it, move it to another list first.} other {Its # cards{archived, plural, =0 {} other {, # of them archived,}} will be deleted for good, with their checklists. To keep them, move them to another list first.}}"
   },
   "Failures": {
     "cardAdd": "The card couldn’t be added.",
