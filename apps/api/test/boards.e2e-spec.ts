@@ -174,6 +174,7 @@ describe('Boards (e2e)', () => {
           boardId: board.id,
           title: expect.any(String),
           position: expect.any(Number),
+          color: expect.any(String),
           cards: [],
         });
       }

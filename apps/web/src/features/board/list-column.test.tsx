@@ -16,7 +16,14 @@ const card = (id: string, title: string): BoardCard => ({
   checklist: [],
 });
 const cards = [card('c1', 'Devis'), card('c2', 'Maquette')];
-const list = { id: 'l1', boardId: 'b1', title: 'À faire', position: 1, cards };
+const list = {
+  id: 'l1',
+  boardId: 'b1',
+  title: 'À faire',
+  position: 1,
+  color: 'TURQUOISE' as const,
+  cards,
+};
 
 const column = (shown = cards) => (
   <ListColumn

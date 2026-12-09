@@ -10,6 +10,27 @@ export const Priority = {
 } as const;
 export type Priority = (typeof Priority)[keyof typeof Priority];
 
+/** The palette of lists and boards (vivid for a list, dark for a board). */
+export const Color = {
+  TURQUOISE: 'TURQUOISE',
+  RED: 'RED',
+  ORANGE: 'ORANGE',
+  VIOLET: 'VIOLET',
+  BLUE: 'BLUE',
+  GREEN: 'GREEN',
+  PINK: 'PINK',
+  GRAY: 'GRAY',
+} as const;
+export type Color = (typeof Color)[keyof typeof Color];
+
+/** The palette in its order: hue N of the design system is COLORS[N - 1]. */
+export const COLORS: readonly Color[] = Object.values(Color);
+
+/** The colour after this one, back to turquoise after gray. */
+export function nextColor(color: Color): Color {
+  return COLORS[(COLORS.indexOf(color) + 1) % COLORS.length];
+}
+
 /** The app's languages. */
 export const LOCALES = ['fr', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -31,6 +52,7 @@ export interface Board {
   title: string;
   /** Plain text, 280 characters max. */
   description: string | null;
+  color: Color;
   createdAt: string;
 }
 
@@ -39,6 +61,7 @@ export interface List {
   boardId: string;
   title: string;
   position: number;
+  color: Color;
 }
 
 export interface Card {
@@ -88,6 +111,8 @@ export interface CreateBoardRequest {
   description?: string | null;
   /** Language of the default lists, at creation only. Omitted: `en`. */
   locale?: Locale;
+  /** Omitted: the colour after the user's newest board's (turquoise for the first). */
+  color?: Color;
 }
 export type UpdateBoardRequest = Partial<Omit<CreateBoardRequest, 'locale'>>;
 
@@ -96,8 +121,12 @@ export interface CreateListRequest {
   title: string;
   /** Omitted: the list is appended after the last one. */
   position?: number;
+  /** Omitted: the colour after the last list's (turquoise when there is none). */
+  color?: Color;
 }
-export type UpdateListRequest = Partial<Pick<List, 'title' | 'position'>>;
+export type UpdateListRequest = Partial<
+  Pick<List, 'title' | 'position' | 'color'>
+>;
 
 export interface CreateCardRequest {
   listId: string;

@@ -15,6 +15,7 @@ const compta: Board = {
   id: 'b1',
   title: 'Comptabilité 2026',
   description: 'Factures et notes de frais.',
+  color: 'TURQUOISE',
   createdAt: '2026-11-12T10:00:00.000Z',
 };
 

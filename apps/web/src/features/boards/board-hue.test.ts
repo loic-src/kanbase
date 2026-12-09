@@ -23,6 +23,7 @@ describe('newestFirst', () => {
     id,
     title: id,
     description: null,
+    color: 'TURQUOISE',
     createdAt,
   });
 

@@ -54,6 +54,7 @@ describe('Lists (e2e)', () => {
         boardId: board.id,
         title: 'Bloqué',
         position: 4,
+        color: 'TURQUOISE',
       });
       expect(titles(await getBoard(ada, board.id))).toEqual([
         'À faire',
@@ -120,6 +121,7 @@ describe('Lists (e2e)', () => {
         boardId: board.id,
         title: 'Backlog',
         position: list.position,
+        color: list.color,
       });
     });
 

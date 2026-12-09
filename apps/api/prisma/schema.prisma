@@ -34,6 +34,8 @@ model Board {
   title       String
   /// Plain text, 280 characters max; null when there is none.
   description String?
+  /// Chosen in the palette; new boards get the colour after the user's newest one.
+  color       Color    @default(TURQUOISE)
   createdAt   DateTime @default(now())
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   lists       List[]
@@ -47,6 +49,8 @@ model List {
   boardId  String @db.Uuid
   title    String
   position Float
+  /// Chosen in the palette; kept when the list moves.
+  color    Color  @default(TURQUOISE)
   board    Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
   cards    Card[]
 
@@ -77,4 +81,16 @@ model ChecklistItem {
   card     Card    @relation(fields: [cardId], references: [id], onDelete: Cascade)
 
   @@index([cardId, position])
+}
+
+/// The palette of lists and boards, in its order (COLORS in @kanbase/shared).
+enum Color {
+  TURQUOISE
+  RED
+  ORANGE
+  VIOLET
+  BLUE
+  GREEN
+  PINK
+  GRAY
 }
