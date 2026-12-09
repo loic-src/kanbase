@@ -125,5 +125,19 @@
     "loadFailedText": "Check your internet connection, then try again.",
     "serverTitle": "Something went wrong",
     "retry": "Try again"
+  },
+  "Failures": {
+    "cardAdd": "The card couldn’t be added.",
+    "listAdd": "The list couldn’t be added.",
+    "listRename": "The list couldn’t be renamed.",
+    "listMove": "The list couldn’t be moved.",
+    "listDelete": "The list couldn’t be deleted.",
+    "boardCreate": "The board couldn’t be created.",
+    "boardEdit": "The board couldn’t be saved.",
+    "boardDelete": "The board couldn’t be deleted.",
+    "login": "Couldn’t sign you in.",
+    "signup": "Couldn’t create your account.",
+    "retry": "Retry",
+    "close": "Close"
   }
 }

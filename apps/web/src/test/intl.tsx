@@ -9,11 +9,13 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 import en from '../../messages/en.json';
 import fr from '../../messages/fr.json';
+import { Toaster } from '../components/ui/toast';
 import { TIME_ZONE } from '../i18n/locale';
 
 /**
  * Renders with the texts of one language, as LocaleProvider would, and a
- * fresh query client (no retry, unless `queries` says otherwise).
+ * fresh query client (no retry, unless `queries` says otherwise), and the
+ * toasts.
  */
 export function renderIntl(
   ui: ReactElement,
@@ -36,6 +38,7 @@ export function renderIntl(
           timeZone={TIME_ZONE}
         >
           {children}
+          <Toaster />
         </NextIntlClientProvider>
       </QueryClientProvider>
     ),

@@ -125,5 +125,19 @@
     "loadFailedText": "Vérifiez votre connexion internet, puis réessayez.",
     "serverTitle": "Un problème est survenu",
     "retry": "Réessayer"
+  },
+  "Failures": {
+    "cardAdd": "La carte n’a pas pu être ajoutée.",
+    "listAdd": "La liste n’a pas pu être ajoutée.",
+    "listRename": "La liste n’a pas pu être renommée.",
+    "listMove": "La liste n’a pas pu être déplacée.",
+    "listDelete": "La liste n’a pas pu être supprimée.",
+    "boardCreate": "Le tableau n’a pas pu être créé.",
+    "boardEdit": "Le tableau n’a pas pu être modifié.",
+    "boardDelete": "Le tableau n’a pas pu être supprimé.",
+    "login": "La connexion n’a pas abouti.",
+    "signup": "Le compte n’a pas pu être créé.",
+    "retry": "Réessayer",
+    "close": "Fermer"
   }
 }

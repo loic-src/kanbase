@@ -1,0 +1,67 @@
+'use client';
+
+import { CircleAlert, X } from 'lucide-react';
+import { Toaster as Sonner } from 'sonner';
+
+/**
+ * Where the toasts stack (design system kb-toasts): bottom left, 24 px from
+ * the edges. Sonner only places them: each toast draws itself.
+ */
+export function Toaster() {
+  return (
+    <Sonner
+      position="bottom-left"
+      offset={24}
+      mobileOffset={16}
+      gap={8}
+      toastOptions={{ unstyled: true }}
+    />
+  );
+}
+
+/**
+ * A failed action (design system kb-toast): inverted colours (ink on paper
+ * in light and dark alike), the action that failed, Retry, then Close.
+ */
+export function FailureToast({
+  message,
+  retryLabel,
+  closeLabel,
+  onRetry,
+  onClose,
+}: {
+  message: string;
+  retryLabel: string;
+  closeLabel: string;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="inline-flex min-h-11 w-max max-w-[min(520px,calc(100vw-32px))] items-center gap-2.5 rounded-md bg-ink py-2 pr-2 pl-3.5 text-sm/5 font-medium text-paper shadow-toast"
+    >
+      <CircleAlert
+        aria-hidden
+        strokeWidth={1.75}
+        className="size-4.5 shrink-0"
+      />
+      <span className="flex-1">{message}</span>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="h-7 shrink-0 cursor-pointer rounded-sm px-2.5 text-[13px]/[18px] font-bold text-paper underline underline-offset-3 hover:bg-paper/14 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+      >
+        {retryLabel}
+      </button>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={closeLabel}
+        className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-paper hover:bg-paper/14 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+      >
+        <X aria-hidden strokeWidth={1.75} className="size-4" />
+      </button>
+    </div>
+  );
+}

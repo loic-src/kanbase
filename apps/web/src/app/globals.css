@@ -81,6 +81,8 @@
   --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
   /* Dialogs (design system kb-modal). */
   --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.24);
+  /* Toasts (design system kb-toast). */
+  --shadow-toast: 0 8px 24px rgb(0 0 0 / 0.24);
 
   /* shadcn/ui names, mapped to the design system */
   --color-background: var(--paper);

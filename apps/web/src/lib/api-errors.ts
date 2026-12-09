@@ -30,3 +30,12 @@ export function describeError(error: unknown): ErrorDescription {
   }
   return { key: 'Errors.unknown' };
 }
+
+/**
+ * A failure that has nothing to do with what the user typed: no network,
+ * a server error, anything unexpected. It goes to a toast; a refusal (4xx)
+ * stays in the form that sent the request.
+ */
+export function isTechnicalError(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status >= 500;
+}
