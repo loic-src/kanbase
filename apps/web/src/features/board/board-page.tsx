@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronLeft } from 'lucide-react';
-import type { BoardDetail } from '@kanbase/shared';
+import type { BoardDetail, Color } from '@kanbase/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SearchField } from '../../components/ui/search-field';
 import { Segmented } from '../../components/ui/segmented';
 import { ApiError } from '../../lib/api';
+import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { AppHeader } from '../account/app-header';
 import { RequestAlert } from '../auth/form-errors';
@@ -72,6 +73,12 @@ export function BoardPage({ id }: { id: string }) {
   const queryClient = useQueryClient();
   // Set as a move starts, so a Retry cannot send a second one meanwhile.
   const movingNow = useRef(false);
+  // The lists whose colour is on its way: their colours are greyed, and no
+  // other is sent for them (another list's, or a Retry, still goes).
+  const [recolouring, setRecolouring] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const recolouringNow = useRef(new Set<string>());
 
   // A list deleted from its menu takes the focused button with it: the
   // focus goes to « Ajouter une liste » rather than to the page's top.
@@ -160,6 +167,34 @@ export function BoardPage({ id }: { id: string }) {
       .finally(() => {
         movingNow.current = false;
         setMoving(false);
+      });
+  };
+  const recolour = (listId: string, color: Color) => {
+    const current = queryClient
+      .getQueryData<BoardDetail>(boardKey(id))
+      ?.lists.find((list) => list.id === listId);
+    if (
+      !current ||
+      current.color === color ||
+      recolouringNow.current.has(listId)
+    )
+      return;
+    recolouringNow.current.add(listId);
+    setRecolouring(new Set(recolouringNow.current));
+    updateList
+      .mutateAsync({ id: listId, color })
+      .then(
+        () => clear('listColor'),
+        (reason: unknown) => {
+          // A list deleted meanwhile: the board reloads without it.
+          if (isTechnicalError(reason))
+            fail('listColor', () => recolour(listId, color));
+          else clear('listColor');
+        },
+      )
+      .finally(() => {
+        recolouringNow.current.delete(listId);
+        setRecolouring(new Set(recolouringNow.current));
       });
   };
   // An empty list goes at once; one with cards asks first. Returns
@@ -262,7 +297,6 @@ export function BoardPage({ id }: { id: string }) {
             boardId={id}
             list={list}
             cards={visibleCards(list.cards, filter, added)}
-            index={index}
             composing={composing === list.id}
             onCompose={() => setComposing(list.id)}
             onCloseComposer={() => setComposing(null)}
@@ -272,9 +306,12 @@ export function BoardPage({ id }: { id: string }) {
             actions={
               <ListActionsMenu
                 title={list.title}
+                color={list.color}
                 first={index === 0}
                 last={index === lists.length - 1}
                 moving={moving}
+                recolouring={recolouring.has(list.id)}
+                onColor={(color) => recolour(list.id, color)}
                 onRename={(button) => {
                   opener.current = button;
                   setRenaming(list);

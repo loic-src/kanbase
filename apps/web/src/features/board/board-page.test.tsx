@@ -54,6 +54,7 @@ const list = (id: string, title: string, cards: unknown[]) => ({
   boardId: 'b1',
   title,
   position: Number(id.slice(1)),
+  color: 'TURQUOISE',
   cards,
 });
 
@@ -570,6 +571,106 @@ describe('BoardPage', () => {
           .getAllByRole('heading', { level: 2, hidden: true })
           .map((heading) => heading.textContent),
       ).toEqual(['À faire', 'En cours', 'Terminé']);
+    });
+
+    describe('colour', () => {
+      const pick = (name: string) => {
+        fireEvent.click(screen.getByRole('menuitem', { name: /^Couleur/ }));
+        fireEvent.click(screen.getByRole('menuitemradio', { name }));
+      };
+      const patches = () =>
+        api.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+
+      it('changes the colour of a list, one request at a time', async () => {
+        await showBoard();
+        answer({ '/auth/me': user, '/boards/b1': board });
+        listMenu('En cours');
+        pick('Bleu');
+        pick('Vert');
+        await waitFor(() =>
+          expect(api).toHaveBeenCalledWith('/lists/l2', {
+            method: 'PATCH',
+            body: { color: 'BLUE' },
+          }),
+        );
+        expect(patches()).toHaveLength(1);
+      });
+
+      it('sends nothing for the colour it already has', async () => {
+        await showBoard();
+        answer({ '/auth/me': user, '/boards/b1': board });
+        listMenu('En cours');
+        pick('Turquoise');
+        expect(patches()).toHaveLength(0);
+      });
+
+      it('reports a failed change in a toast', async () => {
+        await showBoard();
+        answer({
+          '/auth/me': user,
+          '/boards/b1': board,
+          'PATCH /lists/l2': new TypeError('Failed to fetch'),
+        });
+        listMenu('En cours');
+        pick('Bleu');
+        expect(
+          await screen.findByText(
+            'La couleur de la liste n’a pas pu être changée.',
+          ),
+        ).toBeTruthy();
+      });
+
+      const failColour = async () => {
+        await showBoard();
+        answer({
+          '/auth/me': user,
+          '/boards/b1': board,
+          'PATCH /lists/l2': new TypeError('Failed to fetch'),
+        });
+        listMenu('En cours');
+        pick('Bleu');
+        await screen.findByText(
+          'La couleur de la liste n’a pas pu être changée.',
+        );
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      };
+      const retry = () =>
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Réessayer', hidden: true }),
+        );
+      const colourPatches = (listId: string) =>
+        patches().filter(([path]) => path === `/lists/${listId}`);
+
+      it('sends the colour again from the toast', async () => {
+        await failColour();
+        answer({
+          '/auth/me': user,
+          '/boards/b1': board,
+          'PATCH /lists/l2': {},
+        });
+        retry();
+        await waitFor(() => expect(colourPatches('l2')).toHaveLength(2));
+        expect(colourPatches('l2')[1][1]).toEqual({
+          method: 'PATCH',
+          body: { color: 'BLUE' },
+        });
+      });
+
+      it('retries even while another list’s colour is on its way', async () => {
+        await failColour();
+        // The colour of « À faire » never answers.
+        answer({
+          '/auth/me': user,
+          '/boards/b1': board,
+          'PATCH /lists/l2': {},
+        });
+        listMenu('À faire');
+        pick('Vert');
+        await waitFor(() => expect(colourPatches('l1')).toHaveLength(1));
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        retry();
+        await waitFor(() => expect(colourPatches('l2')).toHaveLength(2));
+      });
     });
 
     it('deletes an empty list at once', async () => {

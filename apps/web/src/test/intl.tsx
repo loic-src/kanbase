@@ -14,13 +14,14 @@ import { TIME_ZONE } from '../i18n/locale';
 
 /**
  * Renders with the texts of one language, as LocaleProvider would, and a
- * fresh query client (no retry, unless `queries` says otherwise), and the
- * toasts.
+ * fresh query client (no retry, unless `queries` says otherwise, filled by
+ * `prepare` before the first render), and the toasts.
  */
 export function renderIntl(
   ui: ReactElement,
   locale: Locale = 'fr',
   queries: DefaultOptions['queries'] = {},
+  prepare?: (queryClient: QueryClient) => void,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -28,6 +29,7 @@ export function renderIntl(
       mutations: { retry: false },
     },
   });
+  prepare?.(queryClient);
   // A wrapper, so rerender() keeps the providers.
   const result = render(ui, {
     wrapper: ({ children }: { children: ReactNode }) => (

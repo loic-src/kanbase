@@ -7,20 +7,32 @@ import type {
 } from '@kanbase/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
-import { newestFirst } from './board-hue';
+import { newestFirst } from './board-list';
 
 export const BOARDS_KEY = ['boards'] as const;
 
 /** One board (its page): under BOARDS_KEY, so refreshing the boards refreshes it. */
 export const boardKey = (id: string) => [...BOARDS_KEY, id] as const;
 
+const fetchBoards = ({ signal }: { signal: AbortSignal }) =>
+  apiFetch<Board[]>('/boards', { signal });
+
 /** The user's boards, newest first. */
 export function useBoards() {
   return useQuery({
     queryKey: BOARDS_KEY,
-    queryFn: ({ signal }) => apiFetch<Board[]>('/boards', { signal }),
+    queryFn: fetchBoards,
     select: newestFirst,
   });
+}
+
+/** The boards already loaded (or as they arrive), without asking for them. */
+export function useKnownBoards(): Board[] | undefined {
+  return useQuery({
+    queryKey: BOARDS_KEY,
+    queryFn: fetchBoards,
+    enabled: false,
+  }).data;
 }
 
 /** Creates a board, then lists the boards again (the new tile shows up). */

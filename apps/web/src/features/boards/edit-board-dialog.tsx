@@ -48,16 +48,21 @@ function EditBoardForm({
   const update = useUpdateBoard();
   return (
     <BoardForm
-      initial={{ title: board.title, description: board.description ?? '' }}
+      initial={{
+        title: board.title,
+        description: board.description ?? '',
+        color: board.color,
+      }}
       submitLabel={t('save')}
       failure="boardEdit"
       error={update.error}
-      onSubmit={({ title, description }) =>
+      onSubmit={({ title, description, color }) =>
         update
           .mutateAsync({
             id: board.id,
             title,
             description: description || null,
+            color,
           })
           .then(onDone)
       }

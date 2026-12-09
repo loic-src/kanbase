@@ -1,8 +1,10 @@
+import type { Board } from '@kanbase/shared';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { CreateBoardDialog } from './create-board-dialog';
+import { BOARDS_KEY } from './queries';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
@@ -10,9 +12,16 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 }));
 const api = vi.mocked(apiFetch);
 
-function setup(locale: 'fr' | 'en' = 'fr') {
+function setup(locale: 'fr' | 'en' = 'fr', boards?: Board[]) {
   const onOpenChange = vi.fn();
-  renderIntl(<CreateBoardDialog open onOpenChange={onOpenChange} />, locale);
+  renderIntl(
+    <CreateBoardDialog open onOpenChange={onOpenChange} />,
+    locale,
+    {},
+    (client) => {
+      if (boards) client.setQueryData(BOARDS_KEY, boards);
+    },
+  );
   return { onOpenChange };
 }
 
@@ -108,7 +117,7 @@ describe('CreateBoardDialog', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api).toHaveBeenCalledWith('/boards', {
       method: 'POST',
-      body: { title: 'Compta', locale: 'en' },
+      body: { title: 'Compta', locale: 'en', color: 'TURQUOISE' },
     });
   });
 
@@ -125,6 +134,7 @@ describe('CreateBoardDialog', () => {
           title: 'Compta',
           description: 'Factures',
           locale: 'fr',
+          color: 'TURQUOISE',
         },
       }),
     );
@@ -178,5 +188,73 @@ describe('CreateBoardDialog', () => {
     fireEvent.click(create());
     const alert = await screen.findByRole('alert');
     expect(screen.getByRole('dialog').contains(alert)).toBe(true);
+  });
+
+  it('offers turquoise when no board is known', () => {
+    setup();
+    const turquoise = screen.getByRole<HTMLInputElement>('radio', {
+      name: 'Turquoise',
+    });
+    expect(turquoise.checked).toBe(true);
+  });
+
+  it("offers the colour after the newest board's, and sends the one chosen", async () => {
+    api.mockResolvedValue({ id: 'b2' });
+    setup('fr', [
+      {
+        id: 'b1',
+        title: 'Compta',
+        description: null,
+        color: 'BLUE',
+        createdAt: '2026-11-12T10:00:00.000Z',
+      },
+    ]);
+    const green = screen.getByRole<HTMLInputElement>('radio', { name: 'Vert' });
+    expect(green.checked).toBe(true);
+    fireEvent.change(title(), { target: { value: 'Site' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Rose' }));
+    fireEvent.click(create());
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith('/boards', {
+        method: 'POST',
+        body: { title: 'Site', locale: 'fr', color: 'PINK' },
+      }),
+    );
+  });
+
+  describe('opened while the boards load', () => {
+    const blue: Board = {
+      id: 'b1',
+      title: 'Compta',
+      description: null,
+      color: 'BLUE',
+      createdAt: '2026-11-12T10:00:00.000Z',
+    };
+    const radio = (name: string) =>
+      screen.getByRole<HTMLInputElement>('radio', { name });
+
+    it('offers the colour after the newest board once they arrive', async () => {
+      const { queryClient } = renderIntl(
+        <CreateBoardDialog open onOpenChange={() => {}} />,
+      );
+      expect(radio('Turquoise').checked).toBe(true);
+      act(() => {
+        queryClient.setQueryData(BOARDS_KEY, [blue]);
+      });
+      await waitFor(() => expect(radio('Vert').checked).toBe(true));
+    });
+
+    it('keeps the colour chosen meanwhile', async () => {
+      const { queryClient } = renderIntl(
+        <CreateBoardDialog open onOpenChange={() => {}} />,
+      );
+      fireEvent.click(radio('Rose'));
+      act(() => {
+        queryClient.setQueryData(BOARDS_KEY, [blue]);
+      });
+      // Long enough for the boards to reach the form.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(radio('Rose').checked).toBe(true);
+    });
   });
 });

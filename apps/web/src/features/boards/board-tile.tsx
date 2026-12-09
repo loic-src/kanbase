@@ -4,8 +4,8 @@ import type { Board } from '@kanbase/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import { colorHue } from '../../lib/colors';
 import { BoardActionsMenu } from './board-actions-menu';
-import { boardHue } from './board-hue';
 
 /**
  * A board on « Mes tableaux » (design system BoardTile): tinted cover in
@@ -24,7 +24,7 @@ export function BoardTile({
   const t = useTranslations('Boards');
   const format = useFormatter();
   const colour = {
-    '--board-color': `var(--board-${boardHue(board.id)})`,
+    '--board-color': `var(--board-${colorHue(board.color)})`,
   } as CSSProperties;
 
   return (

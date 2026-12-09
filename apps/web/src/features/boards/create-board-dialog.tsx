@@ -4,9 +4,10 @@ import type { Locale } from '@kanbase/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { DialogDescription } from '../../components/ui/dialog';
 import { BoardDialog, BoardForm } from './board-form';
-import { useCreateBoard } from './queries';
+import { nextBoardColor } from './board-list';
+import { useCreateBoard, useKnownBoards } from './queries';
 
-/** The « Nouveau tableau » dialog: title, optional description. */
+/** The « Nouveau tableau » dialog: title, optional description, colour. */
 export function CreateBoardDialog({
   open,
   onOpenChange,
@@ -36,8 +37,11 @@ function CreateBoardForm({ onDone }: { onDone: () => void }) {
   const t = useTranslations('BoardForm');
   const locale = useLocale() as Locale;
   const create = useCreateBoard();
+  // Follows the boards as they arrive, until a colour is chosen.
+  const color = nextBoardColor(useKnownBoards());
   return (
     <BoardForm
+      initial={{ title: '', description: '', color }}
       submitLabel={t('create')}
       failure="boardCreate"
       error={create.error}
@@ -46,9 +50,14 @@ function CreateBoardForm({ onDone }: { onDone: () => void }) {
           {t('startsWith')}
         </DialogDescription>
       }
-      onSubmit={({ title, description }) =>
+      onSubmit={({ title, description, color }) =>
         create
-          .mutateAsync({ title, ...(description && { description }), locale })
+          .mutateAsync({
+            title,
+            ...(description && { description }),
+            locale,
+            color,
+          })
           .then(onDone)
       }
     />

@@ -1,4 +1,4 @@
-/* Copie du design system Kanbase (artefact 75238908-5de5-4447-8efc-f1b6213556cb, version 1796777539-8862). Ne pas modifier ici : mettre à jour le design system puis recopier. */
+/* Copie du design system Kanbase (artefact 75238908-5de5-4447-8efc-f1b6213556cb, version 1796828612-6124). Ne pas modifier ici : mettre à jour le design system puis recopier. */
 /* Kanbase : les tokens en variables CSS, générés depuis tokens.json (à régénérer quand il change).
    Thème clair par défaut ; data-theme="dark" sur un conteneur passe tout ce qu'il contient en sombre. */
 :root, [data-theme="light"] {
@@ -32,6 +32,11 @@
   --list-1: #1dbfd3;
   --list-2: #e24736;
   --list-3: #ff9d1d;
+  --list-4: #8b6cf0;
+  --list-5: #3d8bfd;
+  --list-6: #2fbf71;
+  --list-7: #e8559b;
+  --list-8: #8a96a8;
 }
 [data-theme="dark"] {
   --paper: #121214;
@@ -64,6 +69,11 @@
   --list-1: #1dbfd3;
   --list-2: #e24736;
   --list-3: #ff9d1d;
+  --list-4: #8b6cf0;
+  --list-5: #3d8bfd;
+  --list-6: #2fbf71;
+  --list-7: #e8559b;
+  --list-8: #8a96a8;
 }
 :root {
   --space-1: 4px;

@@ -27,6 +27,36 @@ test('creates a first board, with its description', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('creates a board in the colour chosen, then shows it checked', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.getByRole('button', { name: 'Nouveau tableau' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Nouveau tableau' });
+  await expect(dialog.getByRole('radio', { name: 'Turquoise' })).toBeChecked();
+  await dialog.getByLabel('Titre').fill('Mariage');
+  await dialog.getByRole('radio', { name: 'Rose' }).check();
+  await dialog.getByRole('button', { name: 'Créer le tableau' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(tile(page, 'Mariage')).toHaveAttribute('style', /--board-7/);
+
+  await page
+    .getByRole('button', { name: 'Actions du tableau Mariage' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Modifier…' }).click();
+  const edit = page.getByRole('dialog', { name: 'Modifier le tableau' });
+  await expect(edit.getByRole('radio', { name: 'Rose' })).toBeChecked();
+  await edit.getByRole('button', { name: 'Annuler' }).click();
+
+  // The next board is offered the colour after pink.
+  await page.getByRole('button', { name: 'Nouveau tableau' }).first().click();
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Nouveau tableau' })
+      .getByRole('radio', { name: 'Gris' }),
+  ).toBeChecked();
+});
+
 test('keeps a long title inside its tile', async ({ page }) => {
   await signUp(page);
   const title = 'a'.repeat(100);

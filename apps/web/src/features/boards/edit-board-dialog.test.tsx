@@ -69,7 +69,7 @@ describe('EditBoardDialog', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api).toHaveBeenCalledWith('/boards/b1', {
       method: 'PATCH',
-      body: { title: 'Compta', description: 'Factures' },
+      body: { title: 'Compta', description: 'Factures', color: 'TURQUOISE' },
     });
   });
 
@@ -81,7 +81,11 @@ describe('EditBoardDialog', () => {
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/boards/b1', {
         method: 'PATCH',
-        body: { title: 'Comptabilité 2026', description: null },
+        body: {
+          title: 'Comptabilité 2026',
+          description: null,
+          color: 'TURQUOISE',
+        },
       }),
     );
   });
@@ -117,5 +121,24 @@ describe('EditBoardDialog', () => {
     ).toBeNull();
     expect(title().value).toBe('Compta');
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('shows the colour of the board and saves another one', async () => {
+    api.mockResolvedValue(compta);
+    setup({ ...compta, color: 'BLUE' });
+    const blue = screen.getByRole<HTMLInputElement>('radio', { name: 'Bleu' });
+    expect(blue.checked).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Rose' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith('/boards/b1', {
+        method: 'PATCH',
+        body: {
+          title: 'Comptabilité 2026',
+          description: 'Factures et notes de frais.',
+          color: 'PINK',
+        },
+      }),
+    );
   });
 });

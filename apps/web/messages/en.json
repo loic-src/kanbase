@@ -96,7 +96,8 @@
     "titleRequired": "Enter a title.",
     "tooLong": "{max} characters maximum.",
     "editTitle": "Edit board",
-    "save": "Save"
+    "save": "Save",
+    "color": "Colour"
   },
   "DeleteBoard": {
     "title": "Delete board?",
@@ -146,7 +147,9 @@
     "deleteList": "Delete list",
     "listMoved": "{title}, list {position} of {total}",
     "deleteListTitle": "Delete list “{title}”?",
-    "deleteListText": "{count, plural, one {Its card{archived, plural, =0 {} other {, archived,}} will be deleted for good, with its checklist. To keep it, move it to another list first.} other {Its # cards{archived, plural, =0 {} other {, # of them archived,}} will be deleted for good, with their checklists. To keep them, move them to another list first.}}"
+    "deleteListText": "{count, plural, one {Its card{archived, plural, =0 {} other {, archived,}} will be deleted for good, with its checklist. To keep it, move it to another list first.} other {Its # cards{archived, plural, =0 {} other {, # of them archived,}} will be deleted for good, with their checklists. To keep them, move them to another list first.}}",
+    "color": "Colour",
+    "colorBack": "Back"
   },
   "Failures": {
     "cardAdd": "The card couldn’t be added.",
@@ -160,6 +163,17 @@
     "login": "Couldn’t sign you in.",
     "signup": "Couldn’t create your account.",
     "retry": "Retry",
-    "close": "Close"
+    "close": "Close",
+    "listColor": "The list’s colour couldn’t be changed."
+  },
+  "Colors": {
+    "TURQUOISE": "Turquoise",
+    "RED": "Red",
+    "ORANGE": "Orange",
+    "VIOLET": "Violet",
+    "BLUE": "Blue",
+    "GREEN": "Green",
+    "PINK": "Pink",
+    "GRAY": "Grey"
   }
 }
