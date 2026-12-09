@@ -104,7 +104,7 @@ export function ListColumn({
           ref={addButton}
           variant="ghost"
           onClick={onCompose}
-          className="w-full justify-start rounded-lg px-2 not-disabled:hover:bg-[color-mix(in_srgb,var(--list-color)_10%,var(--color-card))]"
+          className="w-full justify-start rounded-lg px-2 not-disabled:hover:bg-card not-disabled:hover:text-ink"
         >
           <Plus aria-hidden strokeWidth={1.75} />
           {t('addCard')}
