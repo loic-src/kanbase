@@ -119,7 +119,9 @@ export function BoardPage({ id }: { id: string }) {
           onValueChange={setPriority}
         />
       </div>
-      <main className="flex flex-1 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
+      {/* relative: the screen-reader texts (absolute) scroll with the lists
+          instead of widening the page. */}
+      <main className="relative flex flex-1 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
         {data.lists.map((list, index) => (
           <ListColumn
             key={list.id}
