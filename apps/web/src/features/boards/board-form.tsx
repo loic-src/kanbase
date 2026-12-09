@@ -1,8 +1,10 @@
 'use client';
 
+import { COLORS, type Color } from '@kanbase/shared';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../components/ui/button';
+import { ColorSwatches } from '../../components/ui/color-swatches';
 import {
   Dialog,
   DialogClose,
@@ -22,8 +24,8 @@ import {
   type BoardFieldError,
 } from './validation';
 
-/** What the form sends: trimmed title, trimmed description ('' when none). */
-export type BoardValues = { title: string; description: string };
+/** What the form sends: trimmed title, trimmed description ('' when none), colour. */
+export type BoardValues = { title: string; description: string; color: Color };
 
 /**
  * The dialog around a board form: a fresh form each time it opens, kept
@@ -64,16 +66,16 @@ export function BoardDialog({
   );
 }
 
-/** Title and optional description, checked as the API does, then Annuler and the submit button. */
+/** Title, optional description and colour, checked as the API does, then Annuler and the submit button. */
 export function BoardForm({
-  initial = { title: '', description: '' },
+  initial,
   submitLabel,
   error,
   failure,
   onSubmit,
   note,
 }: {
-  initial?: BoardValues;
+  initial: BoardValues;
   submitLabel: string;
   /** The request's error: a refusal shows above the buttons. */
   error: unknown;
@@ -85,8 +87,10 @@ export function BoardForm({
   note?: ReactNode;
 }) {
   const t = useTranslations('BoardForm');
+  const colorName = useTranslations('Colors');
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
+  const [color, setColor] = useState(initial.color);
   const [errors, setErrors] = useState<BoardErrors>({});
   // Its own state, not the mutation's: set within the click, so a second
   // click finds the button already disabled.
@@ -109,7 +113,7 @@ export function BoardForm({
     const found = validateBoard({ title, description });
     setErrors(found);
     if (found.title || found.description) return;
-    send({ title: title.trim(), description: description.trim() });
+    send({ title: title.trim(), description: description.trim(), color });
   };
 
   const send = (values: BoardValues) => {
@@ -147,6 +151,18 @@ export function BoardForm({
         onChange={(event) => setDescription(event.target.value)}
         error={message(errors.description)}
         counter={`${description.length} / ${DESCRIPTION_MAX}`}
+      />
+      <ColorSwatches
+        className="mt-4 mb-2"
+        label={t('color')}
+        value={color}
+        onChange={setColor}
+        names={
+          Object.fromEntries(COLORS.map((c) => [c, colorName(c)])) as Record<
+            Color,
+            string
+          >
+        }
       />
       {note}
       {error && !isTechnicalError(error) ? (

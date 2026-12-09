@@ -2,7 +2,6 @@ import type { Board } from '@kanbase/shared';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
-import { boardHue } from './board-hue';
 import { BoardTile } from './board-tile';
 
 const compta: Board = {
@@ -90,11 +89,12 @@ describe('BoardTile', () => {
     expect(onDelete).toHaveBeenCalledWith(compta, button);
   });
 
-  it('takes its colour from the board id', () => {
-    const { container } = inList(compta);
+  it('takes its colour from the board', () => {
+    // Its id would give hue 7 (pink): the stored colour wins.
+    const { container } = inList({ ...compta, color: 'BLUE' });
     const tile = container.querySelector('li');
     expect(tile?.style.getPropertyValue('--board-color')).toBe(
-      `var(--board-${boardHue(compta.id)})`,
+      'var(--board-5)',
     );
   });
 

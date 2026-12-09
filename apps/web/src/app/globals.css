@@ -164,6 +164,29 @@
 }
 
 /*
+ * Colour swatch (design system ColorPicker, kb-swatch), right after its
+ * radio button: --swatch-color is one of the board-N tokens. Raised by a
+ * darker edge; once checked, its tick and an ink ring set 2px off by the card.
+ */
+@utility color-swatch {
+  background: var(--swatch-color);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.12),
+    0 2px 0 color-mix(in srgb, var(--swatch-color) 60%, var(--ink));
+  & > svg {
+    visibility: hidden;
+  }
+  input:checked + & {
+    box-shadow:
+      0 0 0 2px var(--card),
+      0 0 0 4px var(--ink);
+  }
+  input:checked + & > svg {
+    visibility: visible;
+  }
+}
+
+/*
  * List slab (design system kb-list__dot): a plate of the logo's pile, top in
  * --list-color, both faces darkened. Decorative.
  */

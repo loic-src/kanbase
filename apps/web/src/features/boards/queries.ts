@@ -7,7 +7,7 @@ import type {
 } from '@kanbase/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
-import { newestFirst } from './board-hue';
+import { newestFirst } from './board-list';
 
 export const BOARDS_KEY = ['boards'] as const;
 

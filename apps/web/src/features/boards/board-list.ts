@@ -1,4 +1,4 @@
-import type { Board } from '@kanbase/shared';
+import { nextColor, type Board, type Color } from '@kanbase/shared';
 import { matches } from '../../lib/fold';
 
 export const BOARD_SORTS = ['newest', 'oldest', 'name'] as const;
@@ -33,4 +33,26 @@ export function sortBoards(
   return copy.sort(
     (a, b) => direction * a.createdAt.localeCompare(b.createdAt),
   );
+}
+
+/** Newest first (the API lists the oldest first). */
+export function newestFirst(boards: readonly Board[]): Board[] {
+  return [...boards].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/**
+ * The colour a new board is offered: the one after the newest board's (ties
+ * broken by id, as the API does), turquoise without boards.
+ */
+export function nextBoardColor(boards: readonly Board[] | undefined): Color {
+  let newest: Board | undefined;
+  for (const board of boards ?? []) {
+    if (
+      !newest ||
+      board.createdAt > newest.createdAt ||
+      (board.createdAt === newest.createdAt && board.id > newest.id)
+    )
+      newest = board;
+  }
+  return newest ? nextColor(newest.color) : 'TURQUOISE';
 }
