@@ -50,6 +50,7 @@ function EditBoardForm({
     <BoardForm
       initial={{ title: board.title, description: board.description ?? '' }}
       submitLabel={t('save')}
+      failure="boardEdit"
       error={update.error}
       onSubmit={({ title, description }) =>
         update

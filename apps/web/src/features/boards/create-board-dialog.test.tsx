@@ -141,15 +141,42 @@ describe('CreateBoardDialog', () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the values and explains a failure', async () => {
-    api.mockRejectedValue(new ApiError(500, undefined));
+  it('reports a network failure in a toast, the dialog open with its values', async () => {
+    api.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { onOpenChange } = setup();
+    fireEvent.change(title(), { target: { value: 'Compta' } });
+    fireEvent.change(description(), { target: { value: 'Factures' } });
+    fireEvent.click(create());
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Le tableau n’a pas pu être créé.',
+    );
+    expect(
+      screen.getByRole('dialog').querySelector('[role="alert"]'),
+    ).toBeNull();
+    expect((title() as HTMLInputElement).value).toBe('Compta');
+    expect((description() as HTMLTextAreaElement).value).toBe('Factures');
+    expect(create().getAttribute('aria-busy')).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('retries from the toast, then closes', async () => {
+    api.mockRejectedValueOnce(new ApiError(503, undefined));
+    api.mockResolvedValue({});
     const { onOpenChange } = setup();
     fireEvent.change(title(), { target: { value: 'Compta' } });
     fireEvent.click(create());
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'Kanbase ne répond pas',
-    );
-    expect((title() as HTMLInputElement).value).toBe('Compta');
-    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(api.mock.calls[1]).toEqual(api.mock.calls[0]);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('explains a refusal in the dialog', async () => {
+    api.mockRejectedValue(new ApiError(400, undefined));
+    setup();
+    fireEvent.change(title(), { target: { value: 'Compta' } });
+    fireEvent.click(create());
+    const alert = await screen.findByRole('alert');
+    expect(screen.getByRole('dialog').contains(alert)).toBe(true);
   });
 });

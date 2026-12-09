@@ -98,32 +98,43 @@ describe('DeleteBoardDialog', () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 
-  it('explains a failure and stays open', async () => {
-    api.mockRejectedValue(new ApiError(500, undefined));
+  it('reports a network failure in a toast and stays open', async () => {
+    api.mockRejectedValue(new TypeError('Failed to fetch'));
     const { onOpenChange } = setup();
     fireEvent.click(confirm());
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Kanbase ne répond pas',
+      'Le tableau n’a pas pu être supprimé.',
     );
+    expect(
+      screen.getByRole('alertdialog').querySelector('[role="alert"]'),
+    ).toBeNull();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(confirm().getAttribute('aria-busy')).toBeNull();
   });
 
-  it('forgets a past failure when it opens again', async () => {
+  it('retries from the toast', async () => {
+    api.mockRejectedValueOnce(new ApiError(500, undefined));
+    api.mockResolvedValue(undefined);
+    const { onOpenChange } = setup();
+    fireEvent.click(confirm());
+    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(api).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes its toast away once closed', async () => {
     api.mockRejectedValue(new ApiError(500, undefined));
     const { onOpenChange, rerender } = setup();
     fireEvent.click(confirm());
     await screen.findByRole('alert');
-    const dialog = (open: boolean) => (
+    rerender(
       <DeleteBoardDialog
         board={compta}
-        open={open}
+        open={false}
         onOpenChange={onOpenChange}
-      />
+      />,
     );
-    rerender(dialog(false));
-    rerender(dialog(true));
-    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
   it('tells once the board is deleted, not before', async () => {

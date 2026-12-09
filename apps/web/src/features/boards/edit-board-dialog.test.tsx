@@ -103,14 +103,17 @@ describe('EditBoardDialog', () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the values and explains a failure', async () => {
+  it('reports a server error in a toast, the dialog open with its values', async () => {
     api.mockRejectedValue(new ApiError(500, undefined));
     const { onOpenChange } = setup();
     fireEvent.change(title(), { target: { value: 'Compta' } });
     fireEvent.click(save());
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Kanbase ne répond pas',
+      'Le tableau n’a pas pu être modifié.',
     );
+    expect(
+      screen.getByRole('dialog').querySelector('[role="alert"]'),
+    ).toBeNull();
     expect(title().value).toBe('Compta');
     expect(onOpenChange).not.toHaveBeenCalled();
   });

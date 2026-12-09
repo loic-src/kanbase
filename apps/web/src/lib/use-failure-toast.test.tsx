@@ -72,3 +72,18 @@ describe('useFailureToast', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 });
+
+describe('useFailureToast across renders', () => {
+  it('keeps the same functions', () => {
+    const seen: unknown[] = [];
+    function Spy({ n }: { n: number }) {
+      const { fail, clear } = useFailureToast();
+      seen.push(fail, clear);
+      return <span>{n}</span>;
+    }
+    const { rerender } = renderIntl(<Spy n={1} />);
+    rerender(<Spy n={2} />);
+    expect(seen[2]).toBe(seen[0]);
+    expect(seen[3]).toBe(seen[1]);
+  });
+});
