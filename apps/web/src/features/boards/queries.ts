@@ -11,6 +11,9 @@ import { newestFirst } from './board-hue';
 
 export const BOARDS_KEY = ['boards'] as const;
 
+/** One board (its page): under BOARDS_KEY, so refreshing the boards refreshes it. */
+export const boardKey = (id: string) => [...BOARDS_KEY, id] as const;
+
 /** The user's boards, newest first. */
 export function useBoards() {
   return useQuery({
@@ -42,7 +45,8 @@ export function useUpdateBoard() {
 
 /**
  * Deletes a board, then lists the boards again. A board already gone
- * (deleted in another tab: 404) counts as deleted.
+ * (deleted in another tab: 404) counts as deleted. Its own page is
+ * forgotten, not loaded again: it would answer 404 before the page leaves.
  */
 export function useDeleteBoard() {
   const queryClient = useQueryClient();
@@ -54,6 +58,12 @@ export function useDeleteBoard() {
         if (!(error instanceof ApiError && error.status === 404)) throw error;
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: BOARDS_KEY }),
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: boardKey(id) });
+      return queryClient.invalidateQueries({
+        queryKey: BOARDS_KEY,
+        exact: true,
+      });
+    },
   });
 }
