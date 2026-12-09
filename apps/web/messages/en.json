@@ -124,7 +124,15 @@
     "loadFailedTitle": "Couldn't load the board",
     "loadFailedText": "Check your internet connection, then try again.",
     "serverTitle": "Something went wrong",
-    "retry": "Try again"
+    "retry": "Try again",
+    "addCard": "Add a card",
+    "cardTitle": "Card title",
+    "addCardSubmit": "Add card",
+    "addList": "Add a list",
+    "listName": "List name",
+    "addListSubmit": "Add list",
+    "adding": "Adding…",
+    "close": "Close"
   },
   "Failures": {
     "cardAdd": "The card couldn’t be added.",

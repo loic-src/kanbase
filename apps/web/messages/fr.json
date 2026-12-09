@@ -124,7 +124,15 @@
     "loadFailedTitle": "Impossible de charger le tableau",
     "loadFailedText": "Vérifiez votre connexion internet, puis réessayez.",
     "serverTitle": "Un problème est survenu",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "addCard": "Ajouter une carte",
+    "cardTitle": "Titre de la carte",
+    "addCardSubmit": "Ajouter la carte",
+    "addList": "Ajouter une liste",
+    "listName": "Nom de la liste",
+    "addListSubmit": "Ajouter la liste",
+    "adding": "Ajout…",
+    "close": "Fermer"
   },
   "Failures": {
     "cardAdd": "La carte n’a pas pu être ajoutée.",

@@ -15,15 +15,18 @@ export interface CardFilter {
 /**
  * The cards a list shows: never the archived ones, and only those whose
  * title or description contains the query and that have the chosen priority.
+ * The cards in `keep` (just added) show whatever the filter.
  */
 export function visibleCards(
   cards: readonly BoardCard[],
   { query, priority }: CardFilter,
+  keep: ReadonlySet<string> = new Set(),
 ): BoardCard[] {
   return cards.filter(
     (card) =>
       !card.archived &&
-      (priority === 'ALL' || card.priority === priority) &&
-      matches(query, card.title, card.description),
+      (keep.has(card.id) ||
+        ((priority === 'ALL' || card.priority === priority) &&
+          matches(query, card.title, card.description))),
   );
 }

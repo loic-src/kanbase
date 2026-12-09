@@ -342,4 +342,128 @@ describe('BoardPage', () => {
       expect(replace).not.toHaveBeenCalled();
     });
   });
+
+  describe('adding cards and lists', () => {
+    it('offers to add a card in each list, and a list after them', async () => {
+      await showBoard();
+      for (const name of ['À faire', 'En cours', 'Terminé']) {
+        expect(
+          within(listRegion(name)).getByRole('button', {
+            name: 'Ajouter une carte',
+          }),
+        ).toBeTruthy();
+      }
+      expect(
+        screen.getByRole('button', { name: 'Ajouter une liste' }),
+      ).toBeTruthy();
+    });
+
+    it('keeps a single field open on the board', async () => {
+      await showBoard();
+      fireEvent.click(
+        within(listRegion('À faire')).getByRole('button', {
+          name: 'Ajouter une carte',
+        }),
+      );
+      expect(
+        screen.getByRole('textbox', { name: 'Titre de la carte' }),
+      ).toBeTruthy();
+      fireEvent.click(
+        within(listRegion('En cours')).getByRole('button', {
+          name: 'Ajouter une carte',
+        }),
+      );
+      expect(
+        screen.getAllByRole('textbox', { name: 'Titre de la carte' }),
+      ).toHaveLength(1);
+      expect(
+        within(listRegion('À faire')).getByRole('button', {
+          name: 'Ajouter une carte',
+        }),
+      ).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Ajouter une liste' }),
+      );
+      expect(
+        screen.queryByRole('textbox', { name: 'Titre de la carte' }),
+      ).toBeNull();
+      expect(
+        screen.getByRole('textbox', { name: 'Nom de la liste' }),
+      ).toBeTruthy();
+    });
+
+    it('gives the focus back to the button once closed with Escape', async () => {
+      await showBoard();
+      const open = () =>
+        within(listRegion('En cours')).getByRole('button', {
+          name: 'Ajouter une carte',
+        });
+      fireEvent.click(open());
+      fireEvent.keyDown(
+        screen.getByRole('textbox', { name: 'Titre de la carte' }),
+        { key: 'Escape' },
+      );
+      expect(document.activeElement).toBe(open());
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Ajouter une liste' }),
+      );
+      fireEvent.keyDown(
+        screen.getByRole('textbox', { name: 'Nom de la liste' }),
+        { key: 'Escape' },
+      );
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Ajouter une liste' }),
+      );
+    });
+
+    it('keeps a card added under a filter until the filter changes', async () => {
+      await showBoard();
+      fireEvent.change(
+        screen.getByRole('searchbox', { name: 'Filtrer les cartes' }),
+        { target: { value: 'devis' } },
+      );
+      const added = card('l1', 'Appeler le client');
+      const [todo, ...rest] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': {
+          ...board,
+          lists: [{ ...todo!, cards: [...todo!.cards, added] }, ...rest],
+        },
+        'POST /cards': added,
+      });
+      fireEvent.click(
+        within(listRegion('À faire')).getByRole('button', {
+          name: 'Ajouter une carte',
+        }),
+      );
+      const field = screen.getByRole('textbox', { name: 'Titre de la carte' });
+      fireEvent.change(field, { target: { value: 'Appeler le client' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+
+      await waitFor(() =>
+        expect(cardTitles('À faire')).toEqual([
+          'Envoyer le devis',
+          'Appeler le client',
+        ]),
+      );
+      expect(count('À faire')).toContain('2');
+      fireEvent.change(
+        screen.getByRole('searchbox', { name: 'Filtrer les cartes' }),
+        { target: { value: 'devi' } },
+      );
+      expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
+    });
+
+    it('shows only « Ajouter une liste » on a board without lists', async () => {
+      answer({ '/auth/me': user, '/boards/b1': { ...board, lists: [] } });
+      renderIntl(<BoardPage id="b1" />);
+      expect(
+        await screen.findByRole('button', { name: 'Ajouter une liste' }),
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole('button', { name: 'Ajouter une carte' }),
+      ).toBeNull();
+    });
+  });
 });

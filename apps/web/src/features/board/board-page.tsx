@@ -21,12 +21,14 @@ import {
   type PriorityFilter,
 } from './card-filter';
 import { ListColumn } from './list-column';
+import { NewListColumn } from './new-list-column';
 import { useBoard } from './queries';
 
 /**
  * A board's page: its title, « … » menu (Modifier…, Supprimer) and
  * description (plain text, edited in « Modifier… » only), the card filter
- * (text, priority; not kept), then its lists as columns. Cards cannot be
+ * (text, priority; not kept), then its lists as columns, where cards and
+ * lists are added in place (one field open at a time). Cards cannot be
  * opened yet.
  */
 export function BoardPage({ id }: { id: string }) {
@@ -36,6 +38,10 @@ export function BoardPage({ id }: { id: string }) {
   const board = useBoard(id);
   const [query, setQuery] = useState('');
   const [priority, setPriority] = useState<PriorityFilter>('ALL');
+  // The one field open on the board: 'list', or the id of a list.
+  const [composing, setComposing] = useState<string | null>(null);
+  // Cards added under the current filter: shown until it changes.
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -132,7 +138,10 @@ export function BoardPage({ id }: { id: string }) {
             label={t('filter')}
             clearLabel={t('clearFilter')}
             value={query}
-            onValueChange={setQuery}
+            onValueChange={(value) => {
+              setQuery(value);
+              setAdded(new Set());
+            }}
             className="w-60 max-sm:w-full"
           />
           <Segmented
@@ -142,7 +151,10 @@ export function BoardPage({ id }: { id: string }) {
               label: t(`priority${value}`),
             }))}
             value={priority}
-            onValueChange={setPriority}
+            onValueChange={(value) => {
+              setPriority(value);
+              setAdded(new Set());
+            }}
           />
         </div>
       </div>
@@ -152,11 +164,24 @@ export function BoardPage({ id }: { id: string }) {
         {data.lists.map((list, index) => (
           <ListColumn
             key={list.id}
+            boardId={id}
             list={list}
-            cards={visibleCards(list.cards, filter)}
+            cards={visibleCards(list.cards, filter, added)}
             index={index}
+            composing={composing === list.id}
+            onCompose={() => setComposing(list.id)}
+            onCloseComposer={() => setComposing(null)}
+            onCardAdded={(card) =>
+              setAdded((current) => new Set(current).add(card.id))
+            }
           />
         ))}
+        <NewListColumn
+          boardId={id}
+          composing={composing === 'list'}
+          onCompose={() => setComposing('list')}
+          onCloseComposer={() => setComposing(null)}
+        />
       </main>
       <EditBoardDialog
         board={data}

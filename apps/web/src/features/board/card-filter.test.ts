@@ -51,4 +51,17 @@ describe('visibleCards', () => {
     const cards = [card({ id: 'b' }), card({ id: 'a' }), card({ id: 'c' })];
     expect(ids(visibleCards(cards, all))).toEqual(['b', 'a', 'c']);
   });
+
+  it('shows the cards to keep whatever the filter, never archived ones', () => {
+    const cards = [
+      card({ id: 'a', title: 'Appeler', priority: 'LOW' }),
+      card({ id: 'b', title: 'Devis', priority: 'HIGH' }),
+      card({ id: 'c', title: 'Vieux', archived: true }),
+    ];
+    const filter = { query: 'devis', priority: 'HIGH' as const };
+    expect(ids(visibleCards(cards, filter, new Set(['a', 'c'])))).toEqual([
+      'a',
+      'b',
+    ]);
+  });
 });
