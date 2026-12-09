@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SearchField } from '../../components/ui/search-field';
 import { Segmented } from '../../components/ui/segmented';
 import { ApiError } from '../../lib/api';
+import { useFailureToast } from '../../lib/use-failure-toast';
 import { AppHeader } from '../account/app-header';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
@@ -23,7 +24,8 @@ import {
 import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
-import { useBoard } from './queries';
+import { movedPosition } from './position';
+import { useBoard, useUpdateList } from './queries';
 import { RenameListDialog } from './rename-list-dialog';
 
 /**
@@ -49,6 +51,12 @@ export function BoardPage({ id }: { id: string }) {
   // The list whose « Renommer… » dialog is open (kept while it fades out).
   const [renaming, setRenaming] = useState<{ id: string; title: string }>();
   const [renameOpen, setRenameOpen] = useState(false);
+  const updateList = useUpdateList(id);
+  const { fail, clear } = useFailureToast();
+  // A move on its way (no other until it is saved), then the list moved,
+  // whose new place is announced.
+  const [moving, setMoving] = useState(false);
+  const [moved, setMoved] = useState<string>();
   const opener = useRef<HTMLButtonElement | null>(null);
 
   // The tab's title comes from the page's metadata (server side, a single
@@ -99,6 +107,27 @@ export function BoardPage({ id }: { id: string }) {
       </div>
     );
   }
+
+  const lists = data.lists;
+  const move = (listId: string, direction: -1 | 1) => {
+    const index = lists.findIndex((list) => list.id === listId);
+    if (index < 0) return;
+    setMoving(true);
+    updateList
+      .mutateAsync({
+        id: listId,
+        position: movedPosition(lists, index, direction),
+      })
+      .then(
+        () => {
+          clear('listMove');
+          setMoved(listId);
+        },
+        () => fail('listMove', () => move(listId, direction)),
+      )
+      .finally(() => setMoving(false));
+  };
+  const movedIndex = lists.findIndex((list) => list.id === moved);
 
   const filter = { query, priority };
   const returnFocus = () => opener.current;
@@ -166,7 +195,15 @@ export function BoardPage({ id }: { id: string }) {
       {/* relative: the screen-reader texts (absolute) scroll with the lists
           instead of widening the page. */}
       <main className="relative flex flex-1 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
-        {data.lists.map((list, index) => (
+        <output aria-live="polite" className="sr-only">
+          {movedIndex >= 0 &&
+            t('listMoved', {
+              title: lists[movedIndex]!.title,
+              position: movedIndex + 1,
+              total: lists.length,
+            })}
+        </output>
+        {lists.map((list, index) => (
           <ListColumn
             key={list.id}
             boardId={id}
@@ -183,14 +220,14 @@ export function BoardPage({ id }: { id: string }) {
               <ListActionsMenu
                 title={list.title}
                 first={index === 0}
-                last={index === data.lists.length - 1}
-                moving={false}
+                last={index === lists.length - 1}
+                moving={moving}
                 onRename={(button) => {
                   opener.current = button;
                   setRenaming(list);
                   setRenameOpen(true);
                 }}
-                onMove={() => {}}
+                onMove={(direction) => move(list.id, direction)}
                 onDelete={() => {}}
               />
             }

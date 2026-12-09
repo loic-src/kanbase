@@ -143,7 +143,8 @@
     "save": "Save",
     "moveLeft": "Move left",
     "moveRight": "Move right",
-    "deleteList": "Delete list"
+    "deleteList": "Delete list",
+    "listMoved": "{title}, list {position} of {total}"
   },
   "Failures": {
     "cardAdd": "The card couldn’t be added.",

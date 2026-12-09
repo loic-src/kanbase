@@ -143,7 +143,8 @@
     "save": "Enregistrer",
     "moveLeft": "Déplacer vers la gauche",
     "moveRight": "Déplacer vers la droite",
-    "deleteList": "Supprimer la liste"
+    "deleteList": "Supprimer la liste",
+    "listMoved": "{title}, liste {position} sur {total}"
   },
   "Failures": {
     "cardAdd": "La carte n’a pas pu être ajoutée.",

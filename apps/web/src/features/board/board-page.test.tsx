@@ -53,7 +53,7 @@ const list = (id: string, title: string, cards: unknown[]) => ({
   id,
   boardId: 'b1',
   title,
-  position: 1,
+  position: Number(id.slice(1)),
   cards,
 });
 
@@ -489,6 +489,87 @@ describe('BoardPage', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(document.activeElement).toBe(button);
+    });
+
+    it('moves a list right, menu open, and says where it is now', async () => {
+      await showBoard();
+      const [todo, doing, done] = board.lists;
+      listMenu('En cours');
+      answer({
+        '/auth/me': user,
+        '/boards/b1': { ...board, lists: [todo, done, doing] },
+        'PATCH /lists/l2': {},
+      });
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
+      );
+      await waitFor(() =>
+        expect(api).toHaveBeenCalledWith('/lists/l2', {
+          method: 'PATCH',
+          body: { position: 4 },
+        }),
+      );
+      expect(screen.getByRole('menu')).toBeTruthy();
+      await waitFor(() =>
+        expect(screen.getByRole('status', { hidden: true }).textContent).toBe(
+          'En cours, liste 3 sur 3',
+        ),
+      );
+      expect(
+        screen
+          .getAllByRole('heading', { level: 2, hidden: true })
+          .map((heading) => heading.textContent),
+      ).toEqual(['À faire', 'Terminé', 'En cours']);
+    });
+
+    it('moves a list left', async () => {
+      await showBoard();
+      answer({ '/auth/me': user, '/boards/b1': board, 'PATCH /lists/l2': {} });
+      listMenu('En cours');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la gauche' }),
+      );
+      await waitFor(() =>
+        expect(api).toHaveBeenCalledWith('/lists/l2', {
+          method: 'PATCH',
+          body: { position: 0 },
+        }),
+      );
+    });
+
+    it('cannot move again while a move is on its way', async () => {
+      await showBoard();
+      answer({ '/auth/me': user, '/boards/b1': board });
+      listMenu('En cours');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
+      );
+      expect(
+        screen
+          .getByRole('menuitem', { name: 'Déplacer vers la gauche' })
+          .getAttribute('aria-disabled'),
+      ).toBe('true');
+    });
+
+    it('reports a failed move in a toast, order unchanged', async () => {
+      await showBoard();
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'PATCH /lists/l2': new TypeError('Failed to fetch'),
+      });
+      listMenu('En cours');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
+      );
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'La liste n’a pas pu être déplacée.',
+      );
+      expect(
+        screen
+          .getAllByRole('heading', { level: 2, hidden: true })
+          .map((heading) => heading.textContent),
+      ).toEqual(['À faire', 'En cours', 'Terminé']);
     });
   });
 });
