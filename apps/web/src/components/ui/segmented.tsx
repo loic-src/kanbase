@@ -1,0 +1,46 @@
+import { cn } from '../../lib/utils';
+
+/**
+ * Design system kb-seg: a row of toggle buttons, one pressed, on a column
+ * track (e.g. the priority filter).
+ */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onValueChange,
+  className,
+}: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onValueChange: (value: T) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        'inline-flex gap-0.5 rounded-md bg-column p-[3px]',
+        className,
+      )}
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onValueChange(option.value)}
+          className={cn(
+            'h-7 cursor-pointer rounded-sm border border-transparent bg-transparent px-2.5 text-[13px]/[18px] font-semibold text-ink-muted',
+            'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand',
+            'aria-pressed:border-line aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-[0_2px_0_var(--edge)]',
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
