@@ -5,9 +5,11 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { onlineManager } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
+import { ME_KEY } from '../auth/session';
 import { stubMatchMedia } from '../../test/match-media';
 import { BoardPage } from './board-page';
 
@@ -100,6 +102,10 @@ beforeEach(() => {
   stubMatchMedia(false);
 });
 
+afterEach(() => {
+  onlineManager.setOnline(true);
+});
+
 describe('BoardPage', () => {
   it('shows nothing until the user is known', () => {
     answer({ '/boards/b1': board });
@@ -122,6 +128,11 @@ describe('BoardPage', () => {
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual(['À faire', 'En cours', 'Terminé']);
+  });
+
+  it('names the tab after the board', async () => {
+    await showBoard();
+    expect(document.title).toBe('Site du studio · Kanbase');
   });
 
   it('shows nothing in place of a missing description', async () => {
@@ -194,6 +205,37 @@ describe('BoardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
     expect(api).toHaveBeenCalledWith('/boards/b1', expect.anything());
+  });
+
+  it('says so from the first network failure, while trying again', async () => {
+    answer({
+      '/auth/me': user,
+      '/boards/b1': new TypeError('Failed to fetch'),
+    });
+    renderIntl(<BoardPage id="b1" />, 'fr', { retry: 2, retryDelay: 60_000 });
+    await screen.findByRole('heading', {
+      name: 'Impossible de charger le tableau',
+    });
+    expect(screen.getByRole('button', { name: 'Réessayer' }).ariaBusy).toBe(
+      'true',
+    );
+  });
+
+  it('says so at once when the browser is offline, then loads once back', async () => {
+    onlineManager.setOnline(false);
+    answer({ '/auth/me': user, '/boards/b1': board });
+    const { queryClient } = renderIntl(<BoardPage id="b1" />);
+    // Known from the boards page, which led here.
+    act(() => {
+      queryClient.setQueryData(ME_KEY, user);
+    });
+    await screen.findByRole('heading', {
+      name: 'Impossible de charger le tableau',
+    });
+    act(() => {
+      onlineManager.setOnline(true);
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
   });
 
   it('says something went wrong on a server error', async () => {

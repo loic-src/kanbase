@@ -68,6 +68,7 @@ test('opens a board from its tile and shows its lists and cards', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Site du studio' }),
   ).toBeVisible();
+  await expect(page).toHaveTitle('Site du studio · Kanbase');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'À faire',
     'En cours',
@@ -125,6 +126,7 @@ test('edits the title and description from the page menu', async ({ page }) => {
     page.getByRole('heading', { level: 1, name: 'Site Lumière' }),
   ).toBeVisible();
   await expect(page.getByText('Mise en ligne fin janvier.')).toBeVisible();
+  await expect(page).toHaveTitle('Site Lumière · Kanbase');
   await expect(
     page.getByRole('button', { name: 'Actions du tableau Site Lumière' }),
   ).toBeFocused();
@@ -171,6 +173,7 @@ test('deletes the board from its page', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Créez votre premier tableau' }),
   ).toBeVisible();
+  await expect(page).toHaveTitle('Kanbase');
   await expect(page.getByText('Tableau introuvable')).toHaveCount(0);
 });
 

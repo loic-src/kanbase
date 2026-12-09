@@ -1,5 +1,9 @@
 import type { Locale } from '@kanbase/shared';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  type DefaultOptions,
+} from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
@@ -9,11 +13,18 @@ import { TIME_ZONE } from '../i18n/locale';
 
 /**
  * Renders with the texts of one language, as LocaleProvider would, and a
- * fresh query client (no retry).
+ * fresh query client (no retry, unless `queries` says otherwise).
  */
-export function renderIntl(ui: ReactElement, locale: Locale = 'fr') {
+export function renderIntl(
+  ui: ReactElement,
+  locale: Locale = 'fr',
+  queries: DefaultOptions['queries'] = {},
+) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    defaultOptions: {
+      queries: { retry: false, ...queries },
+      mutations: { retry: false },
+    },
   });
   // A wrapper, so rerender() keeps the providers.
   const result = render(ui, {

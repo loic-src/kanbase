@@ -52,12 +52,21 @@ export function BoardPage({ id }: { id: string }) {
 
   const data = board.data;
   if (!data) {
+    // No network: say so at once, not after the retries (they go on, and a
+    // paused query loads by itself once the browser is back online).
+    const failure =
+      board.error ??
+      (board.isPaused
+        ? new TypeError('offline')
+        : board.failureReason instanceof TypeError
+          ? board.failureReason
+          : null);
     return (
       <div className="flex min-h-screen flex-col">
         <AppHeader user={user} />
-        {board.error ? (
+        {failure ? (
           <BoardError
-            error={board.error}
+            error={failure}
             onRetry={() => void board.refetch()}
             retrying={board.isFetching}
           />
@@ -73,6 +82,7 @@ export function BoardPage({ id }: { id: string }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <title>{`${data.title} · Kanbase`}</title>
       <AppHeader user={user} />
       {/* From 1024 px the filters sit beside the title line, however long
           the description below; narrower, they come under it. */}
