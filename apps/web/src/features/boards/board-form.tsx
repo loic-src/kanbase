@@ -153,7 +153,7 @@ export function BoardForm({
         counter={`${description.length} / ${DESCRIPTION_MAX}`}
       />
       <ColorSwatches
-        className="mt-4 mb-2"
+        className="mt-4 mb-4"
         label={t('color')}
         value={color}
         onChange={setColor}

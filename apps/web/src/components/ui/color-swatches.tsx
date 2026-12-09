@@ -55,7 +55,7 @@ export function ColorSwatches({
         {COLORS.map((color) => (
           <label
             key={color}
-            className="relative inline-flex cursor-pointer"
+            className="group relative inline-flex"
             style={
               {
                 '--swatch-color': `var(--board-${colorHue(color)})`,
@@ -68,13 +68,14 @@ export function ColorSwatches({
               value={color}
               checked={color === value}
               aria-label={names[color]}
-              className="peer sr-only"
+              // Transparent, over its swatch: it takes the click itself.
+              className="peer absolute inset-0 z-1 m-0 cursor-pointer opacity-0"
               onChange={() => onChange(color)}
               onKeyDown={onKeyDown}
             />
             <span
               aria-hidden
-              className="color-swatch inline-flex size-8 items-center justify-center rounded-md text-primary-foreground transition-transform duration-120 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brand hover:-translate-y-px motion-reduce:transition-none"
+              className="color-swatch inline-flex size-8 items-center justify-center rounded-md text-primary-foreground transition-transform duration-120 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brand group-hover:-translate-y-px motion-reduce:transition-none"
             >
               <Check strokeWidth={2.25} className="size-4" />
             </span>
