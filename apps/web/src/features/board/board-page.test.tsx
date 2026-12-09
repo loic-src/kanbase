@@ -112,14 +112,23 @@ describe('BoardPage', () => {
     expect(
       screen.getByRole('link', { name: 'Mes tableaux' }).getAttribute('href'),
     ).toBe('/boards');
+    // Plain text: it is edited with « Modifier… » only.
+    expect(screen.getByText('Galerie, tarifs, contact.').tagName).toBe('P');
     expect(
-      screen.getByRole('button', { name: 'Galerie, tarifs, contact.' }),
-    ).toBeTruthy();
+      screen.queryByRole('button', { name: 'Galerie, tarifs, contact.' }),
+    ).toBeNull();
     expect(
       screen
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual(['À faire', 'En cours', 'Terminé']);
+  });
+
+  it('shows nothing in place of a missing description', async () => {
+    answer({ '/auth/me': user, '/boards/b1': { ...board, description: null } });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    expect(screen.queryByText(/description/i)).toBeNull();
   });
 
   it('hides archived cards and does not count them', async () => {

@@ -14,7 +14,6 @@ import { useMe } from '../auth/session';
 import { BoardActionsMenu } from '../boards/board-actions-menu';
 import { DeleteBoardDialog } from '../boards/delete-board-dialog';
 import { EditBoardDialog } from '../boards/edit-board-dialog';
-import { BoardDescription } from './board-description';
 import { BoardError } from './board-error';
 import {
   PRIORITY_FILTERS,
@@ -25,7 +24,8 @@ import { ListColumn } from './list-column';
 import { useBoard } from './queries';
 
 /**
- * A board's page: its title, « … » menu and description, the card filter
+ * A board's page: its title, « … » menu (Modifier…, Supprimer) and
+ * description (plain text, edited in « Modifier… » only), the card filter
  * (text, priority; not kept), then its lists as columns. Cards cannot be
  * opened yet.
  */
@@ -74,9 +74,8 @@ export function BoardPage({ id }: { id: string }) {
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader user={user} />
-      {/* From 1024 px the filters sit beside the title line, whatever the
-          description below does (editing it opens a taller field);
-          narrower, they come under the description. */}
+      {/* From 1024 px the filters sit beside the title line, however long
+          the description below; narrower, they come under it. */}
       <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 pt-4 pb-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-4">
         <Link
           href="/boards"
@@ -102,9 +101,11 @@ export function BoardPage({ id }: { id: string }) {
             }}
           />
         </div>
-        <div className="flex min-w-0 flex-col lg:col-start-1 lg:row-start-3">
-          <BoardDescription board={data} />
-        </div>
+        {data.description && (
+          <p className="m-0 max-w-160 text-sm/5 text-ink-muted wrap-anywhere lg:col-start-1 lg:row-start-3">
+            {data.description}
+          </p>
+        )}
         <div className="mt-1.5 flex flex-wrap items-center gap-3 lg:col-start-2 lg:row-start-2 lg:mt-0 lg:self-center">
           <SearchField
             label={t('filter')}

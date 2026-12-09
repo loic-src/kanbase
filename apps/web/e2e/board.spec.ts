@@ -106,56 +106,51 @@ test('filters the cards by text and priority', async ({ page }) => {
   await expect(list(page, 'En cours').getByRole('listitem')).toHaveCount(0);
 });
 
-test('edits the description in place', async ({ page }) => {
+test('edits the title and description from the page menu', async ({ page }) => {
   await signUp(page);
   const id = await seedBoard(page);
   await page.goto(`/boards/${id}`);
 
-  await page.getByRole('button', { name: 'Galerie, tarifs, contact.' }).click();
-  const field = page.getByRole('textbox', { name: 'Description du tableau' });
-  await expect(field).toBeFocused();
-  await field.fill('Mise en ligne fin janvier.');
-  await field.press('Enter');
+  await page
+    .getByRole('button', { name: 'Actions du tableau Site du studio' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Modifier…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Modifier le tableau' });
+  await dialog.getByLabel('Titre').fill('Site Lumière');
+  await dialog.getByLabel(/Description/).fill('Mise en ligne fin janvier.');
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(dialog).toBeHidden();
   await expect(
-    page.getByRole('button', { name: 'Mise en ligne fin janvier.' }),
+    page.getByRole('heading', { level: 1, name: 'Site Lumière' }),
+  ).toBeVisible();
+  await expect(page.getByText('Mise en ligne fin janvier.')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Actions du tableau Site Lumière' }),
   ).toBeFocused();
   await page.reload();
-  await page
-    .getByRole('button', { name: 'Mise en ligne fin janvier.' })
-    .click();
-  await field.fill('');
-  await field.press('Enter');
-  await expect(
-    page.getByRole('button', { name: 'Ajouter une description' }),
-  ).toBeVisible();
-  await page.reload();
-  await expect(
-    page.getByRole('button', { name: 'Ajouter une description' }),
-  ).toBeVisible();
+  await expect(page.getByText('Mise en ligne fin janvier.')).toBeVisible();
 });
 
-test('the filters stay beside the title while the description is edited', async ({
+test('the filters sit beside the title, even under a long description', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await signUp(page);
-  const id = await seedBoard(page);
+  const { id } = (await (
+    await page.request.post('/api/boards', {
+      data: { title: 'Site du studio', description: 'Galerie. '.repeat(31) },
+    })
+  ).json()) as { id: string };
   await page.goto(`/boards/${id}`);
 
-  const filter = page.getByRole('searchbox', { name: 'Filtrer les cartes' });
-  const title = page.getByRole('heading', { level: 1 });
-  const before = (await filter.boundingBox())!;
-  const titleBox = (await title.boundingBox())!;
-  // Centred on the title line.
+  const filter = (await page
+    .getByRole('searchbox', { name: 'Filtrer les cartes' })
+    .boundingBox())!;
+  const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
   expect(
-    Math.abs(before.y + before.height / 2 - (titleBox.y + titleBox.height / 2)),
+    Math.abs(filter.y + filter.height / 2 - (title.y + title.height / 2)),
   ).toBeLessThanOrEqual(4);
-
-  await page.getByRole('button', { name: 'Galerie, tarifs, contact.' }).click();
-  await expect(
-    page.getByRole('textbox', { name: 'Description du tableau' }),
-  ).toBeVisible();
-  expect((await filter.boundingBox())!.y).toBe(before.y);
 });
 
 test('deletes the board from its page', async ({ page }) => {
