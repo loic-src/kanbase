@@ -1,5 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { DEFAULT_LOCALE, type Locale } from '@kanbase/shared';
+import {
+  COLORS,
+  DEFAULT_LOCALE,
+  nextColor,
+  type Color,
+  type Locale,
+} from '@kanbase/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
 
@@ -14,8 +20,12 @@ const boardFields = {
   id: true,
   title: true,
   description: true,
+  color: true,
   createdAt: true,
 } as const;
+
+/** Lists, cards, checklist items: by position, ties broken by id. */
+const byPosition = [{ position: 'asc' as const }, { id: 'asc' as const }];
 
 @Injectable()
 export class BoardsService {
@@ -29,24 +39,36 @@ export class BoardsService {
     });
   }
 
-  create(
+  async create(
     userId: string,
-    { title, description, locale = DEFAULT_LOCALE }: CreateBoardDto,
+    { title, description, locale = DEFAULT_LOCALE, color }: CreateBoardDto,
   ) {
     return this.prisma.board.create({
       data: {
         userId,
         title,
         description,
+        color: color ?? (await this.colorAfterNewest(userId)),
         lists: {
           create: DEFAULT_LISTS[locale].map((listTitle, index) => ({
             title: listTitle,
             position: index + 1,
+            color: COLORS[index],
           })),
         },
       },
       select: boardFields,
     });
+  }
+
+  /** The colour after the user's newest board's; turquoise for the first. */
+  private async colorAfterNewest(userId: string): Promise<Color> {
+    const newest = await this.prisma.board.findFirst({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { color: true },
+    });
+    return newest ? nextColor(newest.color) : 'TURQUOISE';
   }
 
   async findOne(userId: string, id: string) {
@@ -55,11 +77,11 @@ export class BoardsService {
       select: {
         ...boardFields,
         lists: {
-          orderBy: { position: 'asc' },
+          orderBy: byPosition,
           include: {
             cards: {
-              orderBy: { position: 'asc' },
-              include: { checklist: { orderBy: { position: 'asc' } } },
+              orderBy: byPosition,
+              include: { checklist: { orderBy: byPosition } },
             },
           },
         },

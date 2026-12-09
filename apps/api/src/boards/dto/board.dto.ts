@@ -1,6 +1,7 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  type Color,
   DEFAULT_LOCALE,
   LOCALES,
   type Locale,
@@ -9,6 +10,7 @@ import {
 } from '@kanbase/shared';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ColorField } from '../../common/color-field.decorator.js';
 import { Omittable } from '../../common/omittable.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
 
@@ -52,6 +54,9 @@ export class CreateBoardDto implements CreateBoardRequest {
 
   @LocaleField()
   locale?: Locale;
+
+  @ColorField()
+  color?: Color;
 }
 
 // Not PartialType(): it adds @IsOptional(), which would let null through.
@@ -62,4 +67,7 @@ export class UpdateBoardDto implements UpdateBoardRequest {
 
   @DescriptionField()
   description?: string | null;
+
+  @ColorField()
+  color?: Color;
 }

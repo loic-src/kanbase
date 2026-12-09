@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
@@ -54,6 +55,7 @@ describe('Boards (e2e)', () => {
         id: expect.any(String),
         title: 'Freelance',
         description: null,
+        color: 'TURQUOISE',
         createdAt: expect.any(String),
       });
     });
@@ -148,6 +150,7 @@ describe('Boards (e2e)', () => {
         id: expect.any(String),
         title: 'Freelance',
         description: 'Les clients.',
+        color: 'TURQUOISE',
         createdAt: expect.any(String),
       });
     });
@@ -174,6 +177,7 @@ describe('Boards (e2e)', () => {
           boardId: board.id,
           title: expect.any(String),
           position: expect.any(Number),
+          color: expect.any(String),
           cards: [],
         });
       }
@@ -292,6 +296,103 @@ describe('Boards (e2e)', () => {
 
       const res = await ada.get(`/boards/${board.id}`).expect(200);
       expect(res.body.title).toBe('Projet');
+    });
+  });
+
+  describe('colour', () => {
+    const create = (agent: TestAgent, body: object) =>
+      agent
+        .post('/boards')
+        .send({ title: 'Projet', ...body })
+        .expect(201)
+        .then((res) => res.body as { id: string; color: string });
+
+    it('creates a board in the chosen colour, returned everywhere', async () => {
+      const board = await create(ada, { color: 'BLUE' });
+
+      expect(board.color).toBe('BLUE');
+      const list = await ada.get('/boards').expect(200);
+      expect(list.body[0].color).toBe('BLUE');
+      const detail = await ada.get(`/boards/${board.id}`).expect(200);
+      expect(detail.body.color).toBe('BLUE');
+    });
+
+    it("gives a user's first board turquoise", async () => {
+      expect((await create(ada, {})).color).toBe('TURQUOISE');
+    });
+
+    it('gives a new board the colour after the newest board', async () => {
+      await create(ada, { color: 'BLUE' });
+      expect((await create(ada, {})).color).toBe('GREEN');
+      await create(ada, { color: 'GRAY' });
+      expect((await create(ada, {})).color).toBe('TURQUOISE');
+    });
+
+    it('breaks a tie of creation dates by id', async () => {
+      const { id: userId } = await app
+        .get(PrismaService)
+        .user.findFirstOrThrow();
+      const createdAt = new Date('2026-12-01T10:00:00.000Z');
+      const ids = [
+        '00000000-0000-4000-8000-000000000001',
+        'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      ];
+      // The lower id is written first, so the table holds it first.
+      for (const [index, id] of ids.entries()) {
+        await app.get(PrismaService).board.create({
+          data: {
+            id,
+            userId,
+            title: id,
+            createdAt,
+            color: index === 0 ? 'PINK' : 'BLUE',
+          },
+        });
+      }
+
+      // The newest is the higher id (blue): next is green.
+      expect((await create(ada, {})).color).toBe('GREEN');
+    });
+
+    it("ignores another user's boards", async () => {
+      await create(ada, { color: 'BLUE' });
+      const grace = await signUp(app, 'grace@example.com');
+      await create(grace, { color: 'ORANGE' });
+
+      expect((await create(ada, {})).color).toBe('GREEN');
+      // Ada's newest is now green (next: pink): Grace's own gives violet.
+      expect((await create(grace, {})).color).toBe('VIOLET');
+    });
+
+    it('colours the default lists turquoise, red, orange', async () => {
+      const board = await create(ada, { color: 'PINK' });
+      const detail = await ada.get(`/boards/${board.id}`).expect(200);
+
+      expect(detail.body.lists.map((l: { color: string }) => l.color)).toEqual([
+        'TURQUOISE',
+        'RED',
+        'ORANGE',
+      ]);
+    });
+
+    it('changes the colour', async () => {
+      const board = await create(ada, {});
+      const res = await ada
+        .patch(`/boards/${board.id}`)
+        .send({ color: 'PINK' })
+        .expect(200);
+
+      expect(res.body.color).toBe('PINK');
+    });
+
+    it('returns 400 for a null or unknown colour', async () => {
+      const board = await create(ada, {});
+      for (const color of [null, 'blue', 'BLACK']) {
+        await ada.post('/boards').send({ title: 'X', color }).expect(400);
+        await ada.patch(`/boards/${board.id}`).send({ color }).expect(400);
+      }
+      const detail = await ada.get(`/boards/${board.id}`).expect(200);
+      expect(detail.body.color).toBe('TURQUOISE');
     });
   });
 

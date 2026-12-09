@@ -9,6 +9,7 @@ export interface BoardDetailBody {
     id: string;
     title: string;
     position: number;
+    color: string;
     cards: Array<{
       id: string;
       title: string;

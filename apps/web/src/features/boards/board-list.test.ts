@@ -6,7 +6,7 @@ const board = (
   title: string,
   createdAt: string,
   description: string | null = null,
-): Board => ({ id: title, title, description, createdAt });
+): Board => ({ id: title, title, description, color: 'TURQUOISE', createdAt });
 
 const compta = board(
   'Comptabilité 2026',

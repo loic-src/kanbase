@@ -1,6 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { CreateListRequest, UpdateListRequest } from '@kanbase/shared';
+import type {
+  Color,
+  CreateListRequest,
+  UpdateListRequest,
+} from '@kanbase/shared';
 import { IsUUID } from 'class-validator';
+import { ColorField } from '../../common/color-field.decorator.js';
 import { Omittable } from '../../common/omittable.decorator.js';
 import { PositionField } from '../../common/position-field.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
@@ -15,6 +20,9 @@ export class CreateListDto implements CreateListRequest {
 
   @PositionField()
   position?: number;
+
+  @ColorField()
+  color?: Color;
 }
 
 export class UpdateListDto implements UpdateListRequest {
@@ -24,4 +32,7 @@ export class UpdateListDto implements UpdateListRequest {
 
   @PositionField()
   position?: number;
+
+  @ColorField()
+  color?: Color;
 }

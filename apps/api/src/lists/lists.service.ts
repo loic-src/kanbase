@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { nextColor } from '@kanbase/shared';
 import { BoardsService } from '../boards/boards.service.js';
 import { positionAfter } from '../common/position.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -11,16 +12,25 @@ export class ListsService {
     private readonly boards: BoardsService,
   ) {}
 
-  async create(userId: string, { boardId, title, position }: CreateListDto) {
+  async create(
+    userId: string,
+    { boardId, title, position, color }: CreateListDto,
+  ) {
     await this.boards.assertOwned(userId, boardId);
-    if (position === undefined) {
-      const last = await this.prisma.list.aggregate({
-        where: { boardId },
-        _max: { position: true },
-      });
-      position = positionAfter(last._max.position);
-    }
-    return this.prisma.list.create({ data: { boardId, title, position } });
+    // The last list on the board, by position (ties broken by id).
+    const last = await this.prisma.list.findFirst({
+      where: { boardId },
+      orderBy: [{ position: 'desc' }, { id: 'desc' }],
+      select: { position: true, color: true },
+    });
+    return this.prisma.list.create({
+      data: {
+        boardId,
+        title,
+        position: position ?? positionAfter(last?.position ?? null),
+        color: color ?? (last ? nextColor(last.color) : 'TURQUOISE'),
+      },
+    });
   }
 
   async update(userId: string, id: string, data: UpdateListDto) {
