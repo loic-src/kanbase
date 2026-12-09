@@ -7,6 +7,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { Toaster } from '../components/ui/toast';
 import { sessionLostRedirect } from '../features/auth/redirect';
 import { ApiError } from '../lib/api';
 import { hardNavigate } from '../lib/navigate';
@@ -51,6 +52,9 @@ export function Providers({ children }: { children: ReactNode }) {
     return client;
   });
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      {children}
+      <Toaster />
+    </QueryClientProvider>
   );
 }

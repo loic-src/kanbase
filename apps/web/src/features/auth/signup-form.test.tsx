@@ -122,13 +122,31 @@ describe('SignUpForm', () => {
     ).toBe('true');
   });
 
-  it('explains a server error in its own words', async () => {
+  it('reports a server error in a toast, keeping what was typed', async () => {
     api.mockRejectedValue(new ApiError(500, undefined));
-    renderIntl(<SignUpForm onSuccess={vi.fn()} />);
+    const { container } = renderIntl(<SignUpForm onSuccess={vi.fn()} />);
     fillAll();
     submit();
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Kanbase ne répond pas pour le moment. Réessayez dans quelques instants.',
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Le compte n’a pas pu être créé.',
     );
+    expect(container.querySelector('form [role="alert"]')).toBeNull();
+    expect((screen.getByLabelText('Prénom') as HTMLInputElement).value).toBe(
+      ' Camille ',
+    );
+  });
+
+  it('retries from the toast with the same fields', async () => {
+    api.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    api.mockResolvedValueOnce({});
+    const onSuccess = vi.fn();
+    renderIntl(<SignUpForm onSuccess={onSuccess} />);
+    fillAll();
+    submit();
+    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(api.mock.calls[1]).toEqual(api.mock.calls[0]);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });

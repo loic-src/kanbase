@@ -18,9 +18,22 @@ const card = (id: string, title: string): BoardCard => ({
 const cards = [card('c1', 'Devis'), card('c2', 'Maquette')];
 const list = { id: 'l1', boardId: 'b1', title: 'À faire', position: 1, cards };
 
+const column = (shown = cards) => (
+  <ListColumn
+    boardId="b1"
+    list={list}
+    cards={shown}
+    index={0}
+    composing={false}
+    onCompose={() => {}}
+    onCloseComposer={() => {}}
+    onCardAdded={() => {}}
+  />
+);
+
 describe('ListColumn', () => {
   it('is a region named by its title, a level 2 heading', () => {
-    renderIntl(<ListColumn list={list} cards={cards} index={0} />);
+    renderIntl(column());
     const region = screen.getByRole('region', { name: 'À faire' });
     expect(
       within(region).getByRole('heading', { level: 2, name: 'À faire' }),
@@ -28,7 +41,7 @@ describe('ListColumn', () => {
   });
 
   it('counts and shows the cards it is given', () => {
-    renderIntl(<ListColumn list={list} cards={cards.slice(1)} index={0} />);
+    renderIntl(column(cards.slice(1)));
     const heading = screen.getByRole('heading', { name: 'À faire' });
     expect(heading.parentElement?.textContent).toContain('1 carte');
     const titles = screen

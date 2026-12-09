@@ -53,7 +53,7 @@ const list = (id: string, title: string, cards: unknown[]) => ({
   id,
   boardId: 'b1',
   title,
-  position: 1,
+  position: Number(id.slice(1)),
   cards,
 });
 
@@ -340,6 +340,358 @@ describe('BoardPage', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       expect(replace).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('adding cards and lists', () => {
+    it('offers to add a card in each list, and a list after them', async () => {
+      await showBoard();
+      for (const name of ['À faire', 'En cours', 'Terminé']) {
+        expect(
+          within(listRegion(name)).getByRole('button', {
+            name: 'Ajouter une carte',
+          }),
+        ).toBeTruthy();
+      }
+      expect(
+        screen.getByRole('button', { name: 'Ajouter une liste' }),
+      ).toBeTruthy();
+    });
+
+    it('keeps a single field open on the board', async () => {
+      await showBoard();
+      fireEvent.click(
+        within(listRegion('À faire')).getByRole('button', {
+          name: 'Ajouter une carte',
+        }),
+      );
+      expect(
+        screen.getByRole('textbox', { name: 'Titre de la carte' }),
+      ).toBeTruthy();
+      fireEvent.click(
+        within(listRegion('En cours')).getByRole('button', {
+          name: 'Ajouter une carte',
+        }),
+      );
+      expect(
+        screen.getAllByRole('textbox', { name: 'Titre de la carte' }),
+      ).toHaveLength(1);
+      expect(
+        within(listRegion('À faire')).getByRole('button', {
+          name: 'Ajouter une carte',
+        }),
+      ).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Ajouter une liste' }),
+      );
+      expect(
+        screen.queryByRole('textbox', { name: 'Titre de la carte' }),
+      ).toBeNull();
+      expect(
+        screen.getByRole('textbox', { name: 'Nom de la liste' }),
+      ).toBeTruthy();
+    });
+
+    it('gives the focus back to the button once closed with Escape', async () => {
+      await showBoard();
+      const open = () =>
+        within(listRegion('En cours')).getByRole('button', {
+          name: 'Ajouter une carte',
+        });
+      fireEvent.click(open());
+      fireEvent.keyDown(
+        screen.getByRole('textbox', { name: 'Titre de la carte' }),
+        { key: 'Escape' },
+      );
+      expect(document.activeElement).toBe(open());
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Ajouter une liste' }),
+      );
+      fireEvent.keyDown(
+        screen.getByRole('textbox', { name: 'Nom de la liste' }),
+        { key: 'Escape' },
+      );
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Ajouter une liste' }),
+      );
+    });
+
+    it('keeps a card added under a filter until the filter changes', async () => {
+      await showBoard();
+      fireEvent.change(
+        screen.getByRole('searchbox', { name: 'Filtrer les cartes' }),
+        { target: { value: 'devis' } },
+      );
+      const added = card('l1', 'Appeler le client');
+      const [todo, ...rest] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': {
+          ...board,
+          lists: [{ ...todo!, cards: [...todo!.cards, added] }, ...rest],
+        },
+        'POST /cards': added,
+      });
+      fireEvent.click(
+        within(listRegion('À faire')).getByRole('button', {
+          name: 'Ajouter une carte',
+        }),
+      );
+      const field = screen.getByRole('textbox', { name: 'Titre de la carte' });
+      fireEvent.change(field, { target: { value: 'Appeler le client' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+
+      await waitFor(() =>
+        expect(cardTitles('À faire')).toEqual([
+          'Envoyer le devis',
+          'Appeler le client',
+        ]),
+      );
+      expect(count('À faire')).toContain('2');
+      fireEvent.change(
+        screen.getByRole('searchbox', { name: 'Filtrer les cartes' }),
+        { target: { value: 'devi' } },
+      );
+      expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
+    });
+
+    it('shows only « Ajouter une liste » on a board without lists', async () => {
+      answer({ '/auth/me': user, '/boards/b1': { ...board, lists: [] } });
+      renderIntl(<BoardPage id="b1" />);
+      expect(
+        await screen.findByRole('button', { name: 'Ajouter une liste' }),
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole('button', { name: 'Ajouter une carte' }),
+      ).toBeNull();
+    });
+  });
+
+  describe('list menu', () => {
+    const listMenu = (name: string) => {
+      const button = screen.getByRole('button', {
+        name: `Actions de la liste ${name}`,
+      });
+      fireEvent.keyDown(button, { key: 'Enter' });
+      return button;
+    };
+
+    it('renames a list in a dialog, then gives the focus back to its menu', async () => {
+      await showBoard();
+      const button = listMenu('En cours');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Renommer…' }));
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Renommer la liste',
+      });
+      expect(
+        (within(dialog).getByLabelText('Nom') as HTMLInputElement).value,
+      ).toBe('En cours');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('moves a list right, menu open, and says where it is now', async () => {
+      await showBoard();
+      const [todo, doing, done] = board.lists;
+      listMenu('En cours');
+      answer({
+        '/auth/me': user,
+        '/boards/b1': { ...board, lists: [todo, done, doing] },
+        'PATCH /lists/l2': {},
+      });
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
+      );
+      await waitFor(() =>
+        expect(api).toHaveBeenCalledWith('/lists/l2', {
+          method: 'PATCH',
+          body: { position: 4 },
+        }),
+      );
+      expect(screen.getByRole('menu')).toBeTruthy();
+      await waitFor(() =>
+        expect(screen.getByRole('status', { hidden: true }).textContent).toBe(
+          'En cours, liste 3 sur 3',
+        ),
+      );
+      expect(
+        screen
+          .getAllByRole('heading', { level: 2, hidden: true })
+          .map((heading) => heading.textContent),
+      ).toEqual(['À faire', 'Terminé', 'En cours']);
+    });
+
+    it('moves a list left', async () => {
+      await showBoard();
+      answer({ '/auth/me': user, '/boards/b1': board, 'PATCH /lists/l2': {} });
+      listMenu('En cours');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la gauche' }),
+      );
+      await waitFor(() =>
+        expect(api).toHaveBeenCalledWith('/lists/l2', {
+          method: 'PATCH',
+          body: { position: 0 },
+        }),
+      );
+    });
+
+    it('cannot move again while a move is on its way', async () => {
+      await showBoard();
+      answer({ '/auth/me': user, '/boards/b1': board });
+      listMenu('En cours');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
+      );
+      expect(
+        screen
+          .getByRole('menuitem', { name: 'Déplacer vers la gauche' })
+          .getAttribute('aria-disabled'),
+      ).toBe('true');
+    });
+
+    it('reports a failed move in a toast, order unchanged', async () => {
+      await showBoard();
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'PATCH /lists/l2': new TypeError('Failed to fetch'),
+      });
+      listMenu('En cours');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
+      );
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'La liste n’a pas pu être déplacée.',
+      );
+      expect(
+        screen
+          .getAllByRole('heading', { level: 2, hidden: true })
+          .map((heading) => heading.textContent),
+      ).toEqual(['À faire', 'En cours', 'Terminé']);
+    });
+
+    it('deletes an empty list at once', async () => {
+      await showBoard();
+      answer({ '/auth/me': user, '/boards/b1': board, 'DELETE /lists/l3': {} });
+      listMenu('Terminé');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      await waitFor(() =>
+        expect(api).toHaveBeenCalledWith('/lists/l3', { method: 'DELETE' }),
+      );
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('asks first for a list with cards, archived ones counted', async () => {
+      await showBoard();
+      listMenu('À faire');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      const dialog = await screen.findByRole('alertdialog');
+      expect(dialog.textContent).toContain('Ses 3 cartes, dont 1 archivée');
+      expect(api.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(
+        false,
+      );
+    });
+
+    it('reports a failed deletion of an empty list in a toast', async () => {
+      await showBoard();
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'DELETE /lists/l3': new ApiError(500, undefined),
+      });
+      listMenu('Terminé');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'La liste n’a pas pu être supprimée.',
+      );
+    });
+
+    it('puts the focus on « Ajouter une liste » once an empty list is deleted', async () => {
+      await showBoard();
+      const [todo, doing] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': { ...board, lists: [todo, doing] },
+        'DELETE /lists/l3': {},
+      });
+      listMenu('Terminé');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: 'Ajouter une liste' }),
+        ),
+      );
+    });
+
+    it('puts the focus on « Ajouter une liste » once a list with cards is deleted', async () => {
+      await showBoard();
+      const [, doing, done] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': { ...board, lists: [doing, done] },
+        'DELETE /lists/l1': {},
+      });
+      listMenu('À faire');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
+      );
+      const dialog = await screen.findByRole('alertdialog');
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Supprimer la liste' }),
+      );
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: 'Ajouter une liste' }),
+        ),
+      );
+    });
+
+    it('retries a move from the board as it is now', async () => {
+      const { queryClient } = await showBoard();
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'PATCH /lists/l3': new TypeError('Failed to fetch'),
+      });
+      listMenu('Terminé');
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Déplacer vers la gauche' }),
+      );
+      await screen.findByRole('alert');
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      // Meanwhile the board changed (another move, another tab).
+      const [todo, doing, done] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': {
+          ...board,
+          lists: [
+            { ...todo!, position: 1 },
+            { ...doing!, position: 10 },
+            { ...done!, position: 20 },
+          ],
+        },
+        'PATCH /lists/l3': {},
+      });
+      await act(() => queryClient.invalidateQueries());
+      fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+      await waitFor(() =>
+        expect(api).toHaveBeenCalledWith('/lists/l3', {
+          method: 'PATCH',
+          body: { position: 5.5 },
+        }),
+      );
     });
   });
 });

@@ -4,7 +4,14 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { useBoards, useDeleteBoard } from '../boards/queries';
-import { isMissingBoard, useBoard } from './queries';
+import {
+  isMissingBoard,
+  useBoard,
+  useCreateCard,
+  useCreateList,
+  useDeleteList,
+  useUpdateList,
+} from './queries';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
@@ -89,5 +96,116 @@ describe('useDeleteBoard on the board page', () => {
         ?.isStale(),
     ).toBe(true);
     expect(api).toHaveBeenCalledWith('/boards', expect.anything());
+  });
+});
+
+/** The board page's query, watched, so a refresh loads it again. */
+function withBoard<T>(hook: () => T) {
+  const { wrapper } = setup();
+  return renderHook(
+    () => {
+      useBoard('b1');
+      return hook();
+    },
+    { wrapper },
+  );
+}
+
+/** GET /boards/b1 answers the board; anything else, `answer`. */
+function answering(answer: () => Promise<unknown>) {
+  api.mockImplementation((path) =>
+    path === '/boards/b1' ? Promise.resolve(detail) : answer(),
+  );
+}
+
+const paths = () => api.mock.calls.map(([path]) => path);
+
+describe('list and card requests', () => {
+  it('adds a card, resolving once the board is loaded again', async () => {
+    const card = { id: 'c1', listId: 'l1', title: 'Devis' };
+    answering(() => Promise.resolve(card));
+    const { result } = withBoard(() => useCreateCard('b1'));
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    let created: unknown;
+    await act(async () => {
+      created = await result.current.mutateAsync({
+        listId: 'l1',
+        title: 'Devis',
+      });
+    });
+    expect(created).toEqual(card);
+    expect(api).toHaveBeenCalledWith('/cards', {
+      method: 'POST',
+      body: { listId: 'l1', title: 'Devis' },
+    });
+    expect(paths()).toEqual(['/boards/b1', '/cards', '/boards/b1']);
+  });
+
+  it('adds a list to the board', async () => {
+    answering(() => Promise.resolve({ id: 'l9' }));
+    const { result } = withBoard(() => useCreateList('b1'));
+    await act(async () => {
+      await result.current.mutateAsync('Recette');
+    });
+    expect(api).toHaveBeenCalledWith('/lists', {
+      method: 'POST',
+      body: { boardId: 'b1', title: 'Recette' },
+    });
+    expect(paths().at(-1)).toBe('/boards/b1');
+  });
+
+  it('renames or moves a list', async () => {
+    answering(() => Promise.resolve({ id: 'l1' }));
+    const { result } = withBoard(() => useUpdateList('b1'));
+    await act(async () => {
+      await result.current.mutateAsync({ id: 'l1', title: 'En revue' });
+    });
+    expect(api).toHaveBeenCalledWith('/lists/l1', {
+      method: 'PATCH',
+      body: { title: 'En revue' },
+    });
+    await act(async () => {
+      await result.current.mutateAsync({ id: 'l1', position: 4 });
+    });
+    expect(api).toHaveBeenCalledWith('/lists/l1', {
+      method: 'PATCH',
+      body: { position: 4 },
+    });
+  });
+
+  it('loads the board again when the list is gone (404)', async () => {
+    answering(() => Promise.reject(new ApiError(404, undefined)));
+    const { result } = withBoard(() => useUpdateList('b1'));
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await result.current
+        .mutateAsync({ id: 'l1', title: 'X' })
+        .catch(() => {});
+    });
+    await waitFor(() =>
+      expect(paths()).toEqual(['/boards/b1', '/lists/l1', '/boards/b1']),
+    );
+  });
+
+  it('does not load the board again after a network failure', async () => {
+    answering(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { result } = withBoard(() => useUpdateList('b1'));
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await result.current
+        .mutateAsync({ id: 'l1', title: 'X' })
+        .catch(() => {});
+    });
+    expect(paths()).toEqual(['/boards/b1', '/lists/l1']);
+  });
+
+  it('deletes a list; one already gone counts as deleted', async () => {
+    answering(() => Promise.reject(new ApiError(404, undefined)));
+    const { result } = withBoard(() => useDeleteList('b1'));
+    await act(async () => {
+      await result.current.mutateAsync('l2');
+    });
+    expect(api).toHaveBeenCalledWith('/lists/l2', { method: 'DELETE' });
+    expect(paths().at(-1)).toBe('/boards/b1');
   });
 });

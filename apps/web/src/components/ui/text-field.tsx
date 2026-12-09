@@ -4,7 +4,7 @@ import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
 /** Design system kb-field: the box around the input. */
-const boxVariants = cva(
+export const fieldBoxVariants = cva(
   [
     'flex items-center gap-2 rounded-md border bg-card px-2.5 text-ink-muted',
     'focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-brand',
@@ -52,7 +52,7 @@ export function TextField({
       >
         {label}
       </label>
-      <div className={boxVariants({ size, invalid: error !== undefined })}>
+      <div className={fieldBoxVariants({ size, invalid: error !== undefined })}>
         <input
           id={inputId}
           aria-invalid={error !== undefined || undefined}

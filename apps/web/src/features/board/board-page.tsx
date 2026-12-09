@@ -1,6 +1,8 @@
 'use client';
 
 import { ChevronLeft } from 'lucide-react';
+import type { BoardDetail } from '@kanbase/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -8,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SearchField } from '../../components/ui/search-field';
 import { Segmented } from '../../components/ui/segmented';
 import { ApiError } from '../../lib/api';
+import { useFailureToast } from '../../lib/use-failure-toast';
 import { AppHeader } from '../account/app-header';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
@@ -20,13 +23,20 @@ import {
   visibleCards,
   type PriorityFilter,
 } from './card-filter';
+import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
-import { useBoard } from './queries';
+import { NewListColumn } from './new-list-column';
+import { movedPosition } from './position';
+import { useBoard, useDeleteList, useUpdateList } from './queries';
+import { boardKey } from '../boards/queries';
+import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
+import { RenameListDialog } from './rename-list-dialog';
 
 /**
  * A board's page: its title, « … » menu (Modifier…, Supprimer) and
  * description (plain text, edited in « Modifier… » only), the card filter
- * (text, priority; not kept), then its lists as columns. Cards cannot be
+ * (text, priority; not kept), then its lists as columns, where cards and
+ * lists are added in place (one field open at a time). Cards cannot be
  * opened yet.
  */
 export function BoardPage({ id }: { id: string }) {
@@ -36,9 +46,46 @@ export function BoardPage({ id }: { id: string }) {
   const board = useBoard(id);
   const [query, setQuery] = useState('');
   const [priority, setPriority] = useState<PriorityFilter>('ALL');
+  // The one field open on the board: 'list', or the id of a list.
+  const [composing, setComposing] = useState<string | null>(null);
+  // Cards added under the current filter: shown until it changes.
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // The list whose « Renommer… » dialog is open (kept while it fades out).
+  const [renaming, setRenaming] = useState<{ id: string; title: string }>();
+  const [renameOpen, setRenameOpen] = useState(false);
+  const updateList = useUpdateList(id);
+  const { fail, clear } = useFailureToast();
+  // A move on its way (no other until it is saved), then the list moved,
+  // whose new place is announced.
+  const [moving, setMoving] = useState(false);
+  const [moved, setMoved] = useState<string>();
+  // The list whose deletion is being confirmed (kept while it fades out).
+  const [removing, setRemoving] = useState<DeletedList>();
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const deleteList = useDeleteList(id);
   const opener = useRef<HTMLButtonElement | null>(null);
+  // Where the focus goes when the button that opened a dialog is gone
+  // (its list deleted).
+  const addListButton = useRef<HTMLButtonElement>(null);
+  const queryClient = useQueryClient();
+  // Set as a move starts, so a Retry cannot send a second one meanwhile.
+  const movingNow = useRef(false);
+
+  // A list deleted from its menu takes the focused button with it: the
+  // focus goes to « Ajouter une liste » rather than to the page's top.
+  const shownLists = board.data?.lists;
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (
+      opener.current &&
+      !opener.current.isConnected &&
+      (!focused || focused === document.body)
+    ) {
+      addListButton.current?.focus();
+    }
+  }, [shownLists]);
 
   // The tab's title comes from the page's metadata (server side, a single
   // <title>): renew it when the board is renamed.
@@ -89,8 +136,54 @@ export function BoardPage({ id }: { id: string }) {
     );
   }
 
+  const lists = data.lists;
+  const move = (listId: string, direction: -1 | 1) => {
+    // The board as it is now (a Retry comes later: it may have changed).
+    const current =
+      queryClient.getQueryData<BoardDetail>(boardKey(id))?.lists ?? lists;
+    const index = current.findIndex((list) => list.id === listId);
+    if (index < 0 || movingNow.current) return;
+    movingNow.current = true;
+    setMoving(true);
+    updateList
+      .mutateAsync({
+        id: listId,
+        position: movedPosition(current, index, direction),
+      })
+      .then(
+        () => {
+          clear('listMove');
+          setMoved(listId);
+        },
+        () => fail('listMove', () => move(listId, direction)),
+      )
+      .finally(() => {
+        movingNow.current = false;
+        setMoving(false);
+      });
+  };
+  // An empty list goes at once; one with cards asks first. Returns
+  // whether a dialog opened (it takes the focus from the menu).
+  const remove = (list: DeletedList, button: HTMLButtonElement) => {
+    opener.current = button;
+    if (list.cards.length > 0) {
+      setRemoving(list);
+      setRemoveOpen(true);
+      return true;
+    }
+    const send = () =>
+      deleteList.mutateAsync(list.id).then(
+        () => clear('listDelete'),
+        () => fail('listDelete', () => void send()),
+      );
+    void send();
+    return false;
+  };
+  const movedIndex = lists.findIndex((list) => list.id === moved);
+
   const filter = { query, priority };
-  const returnFocus = () => opener.current;
+  const returnFocus = () =>
+    opener.current?.isConnected ? opener.current : addListButton.current;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -132,7 +225,10 @@ export function BoardPage({ id }: { id: string }) {
             label={t('filter')}
             clearLabel={t('clearFilter')}
             value={query}
-            onValueChange={setQuery}
+            onValueChange={(value) => {
+              setQuery(value);
+              setAdded(new Set());
+            }}
             className="w-60 max-sm:w-full"
           />
           <Segmented
@@ -142,21 +238,61 @@ export function BoardPage({ id }: { id: string }) {
               label: t(`priority${value}`),
             }))}
             value={priority}
-            onValueChange={setPriority}
+            onValueChange={(value) => {
+              setPriority(value);
+              setAdded(new Set());
+            }}
           />
         </div>
       </div>
       {/* relative: the screen-reader texts (absolute) scroll with the lists
           instead of widening the page. */}
       <main className="relative flex flex-1 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
-        {data.lists.map((list, index) => (
+        <output aria-live="polite" className="sr-only">
+          {movedIndex >= 0 &&
+            t('listMoved', {
+              title: lists[movedIndex]!.title,
+              position: movedIndex + 1,
+              total: lists.length,
+            })}
+        </output>
+        {lists.map((list, index) => (
           <ListColumn
             key={list.id}
+            boardId={id}
             list={list}
-            cards={visibleCards(list.cards, filter)}
+            cards={visibleCards(list.cards, filter, added)}
             index={index}
+            composing={composing === list.id}
+            onCompose={() => setComposing(list.id)}
+            onCloseComposer={() => setComposing(null)}
+            onCardAdded={(card) =>
+              setAdded((current) => new Set(current).add(card.id))
+            }
+            actions={
+              <ListActionsMenu
+                title={list.title}
+                first={index === 0}
+                last={index === lists.length - 1}
+                moving={moving}
+                onRename={(button) => {
+                  opener.current = button;
+                  setRenaming(list);
+                  setRenameOpen(true);
+                }}
+                onMove={(direction) => move(list.id, direction)}
+                onDelete={(button) => remove(list, button)}
+              />
+            }
           />
         ))}
+        <NewListColumn
+          buttonRef={addListButton}
+          boardId={id}
+          composing={composing === 'list'}
+          onCompose={() => setComposing('list')}
+          onCloseComposer={() => setComposing(null)}
+        />
       </main>
       <EditBoardDialog
         board={data}
@@ -164,6 +300,24 @@ export function BoardPage({ id }: { id: string }) {
         onOpenChange={setEditing}
         returnFocus={returnFocus}
       />
+      {renaming && (
+        <RenameListDialog
+          boardId={id}
+          list={renaming}
+          open={renameOpen}
+          onOpenChange={setRenameOpen}
+          returnFocus={returnFocus}
+        />
+      )}
+      {removing && (
+        <DeleteListDialog
+          boardId={id}
+          list={removing}
+          open={removeOpen}
+          onOpenChange={setRemoveOpen}
+          returnFocus={returnFocus}
+        />
+      )}
       <DeleteBoardDialog
         board={data}
         open={deleting}

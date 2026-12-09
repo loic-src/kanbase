@@ -2,7 +2,7 @@
 
 import type { Board } from '@kanbase/shared';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -11,13 +11,16 @@ import {
   AlertDialogTitle,
 } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
+import { isTechnicalError } from '../../lib/api-errors';
+import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert } from '../auth/form-errors';
 import { useDeleteBoard } from './queries';
 import { useOpenings } from './use-openings';
 
 /**
  * « Supprimer le tableau ? »: the board goes with its lists and cards. The
- * dialog waits for the API, then closes; a failure shows in it.
+ * dialog waits for the API, then closes; a technical failure (network,
+ * server) goes to a toast, and the dialog stays open.
  */
 export function DeleteBoardDialog({
   board,
@@ -75,19 +78,32 @@ function DeleteBoardActions({
   const remove = useDeleteBoard();
   // Set within the click, so a second click finds the button disabled.
   const [sending, setSending] = useState(false);
+  const { fail, clear } = useFailureToast();
+
+  // Its toast goes with the dialog.
+  useEffect(() => () => clear('boardDelete'), [clear]);
+
+  const send = () => {
+    setSending(true);
+    remove.mutateAsync(board.id).then(
+      () => {
+        clear('boardDelete');
+        onDone();
+      },
+      (reason: unknown) => {
+        setSending(false);
+        if (isTechnicalError(reason)) fail('boardDelete', send);
+      },
+    );
+  };
 
   const confirm = () => {
-    if (sending) return;
-    setSending(true);
-    remove
-      .mutateAsync(board.id)
-      .then(onDone)
-      .catch(() => setSending(false));
+    if (!sending) send();
   };
 
   return (
     <>
-      {remove.error && (
+      {remove.error && !isTechnicalError(remove.error) && (
         <div className="mb-4">
           <RequestAlert error={remove.error} />
         </div>

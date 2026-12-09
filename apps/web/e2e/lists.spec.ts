@@ -1,0 +1,118 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signUp } from './support';
+
+/** An empty board « Lancement » (its three French lists), opened. */
+async function openNewBoard(page: Page) {
+  const response = await page.request.post('/api/boards', {
+    data: { title: 'Lancement', locale: 'fr' },
+  });
+  expect(response.ok()).toBe(true);
+  const { id } = (await response.json()) as { id: string };
+  await page.goto(`/boards/${id}`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Lancement' }),
+  ).toBeVisible();
+}
+
+const list = (page: Page, title: string) =>
+  page.getByRole('region', { name: title });
+const titles = (page: Page) => page.getByRole('heading', { level: 2 });
+const listMenu = (page: Page, title: string) =>
+  page.getByRole('button', { name: `Actions de la liste ${title}` }).click();
+
+test('adds cards one after the other, and a list', async ({ page }) => {
+  await signUp(page);
+  await openNewBoard(page);
+
+  const todo = list(page, 'À faire');
+  await todo.getByRole('button', { name: 'Ajouter une carte' }).click();
+  const field = todo.getByRole('textbox', { name: 'Titre de la carte' });
+  await field.fill('Écrire le communiqué');
+  await field.press('Enter');
+  await expect(field).toHaveValue('');
+  await field.fill('Réserver la salle');
+  await field.press('Enter');
+  await expect(todo.getByRole('listitem')).toHaveText([
+    /Écrire le communiqué/,
+    /Réserver la salle/,
+  ]);
+  await field.press('Escape');
+  await expect(field).toBeHidden();
+
+  await page.getByRole('button', { name: 'Ajouter une liste' }).click();
+  const name = page.getByRole('textbox', { name: 'Nom de la liste' });
+  await name.fill('Recette');
+  await name.press('Enter');
+  await expect(titles(page)).toHaveText([
+    'À faire',
+    'En cours',
+    'Terminé',
+    'Recette',
+  ]);
+  await expect(name).toBeFocused();
+});
+
+test('renames, moves and deletes lists', async ({ page }) => {
+  await signUp(page);
+  await openNewBoard(page);
+
+  await listMenu(page, 'En cours');
+  await page.getByRole('menuitem', { name: 'Renommer…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Renommer la liste' });
+  await dialog.getByLabel('Nom').fill('En revue');
+  await dialog.getByLabel('Nom').press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(titles(page)).toHaveText(['À faire', 'En revue', 'Terminé']);
+
+  await listMenu(page, 'Terminé');
+  await page.getByRole('menuitem', { name: 'Déplacer vers la gauche' }).click();
+  // The menu stays open to move again; it hides the rest of the page from
+  // assistive technologies until closed.
+  await page.keyboard.press('Escape');
+  await expect(titles(page)).toHaveText(['À faire', 'Terminé', 'En revue']);
+  await page.reload();
+  await expect(titles(page)).toHaveText(['À faire', 'Terminé', 'En revue']);
+
+  // Empty: gone at once.
+  await listMenu(page, 'Terminé');
+  await page.getByRole('menuitem', { name: 'Supprimer la liste' }).click();
+  await expect(titles(page)).toHaveText(['À faire', 'En revue']);
+
+  // With cards: asks first.
+  const todo = list(page, 'À faire');
+  await todo.getByRole('button', { name: 'Ajouter une carte' }).click();
+  const field = todo.getByRole('textbox', { name: 'Titre de la carte' });
+  await field.fill('Devis');
+  await field.press('Enter');
+  await expect(todo.getByRole('listitem')).toHaveCount(1);
+  await field.press('Escape');
+  await listMenu(page, 'À faire');
+  await page.getByRole('menuitem', { name: 'Supprimer la liste' }).click();
+  const confirm = page.getByRole('alertdialog');
+  await expect(confirm).toContainText('Sa carte sera supprimée définitivement');
+  await confirm.getByRole('button', { name: 'Supprimer la liste' }).click();
+  await expect(titles(page)).toHaveText(['En revue']);
+});
+
+test('reports a network failure in a toast, then retries', async ({ page }) => {
+  await signUp(page);
+  await openNewBoard(page);
+  await page.route('**/api/cards', (route) => route.abort());
+
+  const todo = list(page, 'À faire');
+  await todo.getByRole('button', { name: 'Ajouter une carte' }).click();
+  const field = todo.getByRole('textbox', { name: 'Titre de la carte' });
+  await field.fill('Devis');
+  await field.press('Enter');
+  // Next has its own alert (the route announcer): find the toast by its text.
+  const toast = page
+    .getByRole('alert')
+    .filter({ hasText: 'La carte n’a pas pu être ajoutée.' });
+  await expect(toast).toBeVisible();
+  await expect(field).toHaveValue('Devis');
+
+  await page.unroute('**/api/cards');
+  await toast.getByRole('button', { name: 'Réessayer' }).click();
+  await expect(todo.getByRole('listitem')).toHaveText([/Devis/]);
+  await expect(toast).toBeHidden();
+});

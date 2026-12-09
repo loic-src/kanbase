@@ -128,26 +128,60 @@ describe('LoginForm', () => {
     );
   });
 
-  it('explains a network failure in its own words', async () => {
+  it('reports a network failure in a toast, keeping what was typed', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
-    renderIntl(<LoginForm onSuccess={vi.fn()} />);
+    const { container } = renderIntl(<LoginForm onSuccess={vi.fn()} />);
     fill('camille@exemple.fr', 'secret');
     submit();
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Impossible de joindre Kanbase. Vérifiez votre connexion internet, puis réessayez.',
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'La connexion n’a pas abouti.',
     );
+    expect(container.querySelector('form [role="alert"]')).toBeNull();
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe(
+      'camille@exemple.fr',
+    );
+    expect(
+      (screen.getByLabelText('Mot de passe') as HTMLInputElement).value,
+    ).toBe('secret');
   });
 
-  it('explains a server error in its own words', async () => {
+  it('reports a server error in the same toast', async () => {
     api.mockRejectedValue(new ApiError(502, 'Bad gateway'));
     renderIntl(<LoginForm onSuccess={vi.fn()} />);
     fill('camille@exemple.fr', 'secret');
     submit();
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Kanbase ne répond pas pour le moment. Réessayez dans quelques instants.',
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'La connexion n’a pas abouti.',
     );
+  });
+
+  it('retries from the toast, then the toast goes', async () => {
+    api.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    api.mockResolvedValueOnce(user);
+    const onSuccess = vi.fn();
+    renderIntl(<LoginForm onSuccess={onSuccess} />);
+    fill(' camille@exemple.fr ', 'secret');
+    submit();
+    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(api.mock.calls[1]).toEqual(api.mock.calls[0]);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('removes the toast once signing in works', async () => {
+    api.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    api.mockResolvedValueOnce(user);
+    renderIntl(<LoginForm onSuccess={vi.fn()} />);
+    fill('camille@exemple.fr', 'secret');
+    submit();
+    await screen.findByRole('alert');
+    submit();
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
   it('puts an email the API refuses under the Email field', async () => {

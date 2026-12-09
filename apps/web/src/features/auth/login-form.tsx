@@ -7,6 +7,8 @@ import { Button } from '../../components/ui/button';
 import { PasswordField } from '../../components/ui/password-field';
 import { TextField } from '../../components/ui/text-field';
 import { ApiError } from '../../lib/api';
+import { isTechnicalError } from '../../lib/api-errors';
+import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert, useFieldMessage } from './form-errors';
 import { useLogin } from './session';
 import { useAuthForm } from './use-auth-form';
@@ -16,6 +18,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const t = useTranslations('Auth');
   const message = useFieldMessage();
   const login = useLogin();
+  const { fail, clear } = useFailureToast();
   const { values, errors, field, validateAll, setServerError } = useAuthForm(
     { email: '', password: '' },
     validateLogin,
@@ -36,24 +39,34 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
 
   function submit(event: FormEvent) {
     if (!validateAll(event)) return;
+    send({ email: values.email.trim(), password: values.password });
+  }
+
+  function send(credentials: { email: string; password: string }) {
     setFailure(null);
-    login.mutate(
-      { email: values.email.trim(), password: values.password },
-      {
-        onSuccess: () => onSuccess(),
-        onError: (error) => {
-          // Only an email the client found valid can still be refused.
-          if (error instanceof ApiError && error.status === 400) {
-            setServerError('email', { key: 'emailInvalid' });
-            return;
-          }
-          setFailure(error);
-          if (error instanceof ApiError && error.retryAfter !== undefined) {
-            setBlockedUntil(Date.now() + error.retryAfter * 1000);
-          }
-        },
+    login.mutate(credentials, {
+      onSuccess: () => {
+        clear('login');
+        onSuccess();
       },
-    );
+      onError: (error) => {
+        // No network, server down: nothing wrong with what was typed.
+        if (isTechnicalError(error)) {
+          fail('login', () => send(credentials));
+          return;
+        }
+        clear('login');
+        // Only an email the client found valid can still be refused.
+        if (error instanceof ApiError && error.status === 400) {
+          setServerError('email', { key: 'emailInvalid' });
+          return;
+        }
+        setFailure(error);
+        if (error instanceof ApiError && error.retryAfter !== undefined) {
+          setBlockedUntil(Date.now() + error.retryAfter * 1000);
+        }
+      },
+    });
   }
 
   return (

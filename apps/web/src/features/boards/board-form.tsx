@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../components/ui/button';
 import {
   Dialog,
@@ -11,6 +11,8 @@ import {
 } from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/text-field';
 import { TextareaField } from '../../components/ui/textarea-field';
+import { isTechnicalError } from '../../lib/api-errors';
+import { useFailureToast, type FailureId } from '../../lib/use-failure-toast';
 import { RequestAlert } from '../auth/form-errors';
 import { useOpenings } from './use-openings';
 import {
@@ -67,13 +69,16 @@ export function BoardForm({
   initial = { title: '', description: '' },
   submitLabel,
   error,
+  failure,
   onSubmit,
   note,
 }: {
   initial?: BoardValues;
   submitLabel: string;
-  /** The request's error, shown above the buttons. */
+  /** The request's error: a refusal shows above the buttons. */
   error: unknown;
+  /** The toast for a technical failure (network, server). */
+  failure: FailureId;
   /** Sends the values; the form stays busy until it settles, and again usable if it fails. */
   onSubmit: (values: BoardValues) => Promise<unknown>;
   /** Under the fields, above the buttons. */
@@ -86,6 +91,10 @@ export function BoardForm({
   // Its own state, not the mutation's: set within the click, so a second
   // click finds the button already disabled.
   const [sending, setSending] = useState(false);
+  const { fail, clear } = useFailureToast();
+
+  // Its toast goes with the dialog.
+  useEffect(() => () => clear(failure), [clear, failure]);
 
   const message = (fieldError?: BoardFieldError) =>
     fieldError === undefined
@@ -100,10 +109,19 @@ export function BoardForm({
     const found = validateBoard({ title, description });
     setErrors(found);
     if (found.title || found.description) return;
+    send({ title: title.trim(), description: description.trim() });
+  };
+
+  const send = (values: BoardValues) => {
     setSending(true);
     // On success the dialog closes: the form stays busy while it fades out.
-    onSubmit({ title: title.trim(), description: description.trim() }).catch(
-      () => setSending(false),
+    onSubmit(values).then(
+      () => clear(failure),
+      (reason: unknown) => {
+        setSending(false);
+        if (isTechnicalError(reason)) fail(failure, () => send(values));
+        else clear(failure);
+      },
     );
   };
 
@@ -131,7 +149,7 @@ export function BoardForm({
         counter={`${description.length} / ${DESCRIPTION_MAX}`}
       />
       {note}
-      {error ? (
+      {error && !isTechnicalError(error) ? (
         <div className="mt-4">
           <RequestAlert error={error} />
         </div>

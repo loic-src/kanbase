@@ -1,31 +1,63 @@
 'use client';
 
-import type { BoardDetail } from '@kanbase/shared';
+import type { BoardDetail, Card } from '@kanbase/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
 import { BoardCardItem } from './board-card-item';
 import type { BoardCard } from './card-filter';
+import { CardComposer } from './card-composer';
 
 /**
  * A list as a column (design system kb-list): its slab in the colour of its
- * place (turquoise, red, orange, again), title, count, then its cards. The
- * caller passes the cards to show (filtered, without the archived ones).
+ * place (turquoise, red, orange, again), title, count, then its cards and
+ * « Ajouter une carte ». The caller passes the cards to show (filtered,
+ * without the archived ones) and says whether its field is the open one.
  */
 export function ListColumn({
+  boardId,
   list,
   cards,
   index,
+  composing,
+  onCompose,
+  onCloseComposer,
+  onCardAdded,
+  actions,
 }: {
+  boardId: string;
   list: BoardDetail['lists'][number];
   cards: BoardCard[];
   index: number;
+  composing: boolean;
+  onCompose: () => void;
+  onCloseComposer: () => void;
+  onCardAdded: (card: Card) => void;
+  /** The list's « … » menu, at the end of its header. */
+  actions?: ReactNode;
 }) {
   const t = useTranslations('Board');
   const titleId = useId();
   const colour = {
     '--list-color': `var(--list-${(index % 3) + 1})`,
   } as CSSProperties;
+  const addButton = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+
+  useEffect(() => {
+    if (!composing && refocus.current) {
+      refocus.current = false;
+      addButton.current?.focus();
+    }
+  }, [composing]);
 
   return (
     <section
@@ -48,6 +80,7 @@ export function ListColumn({
             {t('cardCount', { count: cards.length })}
           </span>
         </Count>
+        {actions}
       </div>
       {cards.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -55,6 +88,27 @@ export function ListColumn({
             <BoardCardItem key={card.id} card={card} />
           ))}
         </ul>
+      )}
+      {composing ? (
+        <CardComposer
+          boardId={boardId}
+          listId={list.id}
+          onAdded={onCardAdded}
+          onClose={(again) => {
+            refocus.current = again;
+            onCloseComposer();
+          }}
+        />
+      ) : (
+        <Button
+          ref={addButton}
+          variant="ghost"
+          onClick={onCompose}
+          className="w-full justify-start rounded-lg px-2 not-disabled:hover:bg-card not-disabled:hover:text-ink"
+        >
+          <Plus aria-hidden strokeWidth={1.75} />
+          {t('addCard')}
+        </Button>
       )}
     </section>
   );

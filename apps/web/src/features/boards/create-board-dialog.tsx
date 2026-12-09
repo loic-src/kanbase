@@ -39,6 +39,7 @@ function CreateBoardForm({ onDone }: { onDone: () => void }) {
   return (
     <BoardForm
       submitLabel={t('create')}
+      failure="boardCreate"
       error={create.error}
       note={
         <DialogDescription className="mt-2 mb-0">
