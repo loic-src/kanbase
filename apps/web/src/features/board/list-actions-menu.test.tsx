@@ -4,15 +4,27 @@ import { renderIntl } from '../../test/intl';
 import { ListActionsMenu } from './list-actions-menu';
 
 function setup(
-  props: { first?: boolean; last?: boolean; moving?: boolean } = {},
+  props: {
+    first?: boolean;
+    last?: boolean;
+    moving?: boolean;
+    recolouring?: boolean;
+  } = {},
 ) {
-  const handlers = { onRename: vi.fn(), onMove: vi.fn(), onDelete: vi.fn() };
+  const handlers = {
+    onRename: vi.fn(),
+    onMove: vi.fn(),
+    onDelete: vi.fn(),
+    onColor: vi.fn(),
+  };
   renderIntl(
     <ListActionsMenu
       title="En cours"
+      color="RED"
       first={props.first ?? false}
       last={props.last ?? false}
       moving={props.moving ?? false}
+      recolouring={props.recolouring ?? false}
       {...handlers}
     />,
   );
@@ -23,14 +35,16 @@ function setup(
   return { button, ...handlers };
 }
 
-const item = (name: string) => screen.getByRole('menuitem', { name });
-const disabled = (name: string) => item(name).getAttribute('aria-disabled');
+const item = (name: string | RegExp) => screen.getByRole('menuitem', { name });
+const disabled = (name: string | RegExp) =>
+  item(name).getAttribute('aria-disabled');
 
 describe('ListActionsMenu', () => {
-  it('offers rename, move left or right, delete', () => {
+  it('offers rename, colour, move left or right, delete', () => {
     setup();
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Renommer…',
+      'CouleurRouge',
       'Déplacer vers la gauche',
       'Déplacer vers la droite',
       'Supprimer la liste',
@@ -75,5 +89,57 @@ describe('ListActionsMenu', () => {
     const { button, onDelete } = setup();
     fireEvent.click(item('Supprimer la liste'));
     expect(onDelete).toHaveBeenCalledWith(button);
+  });
+
+  describe('colour', () => {
+    const line = () => item(/^Couleur/);
+    const openColours = () => fireEvent.click(line());
+    const colour = (name: string) =>
+      screen.getByRole('menuitemradio', { name });
+
+    it('shows the current colour on its line', () => {
+      setup();
+      expect(line().textContent).toBe('CouleurRouge');
+    });
+
+    it('opens its own step: back, then the 8 colours, the current one checked and focused', () => {
+      setup();
+      openColours();
+      expect(item('Retour')).toBeTruthy();
+      const colours = screen.getAllByRole('menuitemradio');
+      expect(colours.map((c) => c.textContent)).toEqual([
+        'Turquoise',
+        'Rouge',
+        'Orange',
+        'Violet',
+        'Bleu',
+        'Vert',
+        'Rose',
+        'Gris',
+      ]);
+      expect(colour('Rouge').getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(colour('Rouge'));
+    });
+
+    it('comes back to the main step, on Couleur', () => {
+      setup();
+      openColours();
+      fireEvent.click(item('Retour'));
+      expect(document.activeElement).toBe(line());
+    });
+
+    it('chooses a colour and stays open, back on the main step', () => {
+      const { onColor } = setup();
+      openColours();
+      fireEvent.click(colour('Bleu'));
+      expect(onColor).toHaveBeenCalledWith('BLUE');
+      expect(line()).toBeTruthy();
+    });
+
+    it('greys the colours while one is on its way', () => {
+      setup({ recolouring: true });
+      openColours();
+      expect(colour('Bleu').getAttribute('aria-disabled')).toBe('true');
+    });
   });
 });
