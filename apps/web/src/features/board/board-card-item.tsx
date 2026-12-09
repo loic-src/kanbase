@@ -17,9 +17,10 @@ const TONES = {
 const icon = 'size-3.5 shrink-0';
 
 /**
- * A card in its list (design system kb-card): its title, then priority,
- * due date, checklist progress and a sign of a description. Not clickable
- * yet: the card modal comes later.
+ * A card in its list (design system kb-card): its title, then the details
+ * it has (no line without any): priority (optional), due date, checklist
+ * progress and a sign of a description. Not clickable yet: the card modal
+ * comes later.
  */
 export function BoardCardItem({ card }: { card: BoardCard }) {
   const t = useTranslations('Board');
@@ -29,6 +30,7 @@ export function BoardCardItem({ card }: { card: BoardCard }) {
   const timeZone = useTimeZone() ?? 'UTC';
   const done = card.checklist.filter((item) => item.done).length;
   const total = card.checklist.length;
+  const described = Boolean(card.description?.trim());
 
   let due = null;
   if (card.dueDate !== null) {
@@ -58,33 +60,37 @@ export function BoardCardItem({ card }: { card: BoardCard }) {
       <span className="text-sm/5 font-semibold wrap-anywhere">
         {card.title}
       </span>
-      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
-        <Badge tone={TONES[card.priority]}>
-          {t(`priority${card.priority}`)}
-        </Badge>
-        {due}
-        {total > 0 && (
-          <span
-            className={cn(
-              'inline-flex items-center gap-1',
-              done === total && 'text-brand-text',
-            )}
-          >
-            <SquareCheck aria-hidden strokeWidth={1.75} className={icon} />
-            <span className="sr-only">{t('checklist')} </span>
-            {`${done}/${total}`}
-          </span>
-        )}
-        {card.description?.trim() && (
-          <span
-            className="inline-flex items-center"
-            title={t('hasDescription')}
-          >
-            <AlignLeft aria-hidden strokeWidth={1.75} className={icon} />
-            <span className="sr-only">{t('hasDescription')}</span>
-          </span>
-        )}
-      </span>
+      {(card.priority !== null || due || total > 0 || described) && (
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
+          {card.priority !== null && (
+            <Badge tone={TONES[card.priority]}>
+              {t(`priority${card.priority}`)}
+            </Badge>
+          )}
+          {due}
+          {total > 0 && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1',
+                done === total && 'text-brand-text',
+              )}
+            >
+              <SquareCheck aria-hidden strokeWidth={1.75} className={icon} />
+              <span className="sr-only">{t('checklist')} </span>
+              {`${done}/${total}`}
+            </span>
+          )}
+          {described && (
+            <span
+              className="inline-flex items-center"
+              title={t('hasDescription')}
+            >
+              <AlignLeft aria-hidden strokeWidth={1.75} className={icon} />
+              <span className="sr-only">{t('hasDescription')}</span>
+            </span>
+          )}
+        </span>
+      )}
     </li>
   );
 }

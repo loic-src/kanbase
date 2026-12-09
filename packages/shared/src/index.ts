@@ -69,7 +69,8 @@ export interface Card {
   listId: string;
   title: string;
   description: string | null;
-  priority: Priority;
+  /** Optional: null when the card has none. */
+  priority: Priority | null;
   dueDate: string | null;
   position: number;
   archived: boolean;

@@ -6,7 +6,7 @@ const card = (overrides: Partial<BoardCard>): BoardCard => ({
   listId: 'l1',
   title: 'Carte',
   description: null,
-  priority: 'MEDIUM',
+  priority: null,
   dueDate: null,
   position: 1,
   archived: false,
@@ -33,6 +33,17 @@ describe('visibleCards', () => {
       card({ id: 'b', title: 'Autre' }),
     ];
     expect(ids(visibleCards(cards, { ...all, query: 'devis' }))).toEqual(['a']);
+  });
+
+  it('hides cards without a priority once one is chosen', () => {
+    const cards = [
+      card({ id: 'a', priority: 'HIGH' }),
+      card({ id: 'b', priority: null }),
+    ];
+    expect(ids(visibleCards(cards, { ...all, priority: 'HIGH' }))).toEqual([
+      'a',
+    ]);
+    expect(ids(visibleCards(cards, all))).toEqual(['a', 'b']);
   });
 
   it('keeps only the chosen priority', () => {

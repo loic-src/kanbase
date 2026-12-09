@@ -67,7 +67,7 @@ describe('Cards (e2e)', () => {
         listId: todoId,
         title: 'Deuxième',
         description: null,
-        priority: 'MEDIUM',
+        priority: null,
         dueDate: null,
         position: 2,
         archived: false,
@@ -127,6 +127,36 @@ describe('Cards (e2e)', () => {
         priority: 'HIGH',
         dueDate: '2026-12-24T00:00:00.000Z',
       });
+    });
+
+    it('clears the priority with null', async () => {
+      const card = await createCard(todoId, 'Carte');
+      await ada
+        .patch(`/cards/${card.id}`)
+        .send({ priority: 'HIGH' })
+        .expect(200);
+
+      const res = await ada
+        .patch(`/cards/${card.id}`)
+        .send({ priority: null })
+        .expect(200);
+
+      expect(res.body.priority).toBeNull();
+    });
+
+    it('keeps the priority when the body leaves it out', async () => {
+      const card = await createCard(todoId, 'Carte');
+      await ada
+        .patch(`/cards/${card.id}`)
+        .send({ priority: 'LOW' })
+        .expect(200);
+
+      const res = await ada
+        .patch(`/cards/${card.id}`)
+        .send({ title: 'Autre' })
+        .expect(200);
+
+      expect(res.body.priority).toBe('LOW');
     });
 
     it('clears the description and due date with null', async () => {
@@ -232,7 +262,6 @@ describe('Cards (e2e)', () => {
       ['an unknown priority', { priority: 'URGENT' }],
       ['a due date that is not a date', { dueDate: 'demain' }],
       ['a null title', { title: null }],
-      ['a null priority', { priority: null }],
       ['a null archived flag', { archived: null }],
       ['a non-boolean archived flag', { archived: 'yes' }],
       [

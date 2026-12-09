@@ -10,7 +10,7 @@ const card = (id: string, title: string): BoardCard => ({
   listId: 'l1',
   title,
   description: null,
-  priority: 'MEDIUM',
+  priority: null,
   dueDate: null,
   position: 1,
   archived: false,

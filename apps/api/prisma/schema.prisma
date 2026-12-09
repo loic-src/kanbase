@@ -62,7 +62,7 @@ model Card {
   listId      String          @db.Uuid
   title       String
   description String?
-  priority    Priority        @default(MEDIUM)
+  priority    Priority?
   dueDate     DateTime?
   position    Float
   archived    Boolean         @default(false)

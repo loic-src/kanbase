@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { COLORS } from '@kanbase/shared';
 import { INestApplication } from '@nestjs/common';
 import { App } from 'supertest/types.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
+import { backfill } from './support/migration.js';
 import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
 
@@ -16,22 +16,6 @@ const MIGRATIONS = [
   '20261210000000_list_board_color',
   '20261211000000_refill_colors',
 ];
-
-/** A migration's statements after its `-- Backfill` line. */
-function backfill(migration: string): string[] {
-  const sql = readFileSync(
-    new URL(`../prisma/migrations/${migration}/migration.sql`, import.meta.url),
-    'utf8',
-  );
-  const [, after] = sql.split(/^-- Backfill.*$/m);
-  return after
-    .split('\n')
-    .filter((line) => !line.trimStart().startsWith('--'))
-    .join('\n')
-    .split(';')
-    .map((statement) => statement.trim())
-    .filter(Boolean);
-}
 
 /** The colour the front gave a board before it was stored (boardHue() - 1). */
 function legacyHue(id: string): number {
