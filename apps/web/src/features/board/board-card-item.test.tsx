@@ -1,0 +1,112 @@
+import { screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderIntl } from '../../test/intl';
+import { BoardCardItem } from './board-card-item';
+import type { BoardCard } from './card-filter';
+
+const card = (overrides: Partial<BoardCard> = {}): BoardCard => ({
+  id: 'c1',
+  listId: 'l1',
+  title: 'Envoyer le devis',
+  description: null,
+  priority: 'MEDIUM',
+  dueDate: null,
+  position: 1,
+  archived: false,
+  checklist: [],
+  ...overrides,
+});
+
+const items = (done: number, total: number) =>
+  Array.from({ length: total }, (_, i) => ({
+    id: `i${i}`,
+    cardId: 'c1',
+    text: `Point ${i}`,
+    done: i < done,
+    position: i,
+  }));
+
+function show(overrides: Partial<BoardCard> = {}, locale: 'fr' | 'en' = 'fr') {
+  return renderIntl(
+    <ul>
+      <BoardCardItem card={card(overrides)} />
+    </ul>,
+    locale,
+  );
+}
+
+const text = () => screen.getByRole('listitem').textContent ?? '';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('BoardCardItem', () => {
+  it('shows its title and its priority', () => {
+    show({ priority: 'HIGH' });
+    expect(text()).toContain('Envoyer le devis');
+    expect(screen.getByText('Haute')).toBeTruthy();
+  });
+
+  it.each([
+    ['MEDIUM', 'Moyenne'],
+    ['LOW', 'Basse'],
+  ] as const)('names the priority %s', (priority, label) => {
+    show({ priority });
+    expect(screen.getByText(label)).toBeTruthy();
+  });
+
+  it('shows a coming due date, day and short month', () => {
+    show({ dueDate: '2026-12-12T10:00:00.000Z' });
+    expect(text()).toContain('12 déc.');
+    expect(text()).not.toContain('En retard');
+  });
+
+  it('flags a past due date as overdue', () => {
+    show({ dueDate: '2026-12-02T10:00:00.000Z' });
+    const overdue = screen.getByText('En retard · 2 déc.');
+    expect(overdue.closest('.text-danger')).not.toBeNull();
+  });
+
+  it('adds the year when it is not this one', () => {
+    show({ dueDate: '2027-01-03T10:00:00.000Z' });
+    expect(text()).toContain('3 janv. 2027');
+  });
+
+  it('counts the checklist items done', () => {
+    show({ checklist: items(2, 5) });
+    expect(text()).toContain('2/5');
+    expect(screen.getByText('2/5').closest('.text-brand-text')).toBeNull();
+  });
+
+  it('marks a finished checklist', () => {
+    show({ checklist: items(5, 5) });
+    expect(screen.getByText('5/5').closest('.text-brand-text')).not.toBeNull();
+  });
+
+  it('shows no checklist count without items', () => {
+    show();
+    expect(text()).not.toContain('/');
+  });
+
+  it('tells when the card has a description', () => {
+    show({ description: 'Notes' });
+    expect(text()).toContain('Contient une description');
+  });
+
+  it.each([null, '  '])('says nothing of a description %j', (description) => {
+    show({ description });
+    expect(text()).not.toContain('description');
+  });
+
+  it('speaks English too', () => {
+    show({ priority: 'HIGH', dueDate: '2026-12-02T10:00:00.000Z' }, 'en');
+    expect(screen.getByText('High')).toBeTruthy();
+    expect(text()).toContain('Overdue · Dec 2');
+  });
+});
