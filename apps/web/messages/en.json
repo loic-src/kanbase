@@ -186,5 +186,11 @@
   "Notices": {
     "cardMissing": "This card no longer exists.",
     "cardMoved": "Card moved to {board} · {list}"
+  },
+  "Card": {
+    "inList": "In list <strong>{list}</strong>",
+    "close": "Close",
+    "archived": "This card is archived.",
+    "restore": "Restore"
   }
 }

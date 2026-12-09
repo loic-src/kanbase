@@ -1,0 +1,95 @@
+'use client';
+
+import type { BoardDetail } from '@kanbase/shared';
+import { Archive, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import type { CSSProperties } from 'react';
+import { Button } from '../../components/ui/button';
+import {
+  Modal,
+  ModalClose,
+  ModalContent,
+  ModalTitle,
+} from '../../components/ui/modal';
+import { colorHue } from '../../lib/colors';
+import type { BoardCard, BoardList } from './find-card';
+
+/**
+ * An open card (design system Modal): its list, title and properties.
+ * Each field saves on its own; the modal closes with ✕, Escape or a click
+ * on the scrim. `onCloseAutoFocus` says where the focus goes after.
+ */
+export function CardModal({
+  board,
+  card,
+  list,
+  onClose,
+  onCloseAutoFocus,
+}: {
+  board: BoardDetail;
+  card: BoardCard;
+  list: BoardList;
+  onClose: () => void;
+  onCloseAutoFocus: (event: Event) => void;
+}) {
+  const t = useTranslations('Card');
+  const colour = {
+    '--list-color': `var(--list-${colorHue(list.color)})`,
+  } as CSSProperties;
+  void board;
+
+  return (
+    <Modal
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <ModalContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <div className="flex items-start gap-2 pt-5 pr-4 pb-1 pl-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p
+              style={colour}
+              className="m-0 flex items-center gap-1.5 pl-2.25 text-[13px]/[18px] font-semibold text-ink-muted"
+            >
+              <span aria-hidden className="list-slab" />
+              <span className="min-w-0 wrap-anywhere">
+                {t.rich('inList', {
+                  list: list.title,
+                  strong: (chunks) => (
+                    <strong className="font-semibold text-ink">{chunks}</strong>
+                  ),
+                })}
+              </span>
+            </p>
+            <ModalTitle className="m-0 px-2 py-0.5 text-[22px]/[30px] font-bold tracking-[-0.01em] wrap-anywhere">
+              {card.title}
+            </ModalTitle>
+          </div>
+          <ModalClose asChild>
+            <Button variant="ghost" icon aria-label={t('close')}>
+              <X aria-hidden strokeWidth={1.75} />
+            </Button>
+          </ModalClose>
+        </div>
+        {card.archived && (
+          <div className="mx-6 mt-3 flex items-center gap-2.5 rounded-md border border-line bg-column py-2 pr-2 pl-3 text-[13px]/[18px] font-semibold">
+            <Archive
+              aria-hidden
+              strokeWidth={1.75}
+              className="size-4 shrink-0 text-ink-muted"
+            />
+            <span className="flex-1">{t('archived')}</span>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-x-8 gap-y-6 px-6 pt-4 pb-6">
+          <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-7" />
+          <div className="flex flex-[1_1_208px] flex-col gap-4" />
+        </div>
+      </ModalContent>
+    </Modal>
+  );
+}

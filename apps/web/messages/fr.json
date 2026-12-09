@@ -186,5 +186,11 @@
   "Notices": {
     "cardMissing": "Cette carte n’existe plus.",
     "cardMoved": "Carte déplacée vers {board} · {list}"
+  },
+  "Card": {
+    "inList": "Dans la liste <strong>{list}</strong>",
+    "close": "Fermer",
+    "archived": "Cette carte est archivée.",
+    "restore": "Restaurer"
   }
 }

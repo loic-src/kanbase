@@ -21,8 +21,13 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 vi.mock('../../i18n/locale-provider', () => ({ useChangeLocale: vi.fn() }));
 const replace = vi.fn();
 const refresh = vi.fn();
+const push = vi.fn();
+const back = vi.fn();
+let search = '';
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace, refresh }),
+  useRouter: () => ({ replace, refresh, push, back }),
+  usePathname: () => '/boards/b1',
+  useSearchParams: () => new URLSearchParams(search),
 }));
 const api = vi.mocked(apiFetch);
 
@@ -106,6 +111,9 @@ beforeEach(() => {
   api.mockReset();
   replace.mockReset();
   refresh.mockReset();
+  push.mockReset();
+  back.mockReset();
+  search = '';
   stubMatchMedia(false);
 });
 
@@ -795,5 +803,66 @@ describe('BoardPage', () => {
         }),
       );
     });
+  });
+});
+
+describe('BoardPage, the card modal', () => {
+  const cardLink = (name: string) => screen.getByRole('link', { name });
+
+  it('opens a card in a modal at its own address', async () => {
+    await showBoard();
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog', {
+      name: 'Envoyer le devis',
+    });
+    expect(modal.textContent).toContain('Dans la liste À faire');
+    expect(push).toHaveBeenCalledWith('/boards/b1?card=c1', { scroll: false });
+  });
+
+  it('closes with Escape, going back, and gives the focus back to the card', async () => {
+    await showBoard();
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.keyDown(modal, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(cardLink('Envoyer le devis')),
+    );
+  });
+
+  it('opens an archived card from its link, saying it is archived', async () => {
+    search = 'card=c3';
+    answer({ '/auth/me': user, '/boards/b1': board });
+    renderIntl(<BoardPage id="b1" />);
+    const modal = await screen.findByRole('dialog', { name: 'Ancienne idée' });
+    expect(modal.textContent).toContain('Cette carte est archivée.');
+  });
+
+  it('cleans a link to a card that does not exist, and says so', async () => {
+    search = 'card=inconnue';
+    await showBoard();
+    await screen.findByText('Cette carte n’existe plus.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(replace).toHaveBeenCalledWith('/boards/b1', { scroll: false });
+  });
+
+  it('closes when the card is deleted elsewhere while open', async () => {
+    search = 'card=c4';
+    answer({ '/auth/me': user, '/boards/b1': board });
+    const { queryClient } = renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('dialog', { name: 'Maquette de la galerie' });
+    act(() => {
+      queryClient.setQueryData(['boards', 'b1'], {
+        ...board,
+        lists: board.lists.map((l) => ({
+          ...l,
+          cards: l.cards.filter((c) => (c as { id: string }).id !== 'c4'),
+        })),
+      });
+    });
+    await screen.findByText('Cette carte n’existe plus.');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
