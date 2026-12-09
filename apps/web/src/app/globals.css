@@ -51,7 +51,7 @@
   --color-priority-low-bg: var(--priority-low-bg);
   --color-priority-low-text: var(--priority-low-text);
   --color-danger: var(--danger);
-  /* Board hues: one per board, from its id (features/boards/board-hue.ts). */
+  /* Board hues: the dark side of the palette, the board's stored colour (lib/colors.ts). */
   --color-board-1: var(--board-1);
   --color-board-2: var(--board-2);
   --color-board-3: var(--board-3);
@@ -60,10 +60,15 @@
   --color-board-6: var(--board-6);
   --color-board-7: var(--board-7);
   --color-board-8: var(--board-8);
-  /* List slabs, by position (3n+1, 3n+2, 3n+3): the logo's colours. */
+  /* List slabs: the vivid side of the palette, the list's stored colour (lib/colors.ts). */
   --color-list-1: var(--list-1);
   --color-list-2: var(--list-2);
   --color-list-3: var(--list-3);
+  --color-list-4: var(--list-4);
+  --color-list-5: var(--list-5);
+  --color-list-6: var(--list-6);
+  --color-list-7: var(--list-7);
+  --color-list-8: var(--list-8);
 
   /* Relief (borders and card sides) */
   --color-edge: var(--edge);
