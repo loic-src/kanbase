@@ -17,7 +17,7 @@ async function call<T>(
 /**
  * A board « Site du studio » with, in « À faire »: a HIGH card with a past
  * due date, a description and a checklist 1/2, a LOW card, and an archived
- * card; in « En cours »: a MEDIUM card.
+ * card; in « En cours »: a MEDIUM card and a card with no priority.
  */
 async function seedBoard(page: Page): Promise<string> {
   const { id } = await call<{ id: string }>(page, 'post', '/boards', {
@@ -51,6 +51,7 @@ async function seedBoard(page: Page): Promise<string> {
   await card(todo!.id, 'Choisir l’hébergeur', { priority: 'LOW' });
   await card(todo!.id, 'Ancienne idée', { archived: true });
   await card(doing!.id, 'Maquette de la galerie', { priority: 'MEDIUM' });
+  await card(doing!.id, 'Préparer les photos', {});
   return id;
 }
 
@@ -84,6 +85,12 @@ test('opens a board from its tile and shows its lists and cards', async ({
   await expect(devis).toContainText('Contient une description');
   await expect(todo).not.toContainText('Ancienne idée');
   await expect(todo.getByRole('listitem')).toHaveCount(2);
+  // No priority: no badge, nor any details line, only the title.
+  await expect(
+    list(page, 'En cours')
+      .getByRole('listitem')
+      .filter({ hasText: 'Préparer les photos' }),
+  ).toHaveText('Préparer les photos');
 });
 
 test('names the tab after the board, back and forth', async ({ page }) => {

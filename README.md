@@ -7,7 +7,7 @@
 
 <p align="center">A personal kanban, deliberately simple, to organize side projects and freelance work.</p>
 
-Kanbase keeps the essentials of Trello for a single user: boards, lists, and cards you move around with drag and drop, each card with a checklist, a priority and a due date.
+Kanbase keeps the essentials of Trello for a single user: boards, lists, and cards you move around with drag and drop, each card with a checklist, a due date and, when it matters, a priority.
 
 **Project status**: the API is done, tested and deployed ([live documentation](https://kanbase-production.up.railway.app/docs)). The Next.js front end is under way: its foundation is in place (styles, themes, French and English, API relay, tests), and so are sign-up, sign-in, « My boards » (create, edit, delete, search, sort) and the board page (lists and cards with a filter; adding cards and lists, renaming, moving and deleting lists); the card modal comes next.
 
@@ -16,7 +16,7 @@ Kanbase keeps the essentials of Trello for a single user: boards, lists, and car
 - User account (email and password), cookie-based session
 - Boards, each created with three lists in the user's language: to do, in progress, done
 - Reorderable lists and cards; cards move from one list to another
-- On each card: Markdown description, priority (low, medium, high), due date, checklist, archiving
+- On each card: Markdown description, optional priority (low, medium, high), due date, checklist, archiving
 - Each user only sees their own boards
 - In French and English: the browser's language at first, then the one chosen in the account menu, switched at once
 
