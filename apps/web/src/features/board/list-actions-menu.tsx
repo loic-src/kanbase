@@ -75,6 +75,7 @@ export function ListActionsMenu({
   // Keyboard focus follows the step: the current colour, then back on Couleur.
   const colorLine = useRef<HTMLDivElement>(null);
   const currentColor = useRef<HTMLDivElement>(null);
+  const backLine = useRef<HTMLDivElement>(null);
   const stepped = useRef(false);
   const go = (next: 'main' | 'color') => (event: Event) => {
     event.preventDefault();
@@ -84,8 +85,11 @@ export function ListActionsMenu({
   useEffect(() => {
     if (!stepped.current) return;
     stepped.current = false;
-    (step === 'main' ? colorLine : currentColor).current?.focus();
-  }, [step]);
+    // The colours are greyed while one is on its way: then on Retour.
+    const target =
+      step === 'main' ? colorLine : recolouring ? backLine : currentColor;
+    target.current?.focus();
+  }, [step, recolouring]);
   const trigger = useRef<HTMLButtonElement>(null);
   // An action may open a dialog, which takes the focus: the menu must not
   // give it back to its button as it closes.
@@ -151,7 +155,11 @@ export function ListActionsMenu({
           </>
         ) : (
           <>
-            <DropdownMenuItem onSelect={go('main')} className="font-semibold">
+            <DropdownMenuItem
+              ref={backLine}
+              onSelect={go('main')}
+              className="font-semibold"
+            >
               <ChevronLeft aria-hidden strokeWidth={1.75} />
               <span className="sr-only">{t('colorBack')}</span>
               <span aria-hidden>{t('color')}</span>

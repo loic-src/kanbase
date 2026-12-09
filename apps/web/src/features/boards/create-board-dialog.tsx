@@ -1,13 +1,11 @@
 'use client';
 
-import type { Board, Locale } from '@kanbase/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import type { Locale } from '@kanbase/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { DialogDescription } from '../../components/ui/dialog';
 import { BoardDialog, BoardForm } from './board-form';
 import { nextBoardColor } from './board-list';
-import { BOARDS_KEY, useCreateBoard } from './queries';
+import { useCreateBoard, useKnownBoards } from './queries';
 
 /** The « Nouveau tableau » dialog: title, optional description, colour. */
 export function CreateBoardDialog({
@@ -39,11 +37,8 @@ function CreateBoardForm({ onDone }: { onDone: () => void }) {
   const t = useTranslations('BoardForm');
   const locale = useLocale() as Locale;
   const create = useCreateBoard();
-  // Read once: the colour offered doesn't change while the dialog is open.
-  const queryClient = useQueryClient();
-  const [color] = useState(() =>
-    nextBoardColor(queryClient.getQueryData<Board[]>(BOARDS_KEY)),
-  );
+  // Follows the boards as they arrive, until a colour is chosen.
+  const color = nextBoardColor(useKnownBoards());
   return (
     <BoardForm
       initial={{ title: '', description: '', color }}

@@ -90,7 +90,10 @@ export function BoardForm({
   const colorName = useTranslations('Colors');
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
-  const [color, setColor] = useState(initial.color);
+  // The initial colour until one is chosen (it may change: see « Nouveau
+  // tableau », which follows the boards as they load).
+  const [chosen, setChosen] = useState<Color>();
+  const color = chosen ?? initial.color;
   const [errors, setErrors] = useState<BoardErrors>({});
   // Its own state, not the mutation's: set within the click, so a second
   // click finds the button already disabled.
@@ -156,7 +159,7 @@ export function BoardForm({
         className="mt-4 mb-4"
         label={t('color')}
         value={color}
-        onChange={setColor}
+        onChange={setChosen}
         names={
           Object.fromEntries(COLORS.map((c) => [c, colorName(c)])) as Record<
             Color,

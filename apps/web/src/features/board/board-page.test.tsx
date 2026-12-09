@@ -619,6 +619,58 @@ describe('BoardPage', () => {
           ),
         ).toBeTruthy();
       });
+
+      const failColour = async () => {
+        await showBoard();
+        answer({
+          '/auth/me': user,
+          '/boards/b1': board,
+          'PATCH /lists/l2': new TypeError('Failed to fetch'),
+        });
+        listMenu('En cours');
+        pick('Bleu');
+        await screen.findByText(
+          'La couleur de la liste n’a pas pu être changée.',
+        );
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      };
+      const retry = () =>
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Réessayer', hidden: true }),
+        );
+      const colourPatches = (listId: string) =>
+        patches().filter(([path]) => path === `/lists/${listId}`);
+
+      it('sends the colour again from the toast', async () => {
+        await failColour();
+        answer({
+          '/auth/me': user,
+          '/boards/b1': board,
+          'PATCH /lists/l2': {},
+        });
+        retry();
+        await waitFor(() => expect(colourPatches('l2')).toHaveLength(2));
+        expect(colourPatches('l2')[1][1]).toEqual({
+          method: 'PATCH',
+          body: { color: 'BLUE' },
+        });
+      });
+
+      it('retries even while another list’s colour is on its way', async () => {
+        await failColour();
+        // The colour of « À faire » never answers.
+        answer({
+          '/auth/me': user,
+          '/boards/b1': board,
+          'PATCH /lists/l2': {},
+        });
+        listMenu('À faire');
+        pick('Vert');
+        await waitFor(() => expect(colourPatches('l1')).toHaveLength(1));
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        retry();
+        await waitFor(() => expect(colourPatches('l2')).toHaveLength(2));
+      });
     });
 
     it('deletes an empty list at once', async () => {

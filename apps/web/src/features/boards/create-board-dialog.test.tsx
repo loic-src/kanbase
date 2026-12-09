@@ -221,4 +221,40 @@ describe('CreateBoardDialog', () => {
       }),
     );
   });
+
+  describe('opened while the boards load', () => {
+    const blue: Board = {
+      id: 'b1',
+      title: 'Compta',
+      description: null,
+      color: 'BLUE',
+      createdAt: '2026-11-12T10:00:00.000Z',
+    };
+    const radio = (name: string) =>
+      screen.getByRole<HTMLInputElement>('radio', { name });
+
+    it('offers the colour after the newest board once they arrive', async () => {
+      const { queryClient } = renderIntl(
+        <CreateBoardDialog open onOpenChange={() => {}} />,
+      );
+      expect(radio('Turquoise').checked).toBe(true);
+      act(() => {
+        queryClient.setQueryData(BOARDS_KEY, [blue]);
+      });
+      await waitFor(() => expect(radio('Vert').checked).toBe(true));
+    });
+
+    it('keeps the colour chosen meanwhile', async () => {
+      const { queryClient } = renderIntl(
+        <CreateBoardDialog open onOpenChange={() => {}} />,
+      );
+      fireEvent.click(radio('Rose'));
+      act(() => {
+        queryClient.setQueryData(BOARDS_KEY, [blue]);
+      });
+      // Long enough for the boards to reach the form.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(radio('Rose').checked).toBe(true);
+    });
+  });
 });

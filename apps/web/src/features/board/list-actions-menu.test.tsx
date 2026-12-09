@@ -136,10 +136,11 @@ describe('ListActionsMenu', () => {
       expect(line()).toBeTruthy();
     });
 
-    it('greys the colours while one is on its way', () => {
+    it('greys the colours while one is on its way, the focus on Retour', () => {
       setup({ recolouring: true });
       openColours();
       expect(colour('Bleu').getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(item('Retour'));
     });
   });
 });

@@ -73,9 +73,12 @@ export function BoardPage({ id }: { id: string }) {
   const queryClient = useQueryClient();
   // Set as a move starts, so a Retry cannot send a second one meanwhile.
   const movingNow = useRef(false);
-  // A colour on its way: the colours are greyed, and no other is sent.
-  const [recolouring, setRecolouring] = useState(false);
-  const recolouringNow = useRef(false);
+  // The lists whose colour is on its way: their colours are greyed, and no
+  // other is sent for them (another list's, or a Retry, still goes).
+  const [recolouring, setRecolouring] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const recolouringNow = useRef(new Set<string>());
 
   // A list deleted from its menu takes the focused button with it: the
   // focus goes to « Ajouter une liste » rather than to the page's top.
@@ -170,9 +173,14 @@ export function BoardPage({ id }: { id: string }) {
     const current = queryClient
       .getQueryData<BoardDetail>(boardKey(id))
       ?.lists.find((list) => list.id === listId);
-    if (!current || current.color === color || recolouringNow.current) return;
-    recolouringNow.current = true;
-    setRecolouring(true);
+    if (
+      !current ||
+      current.color === color ||
+      recolouringNow.current.has(listId)
+    )
+      return;
+    recolouringNow.current.add(listId);
+    setRecolouring(new Set(recolouringNow.current));
     updateList
       .mutateAsync({ id: listId, color })
       .then(
@@ -185,8 +193,8 @@ export function BoardPage({ id }: { id: string }) {
         },
       )
       .finally(() => {
-        recolouringNow.current = false;
-        setRecolouring(false);
+        recolouringNow.current.delete(listId);
+        setRecolouring(new Set(recolouringNow.current));
       });
   };
   // An empty list goes at once; one with cards asks first. Returns
@@ -302,7 +310,7 @@ export function BoardPage({ id }: { id: string }) {
                 first={index === 0}
                 last={index === lists.length - 1}
                 moving={moving}
-                recolouring={recolouring}
+                recolouring={recolouring.has(list.id)}
                 onColor={(color) => recolour(list.id, color)}
                 onRename={(button) => {
                   opener.current = button;
