@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SearchField } from '../../components/ui/search-field';
 import { Segmented } from '../../components/ui/segmented';
 import { ApiError } from '../../lib/api';
@@ -39,6 +39,18 @@ export function BoardPage({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
+
+  // The tab's title comes from the page's metadata (server side, a single
+  // <title>): renew it when the board is renamed.
+  const title = board.data?.title;
+  const shownTitle = useRef(title);
+  useEffect(() => {
+    if (title === undefined) return;
+    if (shownTitle.current !== undefined && shownTitle.current !== title) {
+      router.refresh();
+    }
+    shownTitle.current = title;
+  }, [title, router]);
 
   if (!user) {
     // A 401 is on its way to the sign-in page (providers.tsx): show nothing.
@@ -82,7 +94,6 @@ export function BoardPage({ id }: { id: string }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <title>{`${data.title} · Kanbase`}</title>
       <AppHeader user={user} />
       {/* From 1024 px the filters sit beside the title line, however long
           the description below; narrower, they come under it. */}

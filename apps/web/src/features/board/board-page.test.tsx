@@ -19,7 +19,10 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 }));
 vi.mock('../../i18n/locale-provider', () => ({ useChangeLocale: vi.fn() }));
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace, refresh }),
+}));
 const api = vi.mocked(apiFetch);
 
 const user = {
@@ -92,13 +95,15 @@ const count = (name: string) =>
 
 async function showBoard() {
   answer({ '/auth/me': user, '/boards/b1': board });
-  renderIntl(<BoardPage id="b1" />);
+  const rendered = renderIntl(<BoardPage id="b1" />);
   await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+  return rendered;
 }
 
 beforeEach(() => {
   api.mockReset();
   replace.mockReset();
+  refresh.mockReset();
   stubMatchMedia(false);
 });
 
@@ -130,9 +135,17 @@ describe('BoardPage', () => {
     ).toEqual(['À faire', 'En cours', 'Terminé']);
   });
 
-  it('names the tab after the board', async () => {
-    await showBoard();
-    expect(document.title).toBe('Site du studio · Kanbase');
+  it('renews the tab title (server metadata) once the board is renamed', async () => {
+    const { queryClient } = await showBoard();
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => {
+      queryClient.setQueryData(['boards', 'b1'], {
+        ...board,
+        title: 'Site Lumière',
+      });
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Site Lumière' });
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('shows nothing in place of a missing description', async () => {

@@ -86,6 +86,23 @@ test('opens a board from its tile and shows its lists and cards', async ({
   await expect(todo.getByRole('listitem')).toHaveCount(2);
 });
 
+test('names the tab after the board, back and forth', async ({ page }) => {
+  await signUp(page);
+  await seedBoard(page);
+  await page.reload();
+  const tile = page.getByRole('link', { name: 'Site du studio' });
+  const back = page.getByRole('link', { name: 'Mes tableaux' });
+
+  await tile.click();
+  await expect(page).toHaveTitle('Site du studio · Kanbase');
+  await back.click();
+  await expect(page).toHaveTitle('Kanbase');
+  await tile.click();
+  await expect(page).toHaveTitle('Site du studio · Kanbase');
+  // A single <title>: the page's metadata, not one of its own competing.
+  await expect(page.locator('title')).toHaveCount(1);
+});
+
 test('filters the cards by text and priority', async ({ page }) => {
   await signUp(page);
   const id = await seedBoard(page);
