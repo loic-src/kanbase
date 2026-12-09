@@ -175,5 +175,9 @@
     "GREEN": "Green",
     "PINK": "Pink",
     "GRAY": "Grey"
+  },
+  "Notices": {
+    "cardMissing": "This card no longer exists.",
+    "cardMoved": "Card moved to {board} · {list}"
   }
 }

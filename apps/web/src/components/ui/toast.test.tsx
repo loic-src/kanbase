@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FailureToast } from './toast';
+import { FailureToast, InfoToast } from './toast';
 
 function setup() {
   const onRetry = vi.fn();
@@ -37,5 +37,15 @@ describe('FailureToast', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onRetry).not.toHaveBeenCalled();
+  });
+});
+
+describe('InfoToast', () => {
+  it('is announced as a status, with its message and no button', () => {
+    render(<InfoToast message="Cette carte n’existe plus." />);
+    expect(screen.getByRole('status').textContent).toBe(
+      'Cette carte n’existe plus.',
+    );
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

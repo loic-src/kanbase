@@ -175,5 +175,9 @@
     "GREEN": "Vert",
     "PINK": "Rose",
     "GRAY": "Gris"
+  },
+  "Notices": {
+    "cardMissing": "Cette carte n’existe plus.",
+    "cardMoved": "Carte déplacée vers {board} · {list}"
   }
 }
