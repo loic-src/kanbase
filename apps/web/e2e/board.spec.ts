@@ -96,7 +96,7 @@ test('names the tab after the board, back and forth', async ({ page }) => {
   await tile.click();
   await expect(page).toHaveTitle('Site du studio · Kanbase');
   await back.click();
-  await expect(page).toHaveTitle('Kanbase');
+  await expect(page).toHaveTitle('Mes tableaux · Kanbase');
   await tile.click();
   await expect(page).toHaveTitle('Site du studio · Kanbase');
   // A single <title>: the page's metadata, not one of its own competing.
@@ -190,7 +190,7 @@ test('deletes the board from its page', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Créez votre premier tableau' }),
   ).toBeVisible();
-  await expect(page).toHaveTitle('Kanbase');
+  await expect(page).toHaveTitle('Mes tableaux · Kanbase');
   await expect(page.getByText('Tableau introuvable')).toHaveCount(0);
 });
 
