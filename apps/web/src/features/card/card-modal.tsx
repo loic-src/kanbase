@@ -3,7 +3,7 @@
 import type { BoardDetail } from '@kanbase/shared';
 import { Archive, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { Button } from '../../components/ui/button';
 import {
   Modal,
@@ -12,6 +12,7 @@ import {
   ModalTitle,
 } from '../../components/ui/modal';
 import { colorHue } from '../../lib/colors';
+import { CardTitleField } from './card-title-field';
 import type { BoardCard, BoardList } from './find-card';
 
 /**
@@ -36,7 +37,7 @@ export function CardModal({
   const colour = {
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
-  void board;
+  const titleId = useId();
 
   return (
     <Modal
@@ -47,6 +48,15 @@ export function CardModal({
     >
       <ModalContent
         aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          document.getElementById(titleId)?.focus();
+        }}
+        // Escape in a field being changed only undoes the change there.
+        onEscapeKeyDown={(event) => {
+          const target = event.target as Element | null;
+          if (target?.closest('[data-own-escape]')) event.preventDefault();
+        }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <div className="flex items-start gap-2 pt-5 pr-4 pb-1 pl-6">
@@ -65,9 +75,8 @@ export function CardModal({
                 })}
               </span>
             </p>
-            <ModalTitle className="m-0 px-2 py-0.5 text-[22px]/[30px] font-bold tracking-[-0.01em] wrap-anywhere">
-              {card.title}
-            </ModalTitle>
+            <ModalTitle className="sr-only">{card.title}</ModalTitle>
+            <CardTitleField boardId={board.id} card={card} id={titleId} />
           </div>
           <ModalClose asChild>
             <Button variant="ghost" icon aria-label={t('close')}>

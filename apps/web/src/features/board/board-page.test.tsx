@@ -865,4 +865,19 @@ describe('BoardPage, the card modal', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('puts the focus on the title, whose Escape only undoes the typing', async () => {
+    await showBoard();
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const title = await screen.findByRole('textbox', {
+      name: 'Titre de la carte',
+    });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    fireEvent.change(title, { target: { value: 'Autre' } });
+    fireEvent.keyDown(title, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeDefined();
+    expect((title as HTMLTextAreaElement).value).toBe('Envoyer le devis');
+    fireEvent.keyDown(title, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
 });

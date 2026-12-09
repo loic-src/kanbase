@@ -191,6 +191,7 @@
     "inList": "Dans la liste <strong>{list}</strong>",
     "close": "Fermer",
     "archived": "Cette carte est archivée.",
-    "restore": "Restaurer"
+    "restore": "Restaurer",
+    "titleLabel": "Titre de la carte"
   }
 }
