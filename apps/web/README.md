@@ -6,13 +6,13 @@ The web app of [Kanbase](../../README.md). Next.js 16 (App Router), React 19, Ta
 
 ## Pages
 
-| Path      | Page                                                                               |
-| --------- | ---------------------------------------------------------------------------------- |
-| `/`       | temporary home page, replaced later by the landing page                            |
-| `/signup` | create an account (first name, last name, email, password)                         |
-| `/login`  | sign in; `?next=/some/page` brings the user back there afterwards                  |
-| `/boards` | needs a session. « My boards »: the user's boards (search, sort), « New board », and each board's « … » menu |
-| `/boards/[id]` | needs a session. A board: its lists and cards, the card filter, its « … » menu and description |
+| Path           | Page                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/`            | temporary home page, replaced later by the landing page                                                      |
+| `/signup`      | create an account (first name, last name, email, password)                                                   |
+| `/login`       | sign in; `?next=/some/page` brings the user back there afterwards                                            |
+| `/boards`      | needs a session. « My boards »: the user's boards (search, sort), « New board », and each board's « … » menu |
+| `/boards/[id]` | needs a session. A board: its lists and cards, the card filter, its « … » menu and description               |
 
 **Sessions**: the API sets an `httpOnly` cookie, so the front end never reads the token. `src/proxy.ts` sends a visitor without the cookie from `/boards…` to `/login?next=…`; it only checks that the cookie is there. The API checks that it is valid: any request answered 401 (expired session) clears the cache and goes to `/login?next=…` too, except on `/login` and `/signup`, where a 401 is a form error. Signing out reloads `/login`, even when the session had already expired. `/login` and `/signup` are never redirected by the proxy, so a stale cookie cannot cause a loop: they move on by themselves when `GET /auth/me` answers. Without the cookie they show the form at once and ask nothing; with it they show only the dot grid until the answer, so a signed-in user never sees the form flash. Likewise `/boards` and a board's page show nothing until the user is known. `next` is only followed when, resolved as the browser would, it stays on this site (`safeNext()`, `src/features/auth/redirect.ts`).
 
@@ -84,13 +84,13 @@ Playwright starts the built API on port 3100, with its own database (`kanbase_we
 
 Run in `apps/web`, or from the repository root with `-w @kanbase/web`.
 
-| Command                           | Effect                        |
-| --------------------------------- | ----------------------------- |
-| `npm run build`                   | production build              |
-| `npm run start`                   | runs the build on port 3001   |
-| `npm run lint`                    | oxlint, with type-aware rules |
-| `npm run typecheck`               | `tsc --noEmit`                |
-| `npm run format` / `format:check` | Prettier                      |
+| Command                           | Effect                                                                                                     |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `npm run build`                   | production build                                                                                           |
+| `npm run start`                   | runs the build on port 3001                                                                                |
+| `npm run lint`                    | oxlint, with type-aware rules                                                                              |
+| `npm run typecheck`               | `next typegen && tsc --noEmit` (route types such as `PageProps` come from Next, generated without a build) |
+| `npm run format` / `format:check` | Prettier                                                                                                   |
 
 ## Layout
 

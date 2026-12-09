@@ -79,13 +79,13 @@ podman compose up -d --build
 
 Run from the repository root:
 
-| Command             | Effect                                            |
-| ------------------- | ------------------------------------------------- |
-| `npm run build`     | builds every workspace                            |
-| `npm run lint`      | oxlint on every workspace                         |
-| `npm run typecheck` | `tsc --noEmit` on every workspace                 |
-| `npm test`          | unit tests of the API and the front end           |
-| `npm run test:e2e`  | API end-to-end tests, on a real Postgres database |
+| Command             | Effect                                                        |
+| ------------------- | ------------------------------------------------------------- |
+| `npm run build`     | builds every workspace                                        |
+| `npm run lint`      | oxlint on every workspace                                     |
+| `npm run typecheck` | `tsc --noEmit` on every workspace (web: after `next typegen`) |
+| `npm test`          | unit tests of the API and the front end                       |
+| `npm run test:e2e`  | API end-to-end tests, on a real Postgres database             |
 
 The other commands (database, Playwright tests, debug mode) are in [apps/api/README.md](apps/api/README.md) and [apps/web/README.md](apps/web/README.md).
 

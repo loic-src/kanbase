@@ -12,18 +12,18 @@ packages/shared/  types partagés front/API, compilé par tsc vers dist/
 
 Depuis la racine :
 
-| Commande | Effet |
-| --- | --- |
-| `npm install` | installe tout, compile `packages/shared` et génère le client Prisma (postinstall) |
-| `podman compose up -d db` | démarre Postgres seul (base de dev `kanbase`), pour travailler avec `npm run start:dev` |
-| `podman compose up -d --build` | stack complète en conteneurs : Postgres, migrations (`migrate`), API sur le port 3000 |
-| `npm run build` | build shared, API puis web |
-| `npm run lint` | oxlint (type-aware) sur chaque workspace |
-| `npm run format:check` | Prettier sur chaque workspace (config unique : `.prettierrc` à la racine) |
-| `npm run typecheck` | `tsc --noEmit` sur chaque workspace |
-| `npm test` | tests unitaires de l'API et du web (Vitest) |
-| `npm run test:e2e` | tests e2e de l'API (Vitest + Supertest) |
-| `npm run test:e2e:web` | tests Playwright du web contre la vraie API (après `npm run build`) |
+| Commande                       | Effet                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm install`                  | installe tout, compile `packages/shared` et génère le client Prisma (postinstall)                                                           |
+| `podman compose up -d db`      | démarre Postgres seul (base de dev `kanbase`), pour travailler avec `npm run start:dev`                                                     |
+| `podman compose up -d --build` | stack complète en conteneurs : Postgres, migrations (`migrate`), API sur le port 3000                                                       |
+| `npm run build`                | build shared, API puis web                                                                                                                  |
+| `npm run lint`                 | oxlint (type-aware) sur chaque workspace                                                                                                    |
+| `npm run format:check`         | Prettier sur chaque workspace (config unique : `.prettierrc` à la racine)                                                                   |
+| `npm run typecheck`            | `tsc --noEmit` sur chaque workspace (le web lance d'abord `next typegen` : les types de routes comme `PageProps` n'existent pas sans build) |
+| `npm test`                     | tests unitaires de l'API et du web (Vitest)                                                                                                 |
+| `npm run test:e2e`             | tests e2e de l'API (Vitest + Supertest)                                                                                                     |
+| `npm run test:e2e:web`         | tests Playwright du web contre la vraie API (après `npm run build`)                                                                         |
 
 Dans `apps/api` : `npm run start:dev`, `npm run format`, `npm run format:check`,
 `npm run db:migrate` (crée et applique une migration), `npm run prisma:generate`.
