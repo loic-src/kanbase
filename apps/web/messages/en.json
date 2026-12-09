@@ -164,7 +164,14 @@
     "signup": "Couldn’t create your account.",
     "retry": "Retry",
     "close": "Close",
-    "listColor": "The list’s colour couldn’t be changed."
+    "listColor": "The list’s colour couldn’t be changed.",
+    "cardTitle": "The card’s title couldn’t be saved.",
+    "cardPriority": "The card’s priority couldn’t be changed.",
+    "cardDueDate": "The card’s due date couldn’t be changed.",
+    "cardMove": "The card couldn’t be moved.",
+    "cardArchive": "The card couldn’t be archived.",
+    "cardRestore": "The card couldn’t be restored.",
+    "cardDelete": "The card couldn’t be deleted."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",

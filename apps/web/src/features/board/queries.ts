@@ -4,6 +4,7 @@ import type {
   BoardDetail,
   Card,
   List,
+  UpdateCardRequest,
   UpdateListRequest,
 } from '@kanbase/shared';
 import {
@@ -85,6 +86,57 @@ export function useDeleteList(boardId: string) {
     mutationFn: async (id: string) => {
       try {
         await apiFetch<void>(`/lists/${id}`, { method: 'DELETE' });
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
+    ...boardRefresh(queryClient, boardId),
+  });
+}
+
+/** Changes a card (title, priority, due date, list, archived). */
+export function useUpdateCard(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...request }: UpdateCardRequest & { id: string }) =>
+      apiFetch<Card>(`/cards/${id}`, { method: 'PATCH', body: request }),
+    ...boardRefresh(queryClient, boardId),
+  });
+}
+
+/**
+ * Moves a card to the bottom of a list of another board, then loads both
+ * boards again.
+ */
+export function useMoveCardToBoard(boardId: string) {
+  const queryClient = useQueryClient();
+  const refresh = (id: string) =>
+    queryClient.invalidateQueries({ queryKey: boardKey(id), exact: true });
+  return useMutation({
+    mutationFn: ({
+      id,
+      listId,
+    }: {
+      id: string;
+      listId: string;
+      toBoardId: string;
+    }) => apiFetch<Card>(`/cards/${id}`, { method: 'PATCH', body: { listId } }),
+    onSuccess: (_, { toBoardId }) =>
+      Promise.all([refresh(boardId), refresh(toBoardId)]),
+    onError: (error: unknown) => {
+      if (error instanceof ApiError && error.status === 404)
+        void refresh(boardId);
+    },
+  });
+}
+
+/** Deletes a card. One already gone (404) counts as deleted. */
+export function useDeleteCard(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await apiFetch<void>(`/cards/${id}`, { method: 'DELETE' });
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 404)) throw error;
       }

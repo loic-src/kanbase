@@ -8,6 +8,13 @@ import { FailureToast } from '../components/ui/toast';
 /** The actions whose technical failure (network, server) a toast reports. */
 export type FailureId =
   | 'cardAdd'
+  | 'cardTitle'
+  | 'cardPriority'
+  | 'cardDueDate'
+  | 'cardMove'
+  | 'cardArchive'
+  | 'cardRestore'
+  | 'cardDelete'
   | 'listAdd'
   | 'listRename'
   | 'listMove'

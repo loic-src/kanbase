@@ -164,7 +164,14 @@
     "signup": "Le compte n’a pas pu être créé.",
     "retry": "Réessayer",
     "close": "Fermer",
-    "listColor": "La couleur de la liste n’a pas pu être changée."
+    "listColor": "La couleur de la liste n’a pas pu être changée.",
+    "cardTitle": "Le titre de la carte n’a pas pu être enregistré.",
+    "cardPriority": "La priorité de la carte n’a pas pu être changée.",
+    "cardDueDate": "L’échéance de la carte n’a pas pu être changée.",
+    "cardMove": "La carte n’a pas pu être déplacée.",
+    "cardArchive": "La carte n’a pas pu être archivée.",
+    "cardRestore": "La carte n’a pas pu être restaurée.",
+    "cardDelete": "La carte n’a pas pu être supprimée."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
