@@ -1,7 +1,8 @@
 -- The front reads the stored colours from this version on. Until now it
 -- showed the old rules, so lists and boards created or moved since
--- list_board_color showed another colour than the one stored. No client
--- could choose a colour yet: filling them in again keeps what users saw.
+-- list_board_color showed another colour than the one stored. The front
+-- could not choose a colour yet (only a direct call to the API could):
+-- filling them in again keeps what users saw.
 
 -- Backfill: the colours shown until now. A list took its board's position
 -- rank: turquoise, red, orange, again (ties broken by id). A board took the
