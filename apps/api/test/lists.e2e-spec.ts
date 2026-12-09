@@ -54,7 +54,7 @@ describe('Lists (e2e)', () => {
         boardId: board.id,
         title: 'Bloqué',
         position: 4,
-        color: 'TURQUOISE',
+        color: 'VIOLET',
       });
       expect(titles(await getBoard(ada, board.id))).toEqual([
         'À faire',
@@ -171,6 +171,81 @@ describe('Lists (e2e)', () => {
 
     it('returns 404 for an unknown list', async () => {
       await ada.patch(`/lists/${UNKNOWN_ID}`).send({ title: 'x' }).expect(404);
+    });
+  });
+
+  describe('colour', () => {
+    const add = (body: object = {}) =>
+      ada
+        .post('/lists')
+        .send({ boardId: board.id, title: 'Nouvelle', ...body })
+        .expect(201)
+        .then((res) => res.body as { id: string; color: string });
+    const recolour = (id: string, body: object) =>
+      ada.patch(`/lists/${id}`).send(body).expect(200);
+
+    it('creates a list in the chosen colour, shown on the board', async () => {
+      const list = await add({ color: 'VIOLET' });
+
+      expect(list.color).toBe('VIOLET');
+      const detail = await getBoard(ada, board.id);
+      expect(detail.lists.map((l) => l.color)).toEqual([
+        'TURQUOISE',
+        'RED',
+        'ORANGE',
+        'VIOLET',
+      ]);
+    });
+
+    it("gives a new list the colour after the last list's", async () => {
+      expect((await add()).color).toBe('VIOLET');
+      await recolour(board.lists[2].id, { position: 99, color: 'GRAY' });
+      expect((await add()).color).toBe('TURQUOISE');
+    });
+
+    it('takes the last list by position, not the newest', async () => {
+      await recolour(board.lists[1].id, { position: 99 });
+
+      expect((await add()).color).toBe('ORANGE');
+    });
+
+    it('breaks a tie of positions by id', async () => {
+      const [, doing, done] = board.lists;
+      await recolour(doing.id, { position: 99, color: 'BLUE' });
+      await recolour(done.id, { position: 99, color: 'PINK' });
+      const last = doing.id > done.id ? 'BLUE' : 'PINK';
+
+      expect((await add()).color).toBe(last === 'BLUE' ? 'GREEN' : 'GRAY');
+    });
+
+    it('gives turquoise when the board has no list', async () => {
+      for (const list of board.lists) {
+        await ada.delete(`/lists/${list.id}`).expect(204);
+      }
+
+      expect((await add()).color).toBe('TURQUOISE');
+    });
+
+    it('keeps the chosen colour when the list moves', async () => {
+      const [todo] = board.lists;
+      await recolour(todo.id, { color: 'GREEN' });
+      const res = await recolour(todo.id, { position: 10 });
+
+      expect(res.body.color).toBe('GREEN');
+    });
+
+    it('returns 400 for a null or unknown colour', async () => {
+      const [todo] = board.lists;
+      for (const color of [null, 'green', 'BLACK']) {
+        await ada
+          .post('/lists')
+          .send({ boardId: board.id, title: 'X', color })
+          .expect(400);
+        await ada.patch(`/lists/${todo.id}`).send({ color }).expect(400);
+      }
+      const detail = await getBoard(ada, board.id);
+      expect(detail.lists).toHaveLength(3);
+      expect(detail.lists[0].color).toBe('TURQUOISE');
     });
   });
 
