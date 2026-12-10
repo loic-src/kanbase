@@ -17,6 +17,7 @@ import { useFailureToast } from '../../lib/use-failure-toast';
 import { useUpdateCard } from '../board/queries';
 import { CardTitleField } from './card-title-field';
 import { DeleteCardDialog } from './delete-card-dialog';
+import { DueDateField } from './due-date-field';
 import { ListPicker } from './list-picker';
 import { PrioritySelect } from './priority-select';
 import type { BoardCard, BoardList } from './find-card';
@@ -134,6 +135,7 @@ export function CardModal({
           <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-7" />
           <div className="flex flex-[1_1_208px] flex-col gap-4">
             <PrioritySelect boardId={board.id} card={card} />
+            <DueDateField boardId={board.id} card={card} />
             <ListPicker board={board} card={card} onLeaving={onLeaving} />
             <div className="flex flex-col gap-2 border-t border-line pt-4">
               {card.archived ? (

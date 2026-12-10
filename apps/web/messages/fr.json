@@ -209,6 +209,10 @@
     "deleteTitle": "Supprimer la carte ?",
     "deleteText": "« {title} » et sa checklist seront supprimées définitivement. Pour la retirer du tableau sans la perdre, archivez-la.",
     "deleteConfirm": "Supprimer la carte",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "dueDate": "Échéance",
+    "noDueDate": "Aucune échéance",
+    "clearDueDate": "Effacer l’échéance",
+    "pickDueDate": "Choisir l’échéance"
   }
 }

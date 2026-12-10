@@ -816,6 +816,14 @@ describe('BoardPage, the card modal', () => {
       name: 'Envoyer le devis',
     });
     expect(modal.textContent).toContain('Dans la liste À faire');
+    expect(
+      within(modal)
+        .getAllByRole('button')
+        .map((button) =>
+          button.getAttribute('aria-labelledby') ? button.textContent : null,
+        )
+        .filter(Boolean),
+    ).toEqual(['Haute', 'Aucune échéance', 'À faire']);
     expect(push).toHaveBeenCalledWith('/boards/b1?card=c1', { scroll: false });
   });
 
