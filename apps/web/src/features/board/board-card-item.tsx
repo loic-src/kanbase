@@ -3,11 +3,14 @@
 import { richTextPlainText, type Priority } from '@kanbase/shared';
 import { AlignLeft, CalendarDays, Clock, SquareCheck } from 'lucide-react';
 import { useFormatter, useNow, useTimeZone, useTranslations } from 'next-intl';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import Link from 'next/link';
 import type { MouseEvent } from 'react';
 import { Badge } from '../../components/ui/badge';
 import { cn } from '../../lib/utils';
 import type { BoardCard } from './card-filter';
+import { motion } from './drag-motion';
 import { isOverdue } from './due-date';
 
 const TONES = {
@@ -19,21 +22,10 @@ const TONES = {
 const icon = 'size-3.5 shrink-0';
 
 /**
- * A card in its list (design system kb-card): its title, then the details
- * it has (no line without any): priority (optional), due date, checklist
- * progress and a sign of a description. Its title is a link to the card's
- * address that covers the whole card: a click opens the modal in place
- * (`onOpen`), a middle click or Ctrl+click a new tab.
+ * A card's details (no line without any): priority (optional), due date,
+ * checklist progress and a sign of a description.
  */
-export function BoardCardItem({
-  card,
-  href,
-  onOpen,
-}: {
-  card: BoardCard;
-  href: string;
-  onOpen: () => void;
-}) {
+function CardMeta({ card }: { card: BoardCard }) {
   const t = useTranslations('Board');
   const format = useFormatter();
   // Every minute: « En retard » appears at midnight on a page left open.
@@ -66,12 +58,90 @@ export function BoardCardItem({
     );
   }
 
+  if (card.priority === null && !due && total === 0 && !described) return null;
   return (
-    <li className="card-relief relative mb-[3px] flex flex-col gap-2 rounded-lg border border-edge bg-card px-3 py-2.5 text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
+      {card.priority !== null && (
+        <Badge tone={TONES[card.priority]}>
+          {t(`priority${card.priority}`)}
+        </Badge>
+      )}
+      {due}
+      {total > 0 && (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1',
+            done === total && 'text-brand-text',
+          )}
+        >
+          <SquareCheck aria-hidden strokeWidth={1.75} className={icon} />
+          <span className="sr-only">{t('checklist')} </span>
+          {`${done}/${total}`}
+        </span>
+      )}
+      {described && (
+        <span className="inline-flex items-center" title={t('hasDescription')}>
+          <AlignLeft aria-hidden strokeWidth={1.75} className={icon} />
+          <span className="sr-only">{t('hasDescription')}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+const face =
+  'relative mb-[3px] flex flex-col gap-2 rounded-lg border border-edge bg-card px-3 py-2.5 text-ink';
+
+/**
+ * A card in its list (design system kb-card): its title, then its details.
+ * Its title is a link to the card's address that covers the whole card: a
+ * click opens the modal in place (`onOpen`), a middle click or Ctrl+click a
+ * new tab. It is dragged by the whole card (Space then the arrows from the
+ * keyboard); while it is, its place shows where it will land.
+ */
+export function BoardCardItem({
+  card,
+  href,
+  onOpen,
+}: {
+  card: BoardCard;
+  href: string;
+  onOpen: () => void;
+}) {
+  const t = useTranslations('Board');
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: card.id,
+    data: { type: 'card' },
+    attributes: { roleDescription: t('dragCard') },
+  });
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition: motion() ? transition : undefined,
+      }}
+      className={cn(
+        face,
+        'touch-manipulation has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand',
+        isDragging ? 'drag-drop' : 'card-relief',
+      )}
+    >
       <Link
         href={href}
         scroll={false}
         data-card-id={card.id}
+        aria-roledescription={attributes['aria-roledescription']}
+        aria-describedby={attributes['aria-describedby']}
+        {...listeners}
         onClick={(event: MouseEvent) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
@@ -81,37 +151,28 @@ export function BoardCardItem({
       >
         {card.title}
       </Link>
-      {(card.priority !== null || due || total > 0 || described) && (
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
-          {card.priority !== null && (
-            <Badge tone={TONES[card.priority]}>
-              {t(`priority${card.priority}`)}
-            </Badge>
-          )}
-          {due}
-          {total > 0 && (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1',
-                done === total && 'text-brand-text',
-              )}
-            >
-              <SquareCheck aria-hidden strokeWidth={1.75} className={icon} />
-              <span className="sr-only">{t('checklist')} </span>
-              {`${done}/${total}`}
-            </span>
-          )}
-          {described && (
-            <span
-              className="inline-flex items-center"
-              title={t('hasDescription')}
-            >
-              <AlignLeft aria-hidden strokeWidth={1.75} className={icon} />
-              <span className="sr-only">{t('hasDescription')}</span>
-            </span>
-          )}
-        </span>
-      )}
+      <CardMeta card={card} />
     </li>
+  );
+}
+
+/**
+ * The lifted copy of a card that follows the pointer while it is dragged,
+ * or, `flat`, a card in a lifted list.
+ */
+export function CardPreview({
+  card,
+  flat = false,
+}: {
+  card: BoardCard;
+  flat?: boolean;
+}) {
+  return (
+    <div className={cn(face, flat ? 'card-relief' : 'card-dragging')}>
+      <span className="text-sm/5 font-semibold wrap-anywhere">
+        {card.title}
+      </span>
+      <CardMeta card={card} />
+    </div>
   );
 }

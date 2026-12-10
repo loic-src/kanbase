@@ -251,3 +251,40 @@
     font-family: var(--font-sans);
   }
 }
+
+/*
+ * Drag and drop (design system kb-card--dragging, kb-drop, kb-list--dragging,
+ * kb-list-drop): the lifted copy follows the pointer in drag-orange; the
+ * place it will land keeps its size, dashed in orange.
+ */
+@utility card-dragging {
+  cursor: grabbing;
+  border: 2px solid var(--accent-orange);
+  padding: 9px 11px;
+  transform: translateY(-5px) rotate(-2deg);
+  box-shadow:
+    0 5px 0 0 var(--card-side),
+    0 18px 32px -12px rgb(0 0 0 / 0.32);
+  @media (prefers-reduced-motion: reduce) {
+    transform: translateY(-5px);
+  }
+}
+
+@utility list-dragging {
+  cursor: grabbing;
+  border: 2px solid var(--accent-orange);
+  transform: translateY(-6px) rotate(-1.5deg);
+  box-shadow: 0 18px 32px -12px rgb(0 0 0 / 0.32);
+  @media (prefers-reduced-motion: reduce) {
+    transform: translateY(-6px);
+  }
+}
+
+@utility drag-drop {
+  border: 2px dashed var(--accent-orange);
+  background: color-mix(in srgb, var(--accent-orange) 6%, transparent);
+  box-shadow: none;
+  & > * {
+    visibility: hidden;
+  }
+}

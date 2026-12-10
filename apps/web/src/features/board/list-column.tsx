@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import type { BoardDetail, Card } from '@kanbase/shared';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -13,15 +19,19 @@ import {
 import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
 import { colorHue } from '../../lib/colors';
+import { cn } from '../../lib/utils';
 import { BoardCardItem } from './board-card-item';
 import type { BoardCard } from './card-filter';
 import { CardComposer } from './card-composer';
+import { motion } from './drag-motion';
 
 /**
  * A list as a column (design system kb-list): its slab in its own colour
  * (it keeps it when it moves), title, count, then its cards and
  * « Ajouter une carte ». The caller passes the cards to show (filtered,
  * without the archived ones) and says whether its field is the open one.
+ * It is dragged by its header (pointer only: its « … » menu moves it from
+ * the keyboard); its cards are dropped in it, even when it has none.
  */
 export function ListColumn({
   boardId,
@@ -55,6 +65,16 @@ export function ListColumn({
   } as CSSProperties;
   const addButton = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
+  const {
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: list.id, data: { type: 'list' } });
+  // Not the keyboard's: Space on the « … » button would pick the list up.
+  const { onKeyDown: _keyboard, ...pointer } = listeners ?? {};
 
   useEffect(() => {
     if (!composing && refocus.current) {
@@ -65,11 +85,23 @@ export function ListColumn({
 
   return (
     <section
+      ref={setNodeRef}
       aria-labelledby={titleId}
-      style={colour}
-      className="flex w-72 shrink-0 flex-col gap-2.5 rounded-lg border border-edge bg-column px-3 pt-3 pb-3.5 text-ink"
+      style={{
+        ...colour,
+        transform: CSS.Translate.toString(transform),
+        transition: motion() ? transition : undefined,
+      }}
+      className={cn(
+        'flex w-72 shrink-0 flex-col gap-2.5 rounded-lg border border-edge bg-column px-3 pt-3 pb-3.5 text-ink',
+        isDragging && 'drag-drop',
+      )}
     >
-      <div className="flex items-center gap-2.5 pt-0.5 pb-1 pl-0.5">
+      <div
+        ref={setActivatorNodeRef}
+        {...pointer}
+        className="flex cursor-grab touch-manipulation items-center gap-2.5 pt-0.5 pb-1 pl-0.5"
+      >
         <span aria-hidden className="list-slab" />
         <h2
           id={titleId}
@@ -86,18 +118,23 @@ export function ListColumn({
         </Count>
         {actions}
       </div>
-      {cards.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {cards.map((card) => (
-            <BoardCardItem
-              key={card.id}
-              card={card}
-              href={cardHref(card.id)}
-              onOpen={() => onOpenCard(card.id)}
-            />
-          ))}
-        </ul>
-      )}
+      <SortableContext
+        items={cards.map((card) => card.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        {cards.length > 0 && (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {cards.map((card) => (
+              <BoardCardItem
+                key={card.id}
+                card={card}
+                href={cardHref(card.id)}
+                onOpen={() => onOpenCard(card.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </SortableContext>
       {composing ? (
         <CardComposer
           boardId={boardId}

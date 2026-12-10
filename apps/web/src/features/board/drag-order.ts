@@ -1,0 +1,69 @@
+import { arrayMove } from '@dnd-kit/sortable';
+
+/** The board's order during a drag: its lists, and the cards each shows. */
+export type Order = {
+  lists: string[];
+  cards: Record<string, string[]>;
+};
+
+export function orderOf<L extends { id: string }>(
+  lists: readonly L[],
+  shown: (list: L) => readonly { id: string }[],
+): Order {
+  return {
+    lists: lists.map((list) => list.id),
+    cards: Object.fromEntries(
+      lists.map((list) => [list.id, shown(list).map((card) => card.id)]),
+    ),
+  };
+}
+
+const listOf = (order: Order, cardId: string) =>
+  Object.keys(order.cards).find((list) => order.cards[list]!.includes(cardId));
+
+/**
+ * The order once the dragged card is over `overId`: a card (its place in
+ * its list, or the place after it when `after`), or a list (its end).
+ */
+export function moveCardOver(
+  order: Order,
+  cardId: string,
+  overId: string,
+  overIsList: boolean,
+  after = false,
+): Order {
+  const from = listOf(order, cardId);
+  const to = overIsList ? overId : listOf(order, overId);
+  if (!from || !to || !order.cards[to]) return order;
+  const source = order.cards[from]!;
+  if (from === to) {
+    if (overIsList) return order;
+    return {
+      ...order,
+      cards: {
+        ...order.cards,
+        [to]: arrayMove(source, source.indexOf(cardId), source.indexOf(overId)),
+      },
+    };
+  }
+  const target = order.cards[to]!;
+  const index = overIsList
+    ? target.length
+    : target.indexOf(overId) + (after ? 1 : 0);
+  return {
+    ...order,
+    cards: {
+      ...order.cards,
+      [from]: source.filter((id) => id !== cardId),
+      [to]: target.toSpliced(index, 0, cardId),
+    },
+  };
+}
+
+/** The order once the dragged list takes the place of `overId`. */
+export function moveList(order: Order, listId: string, overId: string): Order {
+  const from = order.lists.indexOf(listId);
+  const to = order.lists.indexOf(overId);
+  if (from < 0 || to < 0) return order;
+  return { ...order, lists: arrayMove(order.lists, from, to) };
+}

@@ -18,6 +18,7 @@ import { useMe } from '../auth/session';
 import { BoardActionsMenu } from '../boards/board-actions-menu';
 import { DeleteBoardDialog } from '../boards/delete-board-dialog';
 import { EditBoardDialog } from '../boards/edit-board-dialog';
+import { BoardDnd } from './board-dnd';
 import { BoardError } from './board-error';
 import {
   PRIORITY_FILTERS,
@@ -327,40 +328,48 @@ export function BoardPage({ id }: { id: string }) {
               total: lists.length,
             })}
         </output>
-        {lists.map((list, index) => (
-          <ListColumn
-            key={list.id}
-            boardId={id}
-            list={list}
-            cards={visibleCards(list.cards, filter, added)}
-            composing={composing === list.id}
-            onCompose={() => setComposing(list.id)}
-            onCloseComposer={() => setComposing(null)}
-            onCardAdded={(card) =>
-              setAdded((current) => new Set(current).add(card.id))
-            }
-            cardHref={(card) => `/boards/${id}?card=${card}`}
-            onOpenCard={openCard}
-            actions={
-              <ListActionsMenu
-                title={list.title}
-                color={list.color}
-                first={index === 0}
-                last={index === lists.length - 1}
-                moving={moving}
-                recolouring={recolouring.has(list.id)}
-                onColor={(color) => recolour(list.id, color)}
-                onRename={(button) => {
-                  opener.current = button;
-                  setRenaming(list);
-                  setRenameOpen(true);
-                }}
-                onMove={(direction) => move(list.id, direction)}
-                onDelete={(button) => remove(list, button)}
+        <BoardDnd
+          boardId={id}
+          lists={lists}
+          shown={(list) => visibleCards(list.cards, filter, added)}
+        >
+          {(columns) =>
+            columns.map(({ list, cards }, index) => (
+              <ListColumn
+                key={list.id}
+                boardId={id}
+                list={list}
+                cards={cards}
+                composing={composing === list.id}
+                onCompose={() => setComposing(list.id)}
+                onCloseComposer={() => setComposing(null)}
+                onCardAdded={(card) =>
+                  setAdded((current) => new Set(current).add(card.id))
+                }
+                cardHref={(card) => `/boards/${id}?card=${card}`}
+                onOpenCard={openCard}
+                actions={
+                  <ListActionsMenu
+                    title={list.title}
+                    color={list.color}
+                    first={index === 0}
+                    last={index === lists.length - 1}
+                    moving={moving}
+                    recolouring={recolouring.has(list.id)}
+                    onColor={(color) => recolour(list.id, color)}
+                    onRename={(button) => {
+                      opener.current = button;
+                      setRenaming(list);
+                      setRenameOpen(true);
+                    }}
+                    onMove={(direction) => move(list.id, direction)}
+                    onDelete={(button) => remove(list, button)}
+                  />
+                }
               />
-            }
-          />
-        ))}
+            ))
+          }
+        </BoardDnd>
         <NewListColumn
           buttonRef={addListButton}
           boardId={id}
