@@ -42,18 +42,32 @@ export function ArchivesDrawer({
   open,
   onOpenChange,
   onOpenCard,
+  onCloseAutoFocus,
 }: {
   board: BoardDetail;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenCard: (cardId: string) => void;
+  /** Where the focus goes once closed. */
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   const t = useTranslations('Archives');
   const openings = useOpenings(open);
   const total = archivedCards(board, '').length;
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent>
+      <DrawerContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        // A card opened from here takes the focus into its modal: the
+        // archives stay open under it.
+        onFocusOutside={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[role="dialog"], [role="alertdialog"]')
+          )
+            event.preventDefault();
+        }}
+      >
         <div className="flex items-center gap-2 pt-4 pr-4 pb-1 pl-6">
           <Archive
             aria-hidden

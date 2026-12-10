@@ -1234,3 +1234,104 @@ describe('BoardPage, the card modal', () => {
     );
   });
 });
+
+describe('BoardPage, the archives', () => {
+  const archivesButton = () =>
+    screen.getByRole('button', { name: /^Archives/ });
+  // Found by its slot: under a card's modal, it is hidden from the tree.
+  const drawer = () =>
+    document.querySelector<HTMLElement>('[data-slot="drawer-content"]')!;
+
+  it('counts the archived cards on its button', async () => {
+    await showBoard();
+    expect(archivesButton().textContent).toBe('Archives 1');
+  });
+
+  it('shows no count without any archived card', async () => {
+    answer({
+      '/auth/me': user,
+      '/boards/b1': { ...board, lists: [list('l1', 'À faire', [])] },
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    expect(archivesButton().textContent).toBe('Archives');
+  });
+
+  it('opens the archives, then gives the focus back to its button', async () => {
+    await showBoard();
+    const button = archivesButton();
+    button.focus();
+    fireEvent.click(button);
+    expect(drawer().textContent).toContain('Ancienne idée');
+    fireEvent.keyDown(drawer(), { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: /^Archives/ })).toBeNull(),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(button));
+  });
+
+  it('opens a card over the archives, and comes back to it', async () => {
+    await showBoard();
+    fireEvent.click(archivesButton());
+    fireEvent.click(
+      within(drawer()).getByRole('button', { name: 'Ancienne idée' }),
+    );
+    expect(push).toHaveBeenCalledWith(null, '', '/boards/b1?card=c3');
+    const modal = await screen.findByRole('dialog', { name: 'Ancienne idée' });
+    expect(drawer().textContent).toContain('Ancienne idée');
+    fireEvent.keyDown(modal, { key: 'Escape' });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Ancienne idée' }),
+      ).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        drawer().querySelector('[data-archived-card="c3"]'),
+      ),
+    );
+  });
+
+  it('gives the focus to the archives title when the card opened from them was restored', async () => {
+    const restored = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.map((c) => ({ ...(c as object), archived: false })),
+      })),
+    };
+    let state: unknown = board;
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'PATCH') {
+        state = restored;
+        return Promise.resolve({});
+      }
+      return Promise.resolve(state);
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(archivesButton());
+    fireEvent.click(
+      within(drawer()).getByRole('button', { name: 'Ancienne idée' }),
+    );
+    const modal = await screen.findByRole('dialog', { name: 'Ancienne idée' });
+    fireEvent.click(
+      within(modal).getAllByRole('button', { name: 'Restaurer' })[0]!,
+    );
+    await waitFor(() =>
+      expect(within(modal).queryByText('Cette carte est archivée.')).toBeNull(),
+    );
+    fireEvent.keyDown(modal, { key: 'Escape' });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Ancienne idée' }),
+      ).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        drawer().querySelector('[data-archives-title]'),
+      ),
+    );
+  });
+});
