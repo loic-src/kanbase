@@ -11,6 +11,7 @@ import { Badge } from '../../components/ui/badge';
 import { Highlighted } from '../../components/ui/highlighted';
 import { cn } from '../../lib/utils';
 import type { BoardCard } from './card-filter';
+import { DescriptionMatch } from './description-match';
 import { motion } from './drag-motion';
 import { isOverdue } from './due-date';
 
@@ -177,6 +178,7 @@ export function BoardCardItem({
       >
         <CardTitle title={card.title} />
       </Link>
+      <DescriptionMatch description={card.description} query={use(CardQuery)} />
       <CardMeta card={card} />
     </li>
   );

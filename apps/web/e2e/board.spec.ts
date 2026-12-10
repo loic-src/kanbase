@@ -148,6 +148,24 @@ test('filters the cards by text and priority', async ({ page }) => {
   ]);
 });
 
+test('shows why a card found by its description was found', async ({
+  page,
+}) => {
+  await signUp(page);
+  const id = await seedBoard(page);
+  await page.goto(`/boards/${id}`);
+
+  const cards = list(page, 'À faire').getByRole('listitem');
+  const card = cards.filter({ hasText: 'Envoyer le devis' });
+  await expect(card).not.toContainText('Avec les tarifs.');
+  await page
+    .getByRole('searchbox', { name: 'Filtrer les cartes' })
+    .fill('TARIFS');
+  await expect(cards).toHaveCount(1);
+  await expect(card).toContainText('Avec les tarifs.');
+  await expect(card.locator('mark')).toHaveText('tarifs');
+});
+
 test('edits the title and description from the page menu', async ({ page }) => {
   await signUp(page);
   const id = await seedBoard(page);

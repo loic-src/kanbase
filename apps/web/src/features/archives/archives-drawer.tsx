@@ -27,6 +27,7 @@ import { isTechnicalError } from '../../lib/api-errors';
 import { colorHue } from '../../lib/colors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { PRIORITY_TONES } from '../board/board-card-item';
+import { DescriptionMatch } from '../board/description-match';
 import { useUpdateCard } from '../board/queries';
 import { useOpenings } from '../boards/use-openings';
 import { DeleteCardDialog } from '../card/delete-card-dialog';
@@ -341,6 +342,7 @@ function ArchivedRow({
       >
         <Highlighted text={card.title} query={query} />
       </button>
+      <DescriptionMatch description={card.description} query={query} />
       <span className="flex flex-wrap items-center gap-2 text-xs/4 text-ink-muted">
         {card.priority !== null && (
           <Badge tone={PRIORITY_TONES[card.priority]}>
