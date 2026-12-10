@@ -1,21 +1,32 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { useOpenCard } from './use-open-card';
 
-const push = vi.fn();
-const replace = vi.fn();
-const back = vi.fn();
 let search = '';
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace, back }),
   usePathname: () => '/boards/b1',
   useSearchParams: () => new URLSearchParams(search),
 }));
 
+// The history entry is written at once (no server round trip, which a
+// quick close could beat), and Next follows it in useSearchParams.
+let push: MockInstance;
+let replace: MockInstance;
+let back: MockInstance;
+
 beforeEach(() => {
-  push.mockReset();
-  replace.mockReset();
-  back.mockReset();
+  push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
+  replace = vi
+    .spyOn(window.history, 'replaceState')
+    .mockImplementation(() => {});
+  back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
   search = '';
 });
 
@@ -30,7 +41,7 @@ describe('useOpenCard', () => {
     const { result } = renderHook(() => useOpenCard());
     act(() => result.current.open('c1'));
     expect(result.current.cardId).toBe('c1');
-    expect(push).toHaveBeenCalledWith('/boards/b1?card=c1', { scroll: false });
+    expect(push).toHaveBeenCalledWith(null, '', '/boards/b1?card=c1');
   });
 
   it('goes back on close when it opened the card itself', () => {
@@ -48,7 +59,7 @@ describe('useOpenCard', () => {
     act(() => result.current.close());
     expect(result.current.cardId).toBeNull();
     expect(back).not.toHaveBeenCalled();
-    expect(replace).toHaveBeenCalledWith('/boards/b1', { scroll: false });
+    expect(replace).toHaveBeenCalledWith(null, '', '/boards/b1');
   });
 
   it('follows the address when it changes (Back, Forward)', () => {

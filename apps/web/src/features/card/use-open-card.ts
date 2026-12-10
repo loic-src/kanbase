@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 
 /**
@@ -8,9 +8,11 @@ import { useCallback, useState } from 'react';
  * closes it, a reload opens it again and the link can be shared. Closing
  * goes back only when this page opened the card itself; from a link (a
  * new tab, a reload), it takes `?card` out instead, never leaving the page.
+ * The address is written with the native History API, which Next follows
+ * in useSearchParams: at once, without the server round trip of
+ * router.push, which a quick close could beat (Back then left the board).
  */
 export function useOpenCard() {
-  const router = useRouter();
   const pathname = usePathname();
   const fromAddress = useSearchParams().get('card');
   const [cardId, setCardId] = useState(fromAddress);
@@ -29,22 +31,24 @@ export function useOpenCard() {
     (id: string) => {
       setPushed(true);
       setCardId(id);
-      router.push(`${pathname}?card=${encodeURIComponent(id)}`, {
-        scroll: false,
-      });
+      window.history.pushState(
+        null,
+        '',
+        `${pathname}?card=${encodeURIComponent(id)}`,
+      );
     },
-    [router, pathname],
+    [pathname],
   );
 
   const close = useCallback(() => {
     setCardId(null);
     if (pushed) {
       setPushed(false);
-      router.back();
+      window.history.back();
     } else {
-      router.replace(pathname, { scroll: false });
+      window.history.replaceState(null, '', pathname);
     }
-  }, [router, pathname, pushed]);
+  }, [pathname, pushed]);
 
   return { cardId, open, close };
 }

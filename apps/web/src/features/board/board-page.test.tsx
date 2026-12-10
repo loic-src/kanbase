@@ -7,7 +7,15 @@ import {
 } from '@testing-library/react';
 import type { Priority } from '@kanbase/shared';
 import { onlineManager } from '@tanstack/react-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { ME_KEY } from '../auth/session';
@@ -21,15 +29,17 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 vi.mock('../../i18n/locale-provider', () => ({ useChangeLocale: vi.fn() }));
 const replace = vi.fn();
 const refresh = vi.fn();
-const push = vi.fn();
-const back = vi.fn();
 let search = '';
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace, refresh, push, back }),
+  useRouter: () => ({ replace, refresh }),
   usePathname: () => '/boards/b1',
   useSearchParams: () => new URLSearchParams(search),
 }));
 const api = vi.mocked(apiFetch);
+// The card's address goes through the native History API (useOpenCard).
+let push: MockInstance;
+let replaceState: MockInstance;
+let back: MockInstance;
 
 const user = {
   id: 'u1',
@@ -111,8 +121,11 @@ beforeEach(() => {
   api.mockReset();
   replace.mockReset();
   refresh.mockReset();
-  push.mockReset();
-  back.mockReset();
+  push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
+  replaceState = vi
+    .spyOn(window.history, 'replaceState')
+    .mockImplementation(() => {});
+  back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
   search = '';
   stubMatchMedia(false);
 });
@@ -824,7 +837,7 @@ describe('BoardPage, the card modal', () => {
         )
         .filter(Boolean),
     ).toEqual(['Haute', 'Aucune échéance', 'À faire']);
-    expect(push).toHaveBeenCalledWith('/boards/b1?card=c1', { scroll: false });
+    expect(push).toHaveBeenCalledWith(null, '', '/boards/b1?card=c1');
   });
 
   it('closes with Escape, going back, and gives the focus back to the card', async () => {
@@ -852,7 +865,7 @@ describe('BoardPage, the card modal', () => {
     await showBoard();
     await screen.findByText('Cette carte n’existe plus.');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(replace).toHaveBeenCalledWith('/boards/b1', { scroll: false });
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/boards/b1');
   });
 
   it('waits for a fresh board before saying a linked card is gone', async () => {

@@ -54,6 +54,25 @@ test('opens a card at its own address, which a reload opens again', async ({
   await expect(page).not.toHaveURL(/card=/);
 });
 
+test('saves a changed title when the modal is closed with a click outside', async ({
+  page,
+}) => {
+  await signUp(page);
+  await boardWithCard(page);
+  await page.getByRole('link', { name: 'Réserver la salle' }).click();
+  const title = modal(page).getByRole('textbox', { name: 'Titre de la carte' });
+  await title.fill('Réserver la grande salle');
+  await page.mouse.click(10, 600);
+  await expect(modal(page)).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: 'Réserver la grande salle' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole('link', { name: 'Réserver la grande salle' }),
+  ).toBeVisible();
+});
+
 test('changes the title, the priority and the due date', async ({ page }) => {
   await signUp(page);
   await boardWithCard(page);
