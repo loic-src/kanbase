@@ -223,6 +223,7 @@
     "delete": "Supprimer",
     "deleteTitle": "Supprimer la carte ?",
     "deleteText": "« {title} » et sa checklist seront supprimées définitivement. Pour la retirer du tableau sans la perdre, archivez-la.",
+    "deleteArchivedText": "« {title} » et sa checklist seront supprimées définitivement.",
     "deleteConfirm": "Supprimer la carte",
     "cancel": "Annuler",
     "dueDate": "Échéance",

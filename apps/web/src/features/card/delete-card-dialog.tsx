@@ -15,7 +15,8 @@ import { useOpenings } from '../boards/use-openings';
 import { useDeleteCard } from '../board/queries';
 
 /**
- * « Supprimer la carte ? », from its modal. Waits for the API (a card
+ * « Supprimer la carte ? », from its modal or the archives (an archived
+ * card is not advised to be archived). Waits for the API (a card
  * already gone counts as deleted): the board reloads without the card and
  * its modal closes, `onLeaving` having said it would. A failure goes to a
  * toast and the dialog stays open.
@@ -26,21 +27,34 @@ export function DeleteCardDialog({
   open,
   onOpenChange,
   onLeaving,
+  returnFocus,
 }: {
   boardId: string;
-  card: { id: string; title: string };
+  card: { id: string; title: string; archived?: boolean };
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onLeaving: () => () => void;
+  /** Where the focus goes once closed (default: the button that opened it). */
+  returnFocus?: () => HTMLElement | null;
 }) {
   const t = useTranslations('Card');
   const openings = useOpenings(open);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          const target = returnFocus?.();
+          if (target) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
+      >
         <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
         <AlertDialogDescription>
-          {t('deleteText', { title: card.title })}
+          {t(card.archived ? 'deleteArchivedText' : 'deleteText', {
+            title: card.title,
+          })}
         </AlertDialogDescription>
         <DeleteCardActions
           key={openings}

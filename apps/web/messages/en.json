@@ -223,6 +223,7 @@
     "delete": "Delete",
     "deleteTitle": "Delete the card?",
     "deleteText": "“{title}” and its checklist will be deleted for good. To take it off the board without losing it, archive it.",
+    "deleteArchivedText": "“{title}” and its checklist will be deleted for good.",
     "deleteConfirm": "Delete the card",
     "cancel": "Cancel",
     "dueDate": "Due date",
