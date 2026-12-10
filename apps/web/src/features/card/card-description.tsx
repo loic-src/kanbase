@@ -1,49 +1,32 @@
 'use client';
 
-import type { Card } from '@kanbase/shared';
+import {
+  DESCRIPTION_MAX,
+  richTextLength,
+  type Card,
+  type RichTextDoc,
+} from '@kanbase/shared';
 import { AlignLeft, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
-import { Markdown } from '../../components/ui/markdown';
-import { EditorFrame } from '../../components/ui/rich-text/editor-frame';
-import { normalizeMarkdown } from '../../components/ui/rich-text/extensions';
-import { isRichTextSafe } from '../../components/ui/rich-text/markdown-support';
+import { RichText } from '../../components/ui/rich-text/rich-text';
 import {
   RichTextEditor,
   type RichTextHandle,
 } from '../../components/ui/rich-text/rich-text-editor';
-import { Segmented } from '../../components/ui/segmented';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { useUpdateCard } from '../board/queries';
 import { CardSection } from './card-section';
-import {
-  useDescriptionMode,
-  type DescriptionMode,
-} from './use-description-mode';
-
-export const DESCRIPTION_MAX = 10000;
-
-/** What is being edited: the mode, and the Markdown it started from. */
-type Draft = { mode: DescriptionMode; source: string };
 
 /**
- * The card's description (design system Description), in Markdown: shown
- * rendered, with Edit; without one, « Ajouter une description… ». Edited
- * in the Texte mode (rich text) or the Markdown mode (the source), the
- * last one chosen kept in the browser; what the Texte mode would lose
- * opens in Markdown. Save or Ctrl + Enter sends it (trimmed; emptied:
- * null; unchanged: nothing), Cancel or Escape puts it back without closing
- * the modal.
+ * The card's description (design system Description), a rich text: shown
+ * as is, with Edit; without one, « Ajouter une description… ». Edited in
+ * the rich text editor: Save or Ctrl + Enter sends the document (emptied:
+ * null; untouched: nothing; over 10 000 characters: an error in the form),
+ * Cancel or Escape puts it back without closing the modal.
  */
 export function CardDescription({
   boardId,
@@ -56,80 +39,41 @@ export function CardDescription({
   const update = useUpdateCard(boardId);
   const { fail, clear } = useFailureToast();
   const titleId = useId();
-  const [preferred, setPreferred] = useDescriptionMode();
-  // null: not editing. In Markdown mode, `source` follows the typing; in
-  // Texte mode it is what the editor started from.
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const [tooLong, setTooLong] = useState<number | null>(null);
-  // Where the focus goes next: into the editor, or back to what opened it.
-  // A new object per request, so asking twice for the same place still runs.
-  const [focus, setFocus] = useState<{ to: 'editor' | 'opener' } | null>(null);
-  const source = useRef<HTMLTextAreaElement>(null);
-  const richText = useRef<RichTextHandle | null>(null);
+  const editor = useRef<RichTextHandle | null>(null);
+  // The document as the editor first gave it: what « untouched » means.
+  const start = useRef<string | null>(null);
+  // Back to what opened the editor once it closes. A new object per
+  // request, so asking twice still runs.
+  const [focusOpener, setFocusOpener] = useState<object | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (focus?.to === 'editor') {
-      source.current?.focus();
-      // The rich text editor may not be ready yet: onReady focuses it then.
-      richText.current?.focus();
-    }
-    if (focus?.to === 'opener') opener.current?.focus();
-  }, [focus]);
-
-  const textAvailable = useMemo(
-    () => draft !== null && isRichTextSafe(draft.source),
-    // In Texte mode the source is not typed: checked once, when it starts.
-    [draft],
-  );
+    if (focusOpener) opener.current?.focus();
+  }, [focusOpener]);
 
   const open = () => {
-    const start = card.description ?? '';
-    richText.current = null;
-    setDraft({
-      mode: preferred === 'text' && isRichTextSafe(start) ? 'text' : 'markdown',
-      source: start,
-    });
+    editor.current = null;
     setTooLong(null);
-    setFocus({ to: 'editor' });
+    setEditing(true);
   };
   const close = () => {
-    setDraft(null);
+    setEditing(false);
     setTooLong(null);
-    setFocus({ to: 'opener' });
+    setFocusOpener({});
   };
 
-  const typed = (): string =>
-    draft?.mode === 'text'
-      ? (richText.current?.getMarkdown() ?? draft.source)
-      : (draft?.source ?? '');
-
-  const switchMode = (mode: DescriptionMode) => {
-    if (!draft || mode === draft.mode) return;
-    const markdown = typed();
-    richText.current = null;
-    setDraft({ mode, source: markdown });
-    setPreferred(mode);
-    setFocus({ to: 'editor' });
-  };
-
-  const unchanged = (description: string | null, mode: DescriptionMode) =>
-    description === card.description ||
-    // The Texte mode writes Markdown its own way (`*` lists become `-`…).
-    (mode === 'text' &&
-      (description ?? '') === normalizeMarkdown(card.description ?? '').trim());
-
-  const save = (text: string, mode: DescriptionMode) => {
-    const description = text.trim() || null;
-    if (unchanged(description, mode)) {
+  const save = (description: RichTextDoc | null) => {
+    if (JSON.stringify(description) === start.current) {
       clear('cardDescription');
       close();
       return;
     }
-    // The Markdown mode's field stops at the limit; the Texte mode cannot.
-    if (description !== null && description.length > DESCRIPTION_MAX) {
-      setTooLong(description.length);
+    const length = richTextLength(description);
+    if (length > DESCRIPTION_MAX) {
+      setTooLong(length);
       return;
     }
     setTooLong(null);
@@ -143,18 +87,21 @@ export function CardDescription({
         },
         (reason: unknown) => {
           if (isTechnicalError(reason))
-            fail('cardDescription', () => save(text, mode));
+            fail('cardDescription', () => save(description));
         },
       )
       .finally(() => setSending(false));
   };
 
+  const saveTyped = () => {
+    if (!sending && editor.current) save(editor.current.getDoc());
+  };
+
   /** Ctrl/Cmd + Enter saves, Escape cancels; true when handled. */
-  const onKey = (event: KeyboardEvent | ReactKeyboardEvent): boolean => {
-    if (!draft) return false;
+  const onKeyDown = (event: KeyboardEvent): boolean => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      if (!sending) save(typed(), draft.mode);
+      saveTyped();
       return true;
     }
     if (event.key === 'Escape' && !sending) {
@@ -164,33 +111,13 @@ export function CardDescription({
     return false;
   };
 
-  const modeSwitch = draft && (
-    <Segmented
-      label={t('descriptionMode')}
-      value={draft.mode}
-      onValueChange={switchMode}
-      options={[
-        {
-          value: 'text',
-          label: t('descriptionText'),
-          disabled: sending || !textAvailable,
-        },
-        {
-          value: 'markdown',
-          label: t('descriptionMarkdown'),
-          disabled: sending,
-        },
-      ]}
-    />
-  );
-
   return (
     <CardSection
       icon={AlignLeft}
       title={t('description')}
       titleId={titleId}
       aside={
-        !draft &&
+        !editing &&
         card.description !== null && (
           <Button ref={opener} variant="ghost" size="sm" onClick={open}>
             <Pencil aria-hidden strokeWidth={1.75} />
@@ -199,50 +126,19 @@ export function CardDescription({
         )
       }
     >
-      {draft ? (
+      {editing ? (
         <>
-          {draft.mode === 'text' ? (
-            <RichTextEditor
-              initialMarkdown={draft.source}
-              labelledBy={titleId}
-              readOnly={sending}
-              onReady={(handle) => {
-                richText.current = handle;
-                handle.focus();
-              }}
-              onKeyDown={onKey}
-              toolbarEnd={modeSwitch}
-            />
-          ) : (
-            <EditorFrame
-              end={modeSwitch}
-              bar={
-                <span className="font-mono text-xs/4 text-ink-muted">
-                  {t('descriptionHint')}
-                </span>
-              }
-            >
-              <textarea
-                ref={source}
-                aria-labelledby={titleId}
-                maxLength={DESCRIPTION_MAX}
-                readOnly={sending}
-                value={draft.source}
-                // Escape here cancels the editing, not the modal.
-                data-own-escape=""
-                onChange={(event) =>
-                  setDraft({ mode: 'markdown', source: event.target.value })
-                }
-                onKeyDown={onKey}
-                className="m-0 block min-h-45 w-full resize-y rounded-b-md border-0 bg-transparent px-3.5 py-3 font-mono text-[13px]/[22px] whitespace-pre-wrap text-ink outline-hidden"
-              />
-            </EditorFrame>
-          )}
-          {draft.mode === 'markdown' && !textAvailable && (
-            <p className="m-0 text-xs text-ink-muted">
-              {t('descriptionTextUnavailable')}
-            </p>
-          )}
+          <RichTextEditor
+            initialDoc={card.description}
+            labelledBy={titleId}
+            readOnly={sending}
+            onReady={(handle) => {
+              editor.current = handle;
+              start.current = JSON.stringify(handle.getDoc());
+              handle.focus();
+            }}
+            onKeyDown={onKeyDown}
+          />
           {tooLong !== null && (
             <Alert>{t('descriptionTooLong', { count: tooLong })}</Alert>
           )}
@@ -251,7 +147,7 @@ export function CardDescription({
               variant="primary"
               size="sm"
               busy={sending}
-              onClick={() => save(typed(), draft.mode)}
+              onClick={saveTyped}
             >
               {t('save')}
             </Button>
@@ -278,7 +174,7 @@ export function CardDescription({
           {t('addDescription')}
         </button>
       ) : (
-        <Markdown source={card.description} />
+        <RichText doc={card.description} />
       )}
     </CardSection>
   );

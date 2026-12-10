@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { RichTextDoc } from '@kanbase/shared';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
+import { richDoc } from '../../test/rich-text';
 import { CardDescription } from './card-description';
-import { DESCRIPTION_MODE_KEY } from './use-description-mode';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
@@ -11,7 +12,7 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 }));
 const api = vi.mocked(apiFetch);
 
-const card = (description: string | null) => ({
+const card = (description: RichTextDoc | null) => ({
   id: 'c1',
   listId: 'l1',
   title: 'Galerie',
@@ -22,50 +23,67 @@ const card = (description: string | null) => ({
   archived: false,
 });
 
-function show(description: string | null) {
+const ALBUMS: RichTextDoc = {
+  type: 'doc',
+  content: [
+    {
+      type: 'heading',
+      attrs: { level: 3 },
+      content: [{ type: 'text', text: 'Albums' }],
+    },
+    {
+      type: 'bulletList',
+      content: [{ type: 'listItem', content: richDoc('Mariages').content }],
+    },
+  ],
+};
+
+function show(description: RichTextDoc | null) {
   return renderIntl(<CardDescription boardId="b1" card={card(description)} />);
 }
 
-const editor = () =>
-  screen.getByRole('textbox', { name: 'Description' }) as HTMLTextAreaElement;
+const editor = () => screen.getByRole('textbox', { name: 'Description' });
 const patches = () =>
   api.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+
+async function edit(description: RichTextDoc | null) {
+  show(description);
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: description === null ? 'Ajouter une description…' : 'Modifier',
+    }),
+  );
+  await waitFor(() => expect(document.activeElement).toBe(editor()));
+}
+
+const bulleted = (text: string): RichTextDoc => ({
+  type: 'doc',
+  content: [
+    {
+      type: 'bulletList',
+      content: [{ type: 'listItem', content: richDoc(text).content }],
+    },
+  ],
+});
 
 beforeEach(() => {
   api.mockReset();
   api.mockResolvedValue({});
-  localStorage.clear();
 });
 
-describe('CardDescription in Markdown mode', () => {
-  beforeEach(() => {
-    localStorage.setItem(DESCRIPTION_MODE_KEY, 'markdown');
-  });
-
-  it('shows the description rendered, with Edit', () => {
-    show('### Albums\n\n- Mariages');
+describe('CardDescription', () => {
+  it('shows the description, with Edit', () => {
+    show(ALBUMS);
     expect(screen.getByRole('heading', { name: 'Albums' })).toBeDefined();
     expect(screen.getByRole('listitem').textContent).toBe('Mariages');
     expect(screen.getByRole('button', { name: 'Modifier' })).toBeDefined();
   });
 
   it('offers « Ajouter une description… » without one, which opens the editor', async () => {
-    show(null);
+    await edit(null);
     expect(screen.queryByRole('button', { name: 'Modifier' })).toBeNull();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Ajouter une description…' }),
-    );
-    await waitFor(() => expect(document.activeElement).toBe(editor()));
-    expect(editor().value).toBe('');
-  });
-
-  it('edits the Markdown source, 10 000 characters at most, with the syntax hint', async () => {
-    show('**Grille** en trois colonnes');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    await waitFor(() => expect(document.activeElement).toBe(editor()));
-    expect(editor().value).toBe('**Grille** en trois colonnes');
-    expect(editor().maxLength).toBe(10000);
-    expect(screen.getByText(/\*\*gras\*\*/)).toBeDefined();
+    expect(screen.getByRole('toolbar')).toBeDefined();
+    expect(editor().textContent).toBe('');
     expect(
       screen.getByText(
         'Ctrl + Entrée pour enregistrer · 10 000 caractères max',
@@ -73,34 +91,43 @@ describe('CardDescription in Markdown mode', () => {
     ).toBeDefined();
   });
 
-  it('saves the trimmed text, then shows it', async () => {
-    show('Ancienne');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    fireEvent.change(editor(), { target: { value: '  Nouvelle\n' } });
+  it('opens the editor on the description, without a mode switch', async () => {
+    await edit(ALBUMS);
+    expect(editor().querySelector('h3')?.textContent).toBe('Albums');
+    expect(screen.queryByRole('button', { name: 'Markdown' })).toBeNull();
+  });
+
+  it('sends nothing for an untouched text, and closes', async () => {
+    await edit(ALBUMS);
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull());
+    expect(patches()).toHaveLength(0);
+  });
+
+  it('saves the document, then shows it', async () => {
+    await edit(richDoc('Devis'));
+    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/c1', {
         method: 'PATCH',
-        body: { description: 'Nouvelle' },
+        body: { description: bulleted('Devis') },
       }),
     );
-    await waitFor(() =>
-      expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull());
   });
 
   it('saves with Ctrl + Enter (or Cmd + Enter)', async () => {
-    show('Ancienne');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    fireEvent.change(editor(), { target: { value: 'Nouvelle' } });
+    await edit(richDoc('Devis'));
+    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
     fireEvent.keyDown(editor(), { key: 'Enter', metaKey: true });
     await waitFor(() => expect(patches()).toHaveLength(1));
   });
 
   it('clears the description with null once emptied', async () => {
-    show('Ancienne');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    fireEvent.change(editor(), { target: { value: '   ' } });
+    await edit(richDoc('Devis'));
+    fireEvent.keyDown(editor(), { key: 'a', ctrlKey: true });
+    fireEvent.keyDown(editor(), { key: 'Backspace' });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/c1', {
@@ -110,107 +137,8 @@ describe('CardDescription in Markdown mode', () => {
     );
   });
 
-  it('sends nothing for an unchanged text, and closes', async () => {
-    show('Ancienne');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull(),
-    );
-    expect(patches()).toHaveLength(0);
-  });
-
-  it('cancels on Escape (kept from the modal) or Annuler, focus back on Edit', async () => {
-    show('Ancienne');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    fireEvent.change(editor(), { target: { value: 'Autre' } });
-    expect(editor().hasAttribute('data-own-escape')).toBe(true);
-    fireEvent.keyDown(editor(), { key: 'Escape' });
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Modifier' }),
-      ),
-    );
-    expect(screen.getByText('Ancienne')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull();
-    expect(patches()).toHaveLength(0);
-  });
-
-  it('keeps the editor and its text when the network fails, with a toast', async () => {
-    api.mockRejectedValue(new TypeError('Failed to fetch'));
-    show('Ancienne');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    fireEvent.change(editor(), { target: { value: 'Nouvelle' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    await screen.findByText('La description n’a pas pu être enregistrée.');
-    expect(editor().value).toBe('Nouvelle');
-  });
-});
-
-const richText = () => screen.getByRole('textbox', { name: 'Description' });
-const mode = (name: 'Texte' | 'Markdown') =>
-  within(screen.getByRole('group', { name: 'Mode d’édition' })).getByRole(
-    'button',
-    { name },
-  ) as HTMLButtonElement;
-
-async function editRichText(description: string | null) {
-  show(description);
-  fireEvent.click(
-    screen.getByRole('button', {
-      name: description === null ? 'Ajouter une description…' : 'Modifier',
-    }),
-  );
-  await waitFor(() =>
-    expect(richText().getAttribute('contenteditable')).toBe('true'),
-  );
-}
-
-describe('CardDescription in Texte mode', () => {
-  it('opens the rich text editor by default, with its toolbar', async () => {
-    await editRichText('**Grille**');
-    expect(screen.getByRole('toolbar')).toBeDefined();
-    expect(mode('Texte').getAttribute('aria-pressed')).toBe('true');
-    expect(richText().querySelector('strong')?.textContent).toBe('Grille');
-    await waitFor(() => expect(document.activeElement).toBe(richText()));
-  });
-
-  it('sends nothing when saved untouched, even if Tiptap rewrites the Markdown', async () => {
-    await editRichText('* a\n* b');
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull());
-    expect(patches()).toHaveLength(0);
-  });
-
-  it('saves the change as Markdown', async () => {
-    await editRichText('Devis');
-    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() =>
-      expect(api).toHaveBeenCalledWith('/cards/c1', {
-        method: 'PATCH',
-        body: { description: '- Devis' },
-      }),
-    );
-  });
-
-  it('saves with Ctrl + Enter and cancels with Escape', async () => {
-    await editRichText('Devis');
-    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
-    fireEvent.keyDown(richText(), { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull());
-    expect(patches()).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    await waitFor(() => expect(screen.getByRole('toolbar')).toBeDefined());
-    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
-    fireEvent.keyDown(richText(), { key: 'Enter', ctrlKey: true });
-    await waitFor(() => expect(patches()).toHaveLength(1));
-  });
-
   it('refuses more than 10 000 characters, in the form', async () => {
-    await editRichText('a'.repeat(9999));
+    await edit(richDoc('a'.repeat(10001)));
     fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(
@@ -220,37 +148,29 @@ describe('CardDescription in Texte mode', () => {
     expect(screen.getByRole('toolbar')).toBeDefined();
   });
 
-  it('opens in Markdown what the Texte mode would lose, and says why', async () => {
-    show('![plan](https://x.fr/plan.png)');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    expect(editor().value).toBe('![plan](https://x.fr/plan.png)');
-    expect(mode('Texte').disabled).toBe(true);
-    expect(
-      screen.getByText(/que le mode Texte ne sait pas afficher/),
-    ).toBeDefined();
-    expect(localStorage.getItem(DESCRIPTION_MODE_KEY)).toBeNull();
-  });
-
-  it('greys Texte as soon as the Markdown typed has such a thing', async () => {
-    localStorage.setItem(DESCRIPTION_MODE_KEY, 'markdown');
-    show('Devis');
-    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-    expect(mode('Texte').disabled).toBe(false);
-    fireEvent.change(editor(), { target: { value: '<b>Devis</b>' } });
-    expect(mode('Texte').disabled).toBe(true);
-  });
-
-  it('switches modes keeping the text, and remembers the choice', async () => {
-    await editRichText('Devis');
+  it('cancels on Escape (kept from the modal) or Annuler, focus back on Edit', async () => {
+    await edit(richDoc('Ancienne'));
+    expect(editor().hasAttribute('data-own-escape')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
-    fireEvent.click(mode('Markdown'));
-    expect(editor().value).toBe('- Devis');
-    expect(localStorage.getItem(DESCRIPTION_MODE_KEY)).toBe('markdown');
-    fireEvent.change(editor(), { target: { value: '- Devis\n- Photos' } });
-    fireEvent.click(mode('Texte'));
+    fireEvent.keyDown(editor(), { key: 'Escape' });
     await waitFor(() =>
-      expect(richText().querySelectorAll('li')).toHaveLength(2),
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Modifier' }),
+      ),
     );
-    expect(localStorage.getItem(DESCRIPTION_MODE_KEY)).toBe('text');
+    expect(screen.getByText('Ancienne').tagName).toBe('P');
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(patches()).toHaveLength(0);
+  });
+
+  it('keeps the editor and its text when the network fails, with a toast', async () => {
+    api.mockRejectedValue(new TypeError('Failed to fetch'));
+    await edit(richDoc('Devis'));
+    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await screen.findByText('La description n’a pas pu être enregistrée.');
+    expect(editor().querySelector('li')?.textContent).toBe('Devis');
   });
 });

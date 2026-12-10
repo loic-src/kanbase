@@ -87,6 +87,15 @@ export interface RichTextDoc extends RichTextNode {
 /** The most characters of text a card's description holds. */
 export const DESCRIPTION_MAX = 10000;
 
+/** The characters of text a rich text holds (what DESCRIPTION_MAX counts). */
+export function richTextLength(node: RichTextNode | null): number {
+  if (!node) return 0;
+  return (
+    (node.text?.length ?? 0) +
+    (node.content ?? []).reduce((sum, child) => sum + richTextLength(child), 0)
+  );
+}
+
 const TEXT_BLOCKS = new Set(['paragraph', 'heading', 'codeBlock']);
 
 /** A rich text as plain text: one line per paragraph, heading or code block. */

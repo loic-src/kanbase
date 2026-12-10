@@ -1,5 +1,6 @@
 'use client';
 
+import { richTextPlainText, type RichTextDoc } from '@kanbase/shared';
 import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import {
@@ -15,16 +16,16 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '../../../lib/utils';
-import { markdownClasses } from '../markdown';
 import { EditorFrame } from './editor-frame';
 import { richTextExtensions } from './extensions';
 import { LinkPopover } from './link-popover';
+import { richTextClasses } from './rich-text';
 
 export type RichTextHandle = {
-  /** The text as Markdown. */
-  getMarkdown(): string;
+  /** The document, or null when it has no text. */
+  getDoc(): RichTextDoc | null;
   focus(): void;
 };
 
@@ -101,40 +102,46 @@ const toolClass = cn(
   '[&_svg]:size-4',
 );
 
-// The text as it will show, headings and task items included (Tiptap
-// renders them as its own elements).
+// The text as it will show (Tiptap renders headings at their own level).
 const areaClass = cn(
-  markdownClasses,
+  richTextClasses,
   'min-h-45 px-3.5 py-3 outline-hidden',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:mt-4 [&_:is(h1,h2,h3,h4,h5,h6)]:mb-1.5 [&_:is(h1,h2,h3,h4,h5,h6)]:text-[15px]/5 [&_:is(h1,h2,h3,h4,h5,h6)]:font-bold',
-  '[&_a]:text-brand-text [&_a]:underline [&_a]:underline-offset-2',
-  // Tiptap wraps list items and cells in paragraphs: tight, as rendered.
-  '[&_li>p]:mb-0 [&_td>p]:mb-0 [&_th>p]:mb-0',
-  '[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0 [&_li[data-checked]]:flex [&_li[data-checked]]:gap-2 [&_li[data-checked]>div>p]:mb-0',
+  // Tiptap wraps list items in paragraphs: tight, as shown.
+  '[&_li>p]:mb-0',
 );
+
+/**
+ * The document as stored: without the empty paragraphs Tiptap keeps at the
+ * end (so the cursor can leave a list), null when it has no text.
+ */
+function withoutTrailingBlanks(doc: RichTextDoc): RichTextDoc | null {
+  if (!richTextPlainText(doc).trim()) return null;
+  const content = [...(doc.content ?? [])];
+  while (content.at(-1)?.type === 'paragraph' && !content.at(-1)?.content)
+    content.pop();
+  return { ...doc, content };
+}
 
 /**
  * Design system kb-editor, Texte mode: the text as it will show, with its
  * toolbar (Gras, Italique, Barré | Titre, listes, Citation | Code, Lien),
- * read from and given back as Markdown. Ctrl/Cmd + B, I, K; `- `, `1. `,
+ * read from and given back as a document (Tiptap JSON). Ctrl/Cmd + B, I, K; `- `, `1. `,
  * `### ` at the start of a line. `onKeyDown` sees the other keys first
  * (true: handled).
  */
 export function RichTextEditor({
-  initialMarkdown,
+  initialDoc,
   labelledBy,
   readOnly = false,
   onReady,
   onKeyDown,
-  toolbarEnd,
 }: {
-  initialMarkdown: string;
+  initialDoc: RichTextDoc | null;
   labelledBy: string;
   readOnly?: boolean;
   onReady?: (handle: RichTextHandle) => void;
   onKeyDown?: (event: KeyboardEvent) => boolean;
-  /** On the right of the toolbar (the mode switch). */
-  toolbarEnd?: ReactNode;
 }) {
   const t = useTranslations('RichText');
   const [linkOpen, setLinkOpen] = useState(false);
@@ -145,8 +152,7 @@ export function RichTextEditor({
 
   const editor = useEditor({
     extensions: richTextExtensions(),
-    content: initialMarkdown,
-    contentType: 'markdown',
+    content: initialDoc,
     immediatelyRender: false,
     editorProps: {
       attributes: {
@@ -193,8 +199,7 @@ export function RichTextEditor({
   useEffect(() => {
     if (!editor) return;
     ready.current?.({
-      // Without the blank lines Tiptap leaves after a list.
-      getMarkdown: () => editor.getMarkdown().trimEnd(),
+      getDoc: () => withoutTrailingBlanks(editor.getJSON() as RichTextDoc),
       focus: () => editor.commands.focus(),
     });
   }, [editor]);
@@ -216,7 +221,6 @@ export function RichTextEditor({
 
   return (
     <EditorFrame
-      end={toolbarEnd}
       bar={
         <div
           role="toolbar"

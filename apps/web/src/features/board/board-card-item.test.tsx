@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
+import { richDoc } from '../../test/rich-text';
 import { BoardCardItem } from './board-card-item';
 import type { BoardCard } from './card-filter';
 
@@ -124,14 +125,17 @@ describe('BoardCardItem', () => {
   });
 
   it('tells when the card has a description', () => {
-    show({ description: 'Notes' });
+    show({ description: richDoc('Notes') });
     expect(text()).toContain('Contient une description');
   });
 
-  it.each([null, '  '])('says nothing of a description %j', (description) => {
-    show({ description });
-    expect(text()).not.toContain('description');
-  });
+  it.each([null, richDoc('  ')])(
+    'says nothing of a description %j',
+    (description) => {
+      show({ description });
+      expect(text()).not.toContain('description');
+    },
+  );
 
   it('speaks English too', () => {
     show({ priority: 'HIGH', dueDate: '2026-12-02T10:00:00.000Z' }, 'en');

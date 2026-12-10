@@ -1,16 +1,46 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RichTextDoc } from '@kanbase/shared';
 import { renderIntl } from '../../../test/intl';
+import { richDoc } from '../../../test/rich-text';
 import { RichTextEditor, type RichTextHandle } from './rich-text-editor';
 
 let handle: RichTextHandle | null;
 
-async function show(initialMarkdown: string) {
+const BOLD: RichTextDoc = {
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Gras', marks: [{ type: 'bold' }] },
+        { type: 'text', text: ' x' },
+      ],
+    },
+  ],
+};
+const LINK: RichTextDoc = {
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph',
+      content: [
+        {
+          type: 'text',
+          text: 'site',
+          marks: [{ type: 'link', attrs: { href: 'https://x.fr' } }],
+        },
+      ],
+    },
+  ],
+};
+
+async function show(initialDoc: RichTextDoc | null) {
   renderIntl(
     <>
       <h3 id="title">Description</h3>
       <RichTextEditor
-        initialMarkdown={initialMarkdown}
+        initialDoc={initialDoc}
         labelledBy="title"
         onReady={(ready) => {
           handle = ready;
@@ -30,7 +60,7 @@ beforeEach(() => {
 
 describe('RichTextEditor', () => {
   it('has the design system toolbar, in its order', async () => {
-    await show('');
+    await show(null);
     const names = Array.from(
       screen.getByRole('toolbar').querySelectorAll('button'),
     ).map((button) => button.getAttribute('aria-label'));
@@ -47,27 +77,50 @@ describe('RichTextEditor', () => {
     ]);
   });
 
-  it('shows the Markdown as text and gives it back', async () => {
-    const editor = await show('**Gras** x');
+  it('shows the document and gives it back', async () => {
+    const editor = await show(BOLD);
     const box = screen.getByRole('textbox', { name: 'Description' });
     expect(box.querySelector('strong')?.textContent).toBe('Gras');
-    expect(editor.getMarkdown()).toBe('**Gras** x');
+    expect(editor.getDoc()).toEqual(BOLD);
+  });
+
+  it('gives null for an empty text', async () => {
+    const editor = await show(null);
+    expect(editor.getDoc()).toBeNull();
+  });
+
+  it('has no underline (Ctrl + U), which the API refuses', async () => {
+    const editor = await show(richDoc('a'));
+    const box = screen.getByRole('textbox', { name: 'Description' });
+    fireEvent.keyDown(box, { key: 'a', ctrlKey: true });
+    fireEvent.keyDown(box, { key: 'u', ctrlKey: true });
+    expect(JSON.stringify(editor.getDoc())).not.toContain('underline');
+    fireEvent.keyDown(box, { key: 'b', ctrlKey: true });
+    expect(JSON.stringify(editor.getDoc())).toContain('bold');
   });
 
   it('presses the tool whose style applies where the cursor is', async () => {
-    await show('**Gras** x');
+    await show(BOLD);
     expect(tool('Gras').getAttribute('aria-pressed')).toBe('true');
     expect(tool('Italique').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('turns the line into a bulleted list', async () => {
-    const editor = await show('a');
+    const editor = await show(richDoc('a'));
     fireEvent.click(tool('Liste à puces'));
-    expect(editor.getMarkdown()).toBe('- a');
+    expect(editor.getDoc()).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [{ type: 'listItem', content: richDoc('a').content }],
+        },
+      ],
+    });
   });
 
   it('adds a link, with https:// when none is typed', async () => {
-    await show('a');
+    await show(richDoc('a'));
     fireEvent.click(tool('Lien'));
     const url = await screen.findByRole('textbox', { name: 'Adresse du lien' });
     fireEvent.change(url, { target: { value: 'kanbase.fr' } });
@@ -81,7 +134,7 @@ describe('RichTextEditor', () => {
   });
 
   it('removes the link when its address is emptied', async () => {
-    await show('[site](https://x.fr)');
+    await show(LINK);
     expect(tool('Lien').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(tool('Lien'));
     const url = await screen.findByRole('textbox', { name: 'Adresse du lien' });
@@ -99,7 +152,7 @@ describe('RichTextEditor', () => {
       <>
         <h3 id="title">Description</h3>
         <RichTextEditor
-          initialMarkdown="a"
+          initialDoc={richDoc('a')}
           labelledBy="title"
           onKeyDown={onKeyDown}
         />

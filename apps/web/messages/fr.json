@@ -222,7 +222,6 @@
     "description": "Description",
     "edit": "Modifier",
     "addDescription": "Ajouter une description…",
-    "descriptionHint": "**gras**, _italique_, ### titre, - liste, [lien](url)",
     "save": "Enregistrer",
     "descriptionKeys": "Ctrl + Entrée pour enregistrer · 10 000 caractères max",
     "checklist": "Checklist",
@@ -233,10 +232,6 @@
     "itemText": "Texte de l’élément",
     "renameItem": "Renommer",
     "deleteItem": "Supprimer « {text} »",
-    "descriptionMode": "Mode d’édition",
-    "descriptionText": "Texte",
-    "descriptionMarkdown": "Markdown",
-    "descriptionTextUnavailable": "Cette description contient des éléments (image, HTML…) que le mode Texte ne sait pas afficher : elle se modifie en Markdown.",
     "descriptionTooLong": "La description dépasse 10 000 caractères ({count, number})."
   },
   "RichText": {
