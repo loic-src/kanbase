@@ -1,7 +1,7 @@
 import type { RichTextDoc } from '@kanbase/shared';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch } from '../../lib/api';
+import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { richDoc } from '../../test/rich-text';
 import { CardDescription } from './card-description';
@@ -171,6 +171,19 @@ describe('CardDescription', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await screen.findByText('La description n’a pas pu être enregistrée.');
+    expect(editor().querySelector('li')?.textContent).toBe('Devis');
+  });
+
+  it('says so in the form when the API refuses the text, and keeps it', async () => {
+    api.mockRejectedValue(
+      new ApiError(400, { message: ['description must be…'] }),
+    );
+    await edit(richDoc('Devis'));
+    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Un problème est survenu. Réessayez.',
+    );
     expect(editor().querySelector('li')?.textContent).toBe('Devis');
   });
 });

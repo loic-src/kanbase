@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RichTextDoc } from '@kanbase/shared';
+import { richTextProblem, type RichTextDoc } from '@kanbase/shared';
 import { renderIntl } from '../../../test/intl';
 import { richDoc } from '../../../test/rich-text';
 import { RichTextEditor, type RichTextHandle } from './rich-text-editor';
@@ -167,5 +167,38 @@ describe('RichTextEditor', () => {
       ).toBeNull(),
     );
     expect(onKeyDown).not.toHaveBeenCalled();
+  });
+
+  it('writes only what the API accepts, whatever the tools used', async () => {
+    const editor = await show({
+      type: 'doc',
+      content: [
+        ...richDoc('a').content!,
+        { type: 'codeBlock', content: [{ type: 'text', text: 'npm i' }] },
+        { type: 'horizontalRule' },
+        {
+          type: 'orderedList',
+          content: [{ type: 'listItem', content: richDoc('un').content }],
+        },
+      ],
+    });
+    const box = screen.getByRole('textbox', { name: 'Description' });
+    fireEvent.keyDown(box, { key: 'a', ctrlKey: true });
+    for (const name of ['Gras', 'Italique', 'Barré']) {
+      fireEvent.click(tool(name));
+    }
+    fireEvent.click(tool('Lien'));
+    const url = await screen.findByRole('textbox', { name: 'Adresse du lien' });
+    fireEvent.change(url, { target: { value: 'kanbase.fr' } });
+    fireEvent.keyDown(url, { key: 'Enter' });
+    await waitFor(() => expect(box.querySelector('a')).not.toBeNull());
+    for (const name of ['Titre', 'Citation', 'Liste à puces']) {
+      fireEvent.click(tool(name));
+    }
+    expect(richTextProblem(editor.getDoc())).toBeNull();
+    // Code takes the other marks off.
+    fireEvent.click(tool('Code'));
+    expect(JSON.stringify(editor.getDoc())).toContain('"code"');
+    expect(richTextProblem(editor.getDoc())).toBeNull();
   });
 });

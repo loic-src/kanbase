@@ -38,7 +38,15 @@ async function seedBoard(page: Page): Promise<string> {
   const devis = await card(todo!.id, 'Envoyer le devis', {
     priority: 'HIGH',
     dueDate: '2020-01-02T10:00:00.000Z',
-    description: 'Avec les tarifs.',
+    description: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Avec les tarifs.' }],
+        },
+      ],
+    },
   });
   const first = await call<{ id: string }>(
     page,

@@ -1,4 +1,45 @@
-import { DESCRIPTION_MAX } from '@kanbase/shared';
+/** A mark on a rich text's text (bold, link…), as Tiptap writes it. */
+export interface RichTextMark {
+  type: string;
+  attrs?: Record<string, unknown>;
+}
+
+/** A node of a rich text (paragraph, list, text…), as Tiptap writes it. */
+export interface RichTextNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: RichTextNode[];
+  marks?: RichTextMark[];
+  text?: string;
+}
+
+/** A rich text: the document of the editor (Tiptap JSON). */
+export interface RichTextDoc extends RichTextNode {
+  type: 'doc';
+}
+
+/** The most characters of text a card's description holds. */
+export const DESCRIPTION_MAX = 10000;
+
+/** The characters of text a rich text holds (what DESCRIPTION_MAX counts). */
+export function richTextLength(node: RichTextNode | null): number {
+  if (!node) return 0;
+  return (
+    (node.text?.length ?? 0) +
+    (node.content ?? []).reduce((sum, child) => sum + richTextLength(child), 0)
+  );
+}
+
+const TEXT_BLOCKS = new Set(['paragraph', 'heading', 'codeBlock']);
+
+/** A rich text as plain text: one line per paragraph, heading or code block. */
+export function richTextPlainText(doc: RichTextNode | null): string {
+  if (!doc) return '';
+  if (doc.type === 'text') return doc.text ?? '';
+  if (doc.type === 'hardBreak') return '\n';
+  const inner = (doc.content ?? []).map(richTextPlainText).join('');
+  return TEXT_BLOCKS.has(doc.type) ? `${inner}\n` : inner;
+}
 
 /** The most characters of JSON a rich text takes. */
 export const RICH_TEXT_JSON_MAX = 100_000;
@@ -60,6 +101,7 @@ const MARKS: Record<string, AttrsCheck | undefined> = {
     target: (v) => isNull(v) || v === '_blank',
     rel: (v) => isNull(v) || (typeof v === 'string' && v.length <= 100),
     class: isNull,
+    title: (v) => isNull(v) || (typeof v === 'string' && v.length <= 300),
   }),
 };
 
@@ -145,7 +187,8 @@ function checkContent(
 }
 
 /**
- * Why `value` is not a rich text the editor could have written, or null:
+ * Why `value` is not a rich text the editor could have written, or null
+ * (the API refuses it; the front end's tests check the editor against it):
  * only its nodes and marks, http(s) and mailto links, at most 10 000
  * characters of text and 100 000 of JSON, never without text.
  */

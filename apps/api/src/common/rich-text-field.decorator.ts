@@ -1,8 +1,11 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { DESCRIPTION_MAX } from '@kanbase/shared';
+import {
+  DESCRIPTION_MAX,
+  RICH_TEXT_JSON_MAX,
+  richTextProblem,
+} from '@kanbase/shared';
 import { IsOptional, ValidateBy } from 'class-validator';
-import { RICH_TEXT_JSON_MAX, richTextProblem } from './rich-text.js';
 
 const EXAMPLE = {
   type: 'doc',

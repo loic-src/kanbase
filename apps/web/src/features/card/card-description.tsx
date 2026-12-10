@@ -18,6 +18,7 @@ import {
 } from '../../components/ui/rich-text/rich-text-editor';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
+import { RequestAlert } from '../auth/form-errors';
 import { useUpdateCard } from '../board/queries';
 import { CardSection } from './card-section';
 
@@ -25,7 +26,8 @@ import { CardSection } from './card-section';
  * The card's description (design system Description), a rich text: shown
  * as is, with Edit; without one, « Ajouter une description… ». Edited in
  * the rich text editor: Save or Ctrl + Enter sends the document (emptied:
- * null; untouched: nothing; over 10 000 characters: an error in the form),
+ * null; untouched: nothing; over 10 000 characters or refused by the API:
+ * an error in the form),
  * Cancel or Escape puts it back without closing the modal.
  */
 export function CardDescription({
@@ -42,6 +44,8 @@ export function CardDescription({
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const [tooLong, setTooLong] = useState<number | null>(null);
+  // A text the API refused (not a technical failure): said in the form.
+  const [refused, setRefused] = useState<unknown>(null);
   const editor = useRef<RichTextHandle | null>(null);
   // The document as the editor first gave it: what « untouched » means.
   const start = useRef<string | null>(null);
@@ -57,11 +61,13 @@ export function CardDescription({
   const open = () => {
     editor.current = null;
     setTooLong(null);
+    setRefused(null);
     setEditing(true);
   };
   const close = () => {
     setEditing(false);
     setTooLong(null);
+    setRefused(null);
     setFocusOpener({});
   };
 
@@ -77,6 +83,7 @@ export function CardDescription({
       return;
     }
     setTooLong(null);
+    setRefused(null);
     setSending(true);
     update
       .mutateAsync({ id: card.id, description })
@@ -88,6 +95,7 @@ export function CardDescription({
         (reason: unknown) => {
           if (isTechnicalError(reason))
             fail('cardDescription', () => save(description));
+          else setRefused(reason);
         },
       )
       .finally(() => setSending(false));
@@ -142,6 +150,7 @@ export function CardDescription({
           {tooLong !== null && (
             <Alert>{t('descriptionTooLong', { count: tooLong })}</Alert>
           )}
+          {refused !== null && <RequestAlert error={refused} />}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="primary"

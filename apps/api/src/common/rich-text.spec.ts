@@ -1,5 +1,8 @@
-import { richTextPlainText, type RichTextDoc } from '@kanbase/shared';
-import { richTextProblem } from './rich-text.js';
+import {
+  richTextPlainText,
+  richTextProblem,
+  type RichTextDoc,
+} from '@kanbase/shared';
 
 const text = (value: string, marks?: RichTextDoc['marks']) => ({
   type: 'text',
@@ -23,6 +26,7 @@ const FULL = doc(
           target: '_blank',
           rel: 'noopener noreferrer nofollow',
           class: null,
+          title: null,
         },
       },
     ]),

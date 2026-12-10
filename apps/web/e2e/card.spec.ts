@@ -108,9 +108,7 @@ test('changes the title, the priority and the due date', async ({ page }) => {
   await expect(field(page, /^Échéance/)).toHaveText('Aucune échéance');
 });
 
-test('writes a description in rich text, kept as Markdown', async ({
-  page,
-}) => {
+test('writes a description in rich text, kept as written', async ({ page }) => {
   await signUp(page);
   await boardWithCard(page);
   await page.getByRole('link', { name: 'Réserver la salle' }).click();
@@ -155,17 +153,42 @@ test('writes a description in rich text, kept as Markdown', async ({
     modal(page).getByRole('link', { name: 'https://kanbase.fr' }),
   ).toHaveAttribute('href', 'https://kanbase.fr');
 
+  // Kept as it was written, after a reload.
   await page.reload();
-  await modal(page).getByRole('button', { name: 'Modifier' }).click();
-  await modal(page).getByRole('button', { name: 'Markdown' }).click();
   await expect(
-    modal(page).getByRole('textbox', { name: 'Description' }),
-  ).toHaveValue(/^### Plan\n\n- Devis \*\*urgent\*\* /);
+    modal(page).getByRole('heading', { name: 'Plan' }),
+  ).toBeVisible();
+  await expect(modal(page).locator('li strong')).toHaveText('urgent');
+  await expect(
+    modal(page).getByRole('link', { name: 'https://kanbase.fr' }),
+  ).toHaveAttribute('target', '_blank');
+
+  // Pasted HTML keeps only what the description holds (no underline, no
+  // image), so it saves.
+  await modal(page).getByRole('button', { name: 'Modifier' }).click();
+  await expect(text).toBeFocused();
+  await text.evaluate((editor) => {
+    const data = new DataTransfer();
+    data.setData(
+      'text/html',
+      '<p><u>Souligné</u> <img src="https://exemple.fr/a.png"> collé</p>',
+    );
+    data.setData('text/plain', 'Souligné collé');
+    editor.dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(text).toContainText('Souligné');
+  await modal(page).getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(modal(page).getByRole('toolbar')).toBeHidden();
+  await expect(modal(page)).toContainText('Souligné');
 });
 
-test('writes a description in Markdown, and keeps a checklist', async ({
-  page,
-}) => {
+test('writes a description, and keeps a checklist', async ({ page }) => {
   await signUp(page);
   await boardWithCard(page);
   await page.getByRole('link', { name: 'Réserver la salle' }).click();
@@ -174,18 +197,16 @@ test('writes a description in Markdown, and keeps a checklist', async ({
   await modal(page)
     .getByRole('button', { name: 'Ajouter une description…' })
     .click();
-  await modal(page).getByRole('button', { name: 'Markdown' }).click();
-  await modal(page)
-    .getByRole('textbox', { name: 'Description' })
-    .fill('### Lieu\n\n- **Salle Rameau**\n- [plan](https://exemple.fr/plan)');
+  await expect(
+    modal(page).getByRole('textbox', { name: 'Description' }),
+  ).toBeFocused();
+  await page.keyboard.type('### Lieu');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Salle Rameau');
   await modal(page).getByRole('button', { name: 'Enregistrer' }).click();
   await expect(
     modal(page).getByRole('heading', { name: 'Lieu' }),
   ).toBeVisible();
-  await expect(modal(page).getByRole('link', { name: 'plan' })).toHaveAttribute(
-    'target',
-    '_blank',
-  );
 
   await modal(page).getByRole('button', { name: 'Ajouter un élément' }).click();
   const added = modal(page).getByRole('textbox', { name: 'Nouvel élément' });
