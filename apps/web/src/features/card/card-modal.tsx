@@ -111,7 +111,10 @@ export function CardModal({
                 {t.rich('inList', {
                   list: list.title,
                   strong: (chunks) => (
-                    <strong className="font-semibold text-ink">{chunks}</strong>
+                    // The font's space (2 px here) runs label and name together.
+                    <strong className="ms-0.5 font-semibold text-ink">
+                      {chunks}
+                    </strong>
                   ),
                 })}
               </span>
