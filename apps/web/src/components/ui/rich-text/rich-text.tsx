@@ -12,6 +12,8 @@ export const richTextClasses = [
   '[&_a]:text-brand-text [&_a]:underline-offset-2 [&_a:hover]:underline',
   '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
   '[&_ol]:mb-2.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2.5 [&_ul]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5',
+  // A list item holds a paragraph: tight lists.
+  '[&_li>p]:mb-0',
   '[&_blockquote]:mb-2.5 [&_blockquote]:border-l-3 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-ink-muted',
   '[&_code]:rounded-sm [&_code]:bg-column [&_code]:px-1 [&_code]:py-px [&_code]:text-[13px]',
   '[&_pre]:mb-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-column [&_pre]:p-3 [&_pre_code]:p-0',

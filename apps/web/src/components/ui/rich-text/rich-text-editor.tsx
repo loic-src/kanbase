@@ -107,8 +107,6 @@ const areaClass = cn(
   richTextClasses,
   'min-h-45 px-3.5 py-3 outline-hidden',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:mt-4 [&_:is(h1,h2,h3,h4,h5,h6)]:mb-1.5 [&_:is(h1,h2,h3,h4,h5,h6)]:text-[15px]/5 [&_:is(h1,h2,h3,h4,h5,h6)]:font-bold',
-  // Tiptap wraps list items in paragraphs: tight, as shown.
-  '[&_li>p]:mb-0',
 );
 
 /**
