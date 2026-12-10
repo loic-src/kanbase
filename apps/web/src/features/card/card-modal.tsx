@@ -151,10 +151,10 @@ export function CardModal({
             <PrioritySelect boardId={board.id} card={card} />
             <DueDateField boardId={board.id} card={card} />
             <ListPicker board={board} card={card} onLeaving={onLeaving} />
-            {/* Stacked in the side column; side by side and well apart
-                once the column takes the modal's width (a phone), so a
-                thumb aimed at one does not land on the other. */}
-            <div className="grid gap-2 border-t border-line pt-4 @[16rem]:grid-cols-2 @[16rem]:gap-4">
+            {/* 16 px apart, so a click or a thumb aimed at one does not
+                land on the other: stacked in the side column, side by side
+                once the column takes the modal's width (a phone). */}
+            <div className="grid gap-4 border-t border-line pt-4 @[16rem]:grid-cols-2">
               {card.archived ? (
                 <Button
                   onClick={() => setArchived(false)}
