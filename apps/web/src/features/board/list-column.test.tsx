@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import type { Color } from '@kanbase/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
 import type { BoardCard } from './card-filter';
 import { ListColumn } from './list-column';
@@ -64,5 +64,57 @@ describe('ListColumn', () => {
     renderIntl(column(cards, { ...list, color: 'BLUE' }));
     const region = screen.getByRole('region', { name: 'À faire' });
     expect(region.style.getPropertyValue('--list-color')).toBe('var(--list-5)');
+  });
+
+  describe('collapsing', () => {
+    const collapsible = (collapsed: boolean, onToggle = vi.fn()) => {
+      renderIntl(
+        <ListColumn
+          boardId="b1"
+          list={list}
+          cards={collapsed ? [] : cards}
+          count={cards.length}
+          collapsed={collapsed}
+          onToggleCollapsed={onToggle}
+          composing={false}
+          onCompose={() => {}}
+          onCloseComposer={() => {}}
+          onCardAdded={() => {}}
+          cardHref={(id) => `/boards/b1?card=${id}`}
+          onOpenCard={() => {}}
+        />,
+      );
+      return onToggle;
+    };
+
+    it('collapses from a button in its header', () => {
+      const onToggle = collapsible(false);
+      const button = screen.getByRole('button', {
+        name: 'Replier la liste À faire',
+      });
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      fireEvent.click(button);
+      expect(onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('collapsed, it is a strip that still names the list and counts its cards', () => {
+      collapsible(true);
+      const region = screen.getByRole('region', { name: 'À faire' });
+      expect(region.textContent).toContain('2');
+      expect(within(region).queryByRole('link')).toBeNull();
+      expect(
+        within(region).queryByRole('button', { name: /Ajouter une carte/ }),
+      ).toBeNull();
+    });
+
+    it('opens again from anywhere on its strip', () => {
+      const onToggle = collapsible(true);
+      const strip = screen.getByRole('button', {
+        name: 'Déplier la liste À faire',
+      });
+      expect(strip.getAttribute('aria-expanded')).toBe('false');
+      fireEvent.click(strip);
+      expect(onToggle).toHaveBeenCalledTimes(1);
+    });
   });
 });

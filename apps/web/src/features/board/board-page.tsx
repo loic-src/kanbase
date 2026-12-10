@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
 import { SearchField } from '../../components/ui/search-field';
@@ -36,6 +36,7 @@ import { useBoard, useChangeList, useDeleteList, useMoveList } from './queries';
 import { boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
+import { useCollapsedLists } from './use-collapsed-lists';
 import { ArchivesDrawer } from '../archives/archives-drawer';
 import { archivedCards } from '../archives/archived-cards';
 import { CardModal } from '../card/card-modal';
@@ -90,6 +91,29 @@ export function BoardPage({ id }: { id: string }) {
   const [composing, setComposing] = useState<string | null>(null);
   // Cards added under the current filter: shown until it changes.
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
+  // Lists collapsed in this browser; then the list whose toggle (the strip,
+  // or its header's button) takes the focus.
+  const listIds = useMemo(
+    () => board.data?.lists.map((list) => list.id) ?? [],
+    [board.data],
+  );
+  const collapsedLists = useCollapsedLists(id, listIds);
+  const [toggled, setToggled] = useState<{ listId: string } | null>(null);
+  useEffect(() => {
+    if (!toggled) return;
+    const toggle = document.querySelector<HTMLElement>(
+      `[data-list-toggle="${toggled.listId}"]`,
+    );
+    toggle?.focus();
+    // The board keeps its scroll as the list narrows or widens: on a phone
+    // the list could slip out of sight, half shown (focus would not scroll).
+    toggle?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [toggled]);
+  const toggleCollapsed = (listId: string) => {
+    if (composing === listId) setComposing(null);
+    collapsedLists.toggle(listId);
+    setToggled({ listId });
+  };
   const [editing, setEditing] = useState(false);
   const [archivesOpen, setArchivesOpen] = useState(false);
   const archivesButton = useRef<HTMLButtonElement>(null);
@@ -347,7 +371,17 @@ export function BoardPage({ id }: { id: string }) {
           <BoardDnd
             boardId={id}
             lists={lists}
-            shown={(list) => visibleCards(list.cards, filter, added)}
+            // A collapsed list shows no card: one dropped on it goes last.
+            shown={(list) =>
+              collapsedLists.isCollapsed(list.id)
+                ? []
+                : visibleCards(list.cards, filter, added)
+            }
+            collapsedCount={(list) =>
+              collapsedLists.isCollapsed(list.id)
+                ? visibleCards(list.cards, filter, added).length
+                : null
+            }
           >
             {(columns) =>
               columns.map(({ list, cards }, index) => (
@@ -356,6 +390,9 @@ export function BoardPage({ id }: { id: string }) {
                   boardId={id}
                   list={list}
                   cards={cards}
+                  collapsed={collapsedLists.isCollapsed(list.id)}
+                  count={visibleCards(list.cards, filter, added).length}
+                  onToggleCollapsed={() => toggleCollapsed(list.id)}
                   composing={composing === list.id}
                   onCompose={() => setComposing(list.id)}
                   onCloseComposer={() => setComposing(null)}

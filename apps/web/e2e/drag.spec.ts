@@ -231,3 +231,57 @@ test('with a filter, a card dropped above a shown one goes right before it', asy
     /^Trois/,
   ]);
 });
+
+test('a collapsed list stays so after a reload, takes a card dropped on it at its end, and still moves', async ({
+  page,
+}) => {
+  await signUp(page);
+  await openBoard(page);
+  await page.getByRole('button', { name: 'Replier la liste En cours' }).click();
+  const strip = page.getByRole('button', { name: 'Déplier la liste En cours' });
+  await expect(strip).toBeFocused();
+  // Narrower than an open list, as tall as the tallest.
+  const stripBox = (await list(page, 'En cours').boundingBox())!;
+  const tallest = (await list(page, 'À faire').boundingBox())!;
+  expect(stripBox.width).toBeLessThan(60);
+  expect(stripBox.height).toBeGreaterThanOrEqual(tallest.height);
+
+  await page.reload();
+  await expect(strip).toBeVisible();
+
+  // A card dropped on the strip goes to the end of the list.
+  await drag(page, card(page, 'Un'), list(page, 'En cours'));
+  await expect(list(page, 'En cours')).toContainText('2');
+  // dnd-kit swallows any click for 50 ms after a drop.
+  await page.waitForTimeout(100);
+  await strip.click();
+  await expect(cardsOf(page, 'En cours')).toHaveText(['Quatre', 'Un']);
+  await page.reload();
+  await expect(cardsOf(page, 'En cours')).toHaveText(['Quatre', 'Un']);
+
+  // Collapsed, it still moves by its strip.
+  await page.getByRole('button', { name: 'Replier la liste En cours' }).click();
+  await drag(page, list(page, 'En cours'), list(page, 'À faire'), 'middle');
+  await expect(titles(page)).toHaveText(['En cours', 'À faire', 'Terminé']);
+});
+
+test('on a phone, a list collapsed or opened stays in sight', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await signUp(page);
+  await openBoard(page);
+  const inSight = async (locator: Locator) => {
+    const box = (await locator.boundingBox())!;
+    return box.x >= 0 && box.x + box.width <= 390;
+  };
+  await page.getByRole('button', { name: 'Replier la liste En cours' }).click();
+  const strip = page.getByRole('button', { name: 'Déplier la liste En cours' });
+  await expect.poll(() => inSight(strip)).toBe(true);
+  await strip.click();
+  await expect
+    .poll(() =>
+      inSight(page.getByRole('button', { name: 'Replier la liste En cours' })),
+    )
+    .toBe(true);
+});

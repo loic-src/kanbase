@@ -851,6 +851,71 @@ describe('BoardPage', () => {
   });
 });
 
+describe('BoardPage, collapsed lists', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  const collapse = (name: string) =>
+    fireEvent.click(
+      screen.getByRole('button', { name: `Replier la liste ${name}` }),
+    );
+  const strip = (name: string) =>
+    screen.getByRole('button', { name: `Déplier la liste ${name}` });
+
+  it('collapses a list: its cards hidden, its count kept, the focus on its strip', async () => {
+    await showBoard();
+    collapse('À faire');
+    expect(cardTitles('À faire')).toEqual([]);
+    expect(listRegion('À faire').textContent).toContain('2');
+    expect(document.activeElement).toBe(strip('À faire'));
+    expect(cardTitles('En cours')).toEqual(['Maquette de la galerie']);
+  });
+
+  it('opens it again, the focus back on its button', async () => {
+    await showBoard();
+    collapse('À faire');
+    fireEvent.click(strip('À faire'));
+    expect(cardTitles('À faire')).toEqual([
+      'Envoyer le devis',
+      'Choisir l’hébergeur',
+    ]);
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Replier la liste À faire' }),
+    );
+  });
+
+  it('stays collapsed when the board is opened again in this browser', async () => {
+    const { unmount } = await showBoard();
+    collapse('En cours');
+    unmount();
+    await showBoard();
+    expect(strip('En cours')).toBeTruthy();
+  });
+
+  it('counts the cards the filter shows', async () => {
+    await showBoard();
+    collapse('À faire');
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'devis' },
+    });
+    expect(listRegion('À faire').textContent).toContain('1');
+    expect(listRegion('À faire').textContent).not.toContain('2');
+  });
+
+  it('closes the field opened to add a card as its list collapses', async () => {
+    await showBoard();
+    fireEvent.click(
+      within(listRegion('À faire')).getByRole('button', {
+        name: /Ajouter une carte/,
+      }),
+    );
+    collapse('À faire');
+    fireEvent.click(strip('À faire'));
+    expect(within(listRegion('À faire')).queryByRole('textbox')).toBeNull();
+  });
+});
+
 describe('BoardPage, drag and drop', () => {
   const live = () =>
     document.querySelector('[id^="DndLiveRegion"]')?.textContent;
