@@ -1,7 +1,22 @@
 'use client';
 
+import {
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import type { ChecklistItem } from '@kanbase/shared';
-import { Check, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { Check, GripVertical, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '../../components/ui/button';
@@ -9,10 +24,13 @@ import { fieldBoxVariants } from '../../components/ui/text-field';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { cn } from '../../lib/utils';
+import { motion } from '../board/drag-motion';
 import { InlineComposer } from '../board/inline-composer';
+import { droppedPosition } from '../board/position';
 import {
   useCreateChecklistItem,
   useDeleteChecklistItem,
+  useMoveChecklistItem,
   useToggleChecklistItem,
   useUpdateChecklistItem,
 } from '../board/queries';
@@ -24,8 +42,9 @@ export const ITEM_MAX = 500;
 /**
  * The card's checklist (design system Checklist): how many are done, the
  * items, then « Ajouter un élément ». A box answers the click at once; a
- * text is renamed in place; Delete takes an item away at once. Items are
- * reordered with drag and drop, which comes later.
+ * text is renamed in place; Delete takes an item away at once. An item is
+ * moved by its handle: dragged, or Alt + Up / Down from the keyboard (its
+ * new place is announced); the move shows at once.
  */
 export function Checklist({
   boardId,
@@ -41,8 +60,59 @@ export function Checklist({
   const addButton = useRef<HTMLButtonElement>(null);
   // A count of requests: each new one runs the effect again.
   const [refocusAdd, setRefocusAdd] = useState(0);
+  const move = useMoveChecklistItem(boardId);
+  const { fail, clear } = useFailureToast();
+  // The items as moved, shown until the board changes (and shows it); a
+  // next move starts from them.
+  const [dropped, setDropped] = useState<{
+    on: ChecklistItem[];
+    items: ChecklistItem[];
+  } | null>(null);
+  // An item being dragged: Escape then cancels the drag only (the modal
+  // stays open; it reads `data-dragging`).
+  const [dragging, setDragging] = useState(false);
+  // The item last moved: its new place is announced, its handle refocused.
+  const [moved, setMoved] = useState<{ id: string } | null>(null);
   const done = card.checklist.filter((item) => item.done).length;
   const total = card.checklist.length;
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
+  );
+
+  const items = dropped?.on === card.checklist ? dropped.items : card.checklist;
+
+  const send = (variables: { id: string; position: number }) =>
+    void move.mutateAsync(variables).then(
+      () => clear('checklistMove'),
+      (reason: unknown) => {
+        if (isTechnicalError(reason))
+          fail('checklistMove', () => send(variables));
+        else clear('checklistMove');
+      },
+    );
+  const moveTo = (id: string, toIndex: number) => {
+    const position = droppedPosition(items, id, toIndex);
+    const item = items.find((item) => item.id === id);
+    if (position === null || !item) return;
+    setDropped({
+      on: card.checklist,
+      items: items
+        .filter((other) => other.id !== id)
+        .toSpliced(toIndex, 0, { ...item, position }),
+    });
+    setMoved({ id });
+    send({ id, position });
+  };
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDragging(false);
+    if (!over) return;
+    const toIndex = items.findIndex((item) => item.id === over.id);
+    if (toIndex >= 0) moveTo(String(active.id), toIndex);
+  };
+  const movedIndex = items.findIndex((item) => item.id === moved?.id);
 
   useEffect(() => {
     if (refocusAdd) addButton.current?.focus();
@@ -67,20 +137,49 @@ export function Checklist({
       }
     >
       {total > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {card.checklist.map((item) => (
-            <ChecklistRow
-              key={item.id}
-              boardId={boardId}
-              item={item}
-              onDeleted={() => {
-                const focused = document.activeElement;
-                if (!focused || focused === document.body)
-                  setRefocusAdd((n) => n + 1);
-              }}
-            />
-          ))}
-        </ul>
+        // relative: the screen-reader text scrolls with the modal.
+        <div className="relative" data-dragging={dragging ? '' : undefined}>
+          <output aria-live="polite" className="sr-only">
+            {movedIndex >= 0 &&
+              t('itemMoved', {
+                text: items[movedIndex]!.text,
+                position: movedIndex + 1,
+                total,
+              })}
+          </output>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={() => setDragging(true)}
+            onDragEnd={onDragEnd}
+            onDragCancel={() => setDragging(false)}
+          >
+            <SortableContext
+              items={items.map((item) => item.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {items.map((item, index) => (
+                  <ChecklistRow
+                    key={item.id}
+                    boardId={boardId}
+                    item={item}
+                    moved={moved?.id === item.id ? moved : null}
+                    onMove={(direction) => {
+                      const to = index + direction;
+                      if (to >= 0 && to < items.length) moveTo(item.id, to);
+                    }}
+                    onDeleted={() => {
+                      const focused = document.activeElement;
+                      if (!focused || focused === document.body)
+                        setRefocusAdd((n) => n + 1);
+                    }}
+                  />
+                ))}
+              </ul>
+            </SortableContext>
+          </DndContext>
+        </div>
       )}
       {adding ? (
         // Escape here closes the field, not the modal.
@@ -113,14 +212,22 @@ export function Checklist({
   );
 }
 
-/** One item: its box, its text (a button that renames it), Delete. */
+/**
+ * One item: its box, its text (a button that renames it), its handle (drag,
+ * or Alt + Up / Down), Delete.
+ */
 function ChecklistRow({
   boardId,
   item,
+  moved,
+  onMove,
   onDeleted,
 }: {
   boardId: string;
   item: ChecklistItem;
+  /** Set (a new object per move) when this item was just moved. */
+  moved: { id: string } | null;
+  onMove: (direction: -1 | 1) => void;
   onDeleted: () => void;
 }) {
   const t = useTranslations('Card');
@@ -135,6 +242,22 @@ function ChecklistRow({
   const saving = useRef(false);
   const field = useRef<HTMLInputElement>(null);
   const text = useRef<HTMLButtonElement>(null);
+  const handle = useRef<HTMLButtonElement | null>(null);
+  const {
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id });
+
+  // Moved, the row may have left the page for a moment (and the focus with
+  // it): the focus goes back to its handle.
+  useEffect(() => {
+    if (moved && document.activeElement !== handle.current)
+      handle.current?.focus();
+  }, [moved]);
   // A new object per request, so asking twice for the same place still runs.
   const [focus, setFocus] = useState<{ to: 'field' | 'text' } | null>(null);
   // The box as clicked, until the board says so (or the click failed):
@@ -218,9 +341,16 @@ function ChecklistRow({
 
   return (
     <li
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Translate.toString(transform && { ...transform, x: 0 }),
+        transition: motion() ? transition : undefined,
+      }}
       className={cn(
         'group flex min-h-9 items-center gap-2.5 rounded-md pr-1 pl-2 text-sm/5 text-ink hover:bg-column focus-within:bg-column',
         renaming && 'bg-column py-1',
+        isDragging &&
+          'relative z-10 bg-card outline-2 outline-accent-orange hover:bg-card',
       )}
     >
       <span className="relative inline-flex size-4.5 shrink-0">
@@ -279,6 +409,26 @@ function ChecklistRow({
         </button>
       )}
       <span className="flex gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+        <Button
+          ref={(node) => {
+            handle.current = node;
+            setActivatorNodeRef(node);
+          }}
+          variant="ghost"
+          size="sm"
+          icon
+          aria-label={t('moveItem', { text: item.text })}
+          className="cursor-grab touch-manipulation"
+          {...listeners}
+          onKeyDown={(event) => {
+            if (!event.altKey) return;
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            onMove(event.key === 'ArrowUp' ? -1 : 1);
+          }}
+        >
+          <GripVertical aria-hidden strokeWidth={1.75} />
+        </Button>
         <Button
           variant="ghost"
           size="sm"

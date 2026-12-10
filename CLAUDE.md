@@ -43,7 +43,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - **Organisation** : propre à une fonctionnalité dans `src/features/<fonctionnalité>/` ; `src/app/` ne garde que des pages minces.
 - **Appels API** : toujours `apiFetch()` (`src/lib/api.ts`, `/api/*` relayé par `src/proxy.ts`, lève `ApiError`). TanStack Query, pas de nouvel essai sur une 4xx.
 - **Erreurs selon leur cause** : ce qu'on a saisi (validation, 400, 401, 409, 429) reste dans le formulaire ; un problème technique (`isTechnicalError()`) passe par un toast qui nomme l'action, avec Réessayer (`useFailureToast()` : `fail(action, retry)`, `clear(action)`), et la boîte garde sa saisie. Jamais le message brut de l'API : `describeError()`. Seuls les panneaux de chargement de page gardent leur message.
-- **Mutations** : elles attendent le rechargement du tableau avant de se résoudre (pas d'optimiste avant la PR 9), sauf cocher un élément de checklist. Un formulaire garde son propre état `sending` plutôt que l'`isPending` d'un parent.
+- **Mutations** : elles attendent le rechargement du tableau avant de se résoudre (pas d'optimiste avant la PR 9), sauf cocher un élément de checklist et les déplacements (glisser-déposer, « Déplacer vers… » d'une liste, poignée de checklist) : l'élément reste où on l'a posé ; en cas d'échec il revient seul à sa place (le reste du cache est gardé) et un toast propose Réessayer. Un formulaire garde son propre état `sending` plutôt que l'`isPending` d'un parent.
 - **Langues** : français et anglais (next-intl, sans routage ; cookie `kanbase-locale`). Aucun texte d'interface en dur : `messages/fr.json` et `en.json`, mêmes clés (test). Dates dans `TIME_ZONE` (`Europe/Paris`). Le contenu saisi n'est jamais traduit.
 - **Next 16** : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API de Next.
 - **Tests** : TDD. Vitest + Testing Library (jsdom), sans jest-dom ; `beforeEach(() => { … })` avec accolades ; espions créés dans `beforeEach` (`restoreMocks: true`). Next a son propre `role="alert"` : chercher un toast par son texte. Playwright (`e2e/`) contre la vraie API buildée (ports 3100/3101, base `kanbase_web_test`) ; helpers dans `e2e/support.ts`.
@@ -57,6 +57,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - Une zone qui contient des `sr-only` doit être `relative`, sinon ils élargissent la page sur téléphone.
 - Radix pose l'écouteur de clic extérieur après un `setTimeout(0)` : en Playwright, attendre que la modale ait le focus.
 - Tiptap rend le focus au texte une frame plus tard (`focus()`) : dans un test, attendre que l'éditeur ait le focus avant d'ouvrir un popover Radix, sinon ce focus tardif le referme.
+- dnd-kit : l'option du `KeyboardSensor` est `coordinateGetter` (sans « s », un nom faux passe le typage) ; les flèches suivent l'ordre du tableau (`keyboardTarget()`), car la carte soulevée, inclinée, déborde sur ses voisines. En Playwright, attendre l'annonce de prise puis un court instant avant une flèche (`pickedUp()`, `e2e/drag.spec.ts`) : dnd-kit écoute les flèches après un `setTimeout(0)`.
 
 ## Docker et CI
 

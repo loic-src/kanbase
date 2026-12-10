@@ -95,10 +95,15 @@ export function CardModal({
           event.preventDefault();
           (event.currentTarget as HTMLElement | null)?.focus();
         }}
-        // Escape in a field being changed only undoes the change there.
+        // Escape in a field being changed only undoes the change there;
+        // during a drag (checklist), it only cancels the drag.
         onEscapeKeyDown={(event) => {
           const target = event.target as Element | null;
-          if (target?.closest('[data-own-escape]')) event.preventDefault();
+          if (
+            target?.closest('[data-own-escape]') ||
+            document.querySelector('[role="dialog"] [data-dragging]')
+          )
+            event.preventDefault();
         }}
         onCloseAutoFocus={onCloseAutoFocus}
       >

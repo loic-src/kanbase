@@ -146,6 +146,15 @@
     "moveRight": "Move right",
     "deleteList": "Delete list",
     "listMoved": "{title}, list {position} of {total}",
+    "dragCard": "draggable card",
+    "dragInstructions": "To move the card, press Space, then the arrow keys; Space to drop it, Escape to cancel.",
+    "dragCardPicked": "Picked up card {title}.",
+    "dragCardOver": "Card {title}: {list}, position {position} of {total}.",
+    "dragCardDropped": "Card {title} dropped in {list}, position {position} of {total}.",
+    "dragListPicked": "Picked up list {title}.",
+    "dragListOver": "List {title}: position {position} of {total}.",
+    "dragListDropped": "List {title} dropped, position {position} of {total}.",
+    "dragCancelled": "Move cancelled.",
     "deleteListTitle": "Delete list “{title}”?",
     "deleteListText": "{count, plural, one {Its card{archived, plural, =0 {} other {, archived,}} will be deleted for good, with its checklist. To keep it, move it to another list first.} other {Its # cards{archived, plural, =0 {} other {, # of them archived,}} will be deleted for good, with their checklists. To keep them, move them to another list first.}}",
     "color": "Colour",
@@ -176,7 +185,8 @@
     "checklistAdd": "The item couldn’t be added.",
     "checklistCheck": "The item couldn’t be ticked or unticked.",
     "checklistRename": "The item couldn’t be renamed.",
-    "checklistDelete": "The item couldn’t be deleted."
+    "checklistDelete": "The item couldn’t be deleted.",
+    "checklistMove": "The item couldn’t be moved."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -232,6 +242,8 @@
     "itemText": "Item text",
     "renameItem": "Rename",
     "deleteItem": "Delete “{text}”",
+    "moveItem": "Move “{text}”",
+    "itemMoved": "{text}: position {position} of {total}",
     "descriptionTooLong": "The description is over 10,000 characters ({count, number})."
   },
   "RichText": {

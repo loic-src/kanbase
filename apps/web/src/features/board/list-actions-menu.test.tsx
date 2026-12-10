@@ -21,6 +21,7 @@ function setup(
     <ListActionsMenu
       title="En cours"
       color="RED"
+      index={1}
       first={props.first ?? false}
       last={props.last ?? false}
       moving={props.moving ?? false}

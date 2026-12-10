@@ -534,9 +534,12 @@ describe('BoardPage', () => {
       );
       expect(screen.getByRole('menu')).toBeTruthy();
       await waitFor(() =>
-        expect(screen.getByRole('status', { hidden: true }).textContent).toBe(
-          'En cours, liste 3 sur 3',
-        ),
+        // dnd-kit has its own live region: ours is the <output>.
+        expect(
+          screen
+            .getAllByRole('status', { hidden: true })
+            .find((region) => region.tagName === 'OUTPUT')?.textContent,
+        ).toBe('En cours, liste 3 sur 3'),
       );
       expect(
         screen
@@ -816,6 +819,50 @@ describe('BoardPage', () => {
         }),
       );
     });
+  });
+});
+
+describe('BoardPage, drag and drop', () => {
+  const live = () =>
+    document.querySelector('[id^="DndLiveRegion"]')?.textContent;
+
+  it('says a card can be dragged, and how', async () => {
+    await showBoard();
+    const card = screen.getByRole('link', { name: 'Envoyer le devis' });
+    expect(card.getAttribute('aria-roledescription')).toBe('carte déplaçable');
+    const help = document.getElementById(
+      card.getAttribute('aria-describedby') ?? '',
+    );
+    expect(help?.textContent).toBe(
+      'Pour déplacer la carte, appuyez sur Espace, puis sur les flèches ; Espace pour la poser, Échap pour annuler.',
+    );
+  });
+
+  it('picks a card up with Space, not with Enter (which opens it)', async () => {
+    await showBoard();
+    const card = screen.getByRole('link', { name: 'Envoyer le devis' });
+    card.focus();
+    fireEvent.keyDown(card, { code: 'Enter', key: 'Enter' });
+    expect(live()).toBeFalsy();
+    fireEvent.keyDown(card, { code: 'Space', key: ' ' });
+    // Picked up, then over its own place.
+    await waitFor(() =>
+      expect(live()).toMatch(/^Carte Envoyer le devis (prise\.|: À faire)/),
+    );
+    fireEvent.keyDown(card, { code: 'Escape', key: 'Escape' });
+    await waitFor(() => expect(live()).toBe('Déplacement annulé.'));
+    expect(api.mock.calls.map(([path]) => path)).not.toContain('/cards/c1');
+  });
+
+  it('does not pick a list up with Space on its « … » button', async () => {
+    await showBoard();
+    const [button] = screen.getAllByRole('button', {
+      name: /Actions de la liste/,
+    });
+    button!.focus();
+    fireEvent.keyDown(button!, { code: 'Space', key: ' ' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(live()).toBeFalsy();
   });
 });
 

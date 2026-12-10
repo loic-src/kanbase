@@ -205,3 +205,91 @@ describe('Checklist', () => {
     );
   });
 });
+
+describe('Checklist, reordering', () => {
+  const three = [
+    item('i1', 'Choisir la grille'),
+    item('i2', 'Maquette'),
+    item('i3', 'Recette'),
+  ];
+  const handle = (text: string) =>
+    screen.getByRole('button', { name: `Déplacer « ${text} »` });
+  const announced = () =>
+    screen
+      .getAllByRole('status', { hidden: true })
+      .find((region) => region.tagName === 'OUTPUT')?.textContent;
+
+  it('has a handle per item, before its Delete', () => {
+    show(three);
+    const row = handle('Maquette').closest('li')!;
+    const buttons = within(row).getAllByRole('button');
+    expect(buttons.at(-2)).toBe(handle('Maquette'));
+    expect(buttons.at(-1)!.getAttribute('aria-label')).toBe(
+      'Supprimer « Maquette »',
+    );
+  });
+
+  it('moves an item down with Alt+ArrowDown, and says where it is now', async () => {
+    show(three);
+    handle('Choisir la grille').focus();
+    fireEvent.keyDown(handle('Choisir la grille'), {
+      key: 'ArrowDown',
+      altKey: true,
+    });
+    await waitFor(() => expect(calls('PATCH')).toHaveLength(1));
+    expect(calls('PATCH')[0]).toEqual([
+      '/checklist/i1',
+      { method: 'PATCH', body: { position: 2.5 } },
+    ]);
+    expect(announced()).toBe('Choisir la grille : position 2 sur 3');
+    expect(document.activeElement).toBe(handle('Choisir la grille'));
+  });
+
+  it('moves again from where it was moved, before the board shows it', async () => {
+    show(three);
+    const grip = handle('Choisir la grille');
+    fireEvent.keyDown(grip, { key: 'ArrowDown', altKey: true });
+    fireEvent.keyDown(grip, { key: 'ArrowUp', altKey: true });
+    await waitFor(() => expect(calls('PATCH')).toHaveLength(2));
+    expect(calls('PATCH')[1]![1]).toEqual({
+      method: 'PATCH',
+      body: { position: 1 },
+    });
+  });
+
+  it('moves an item up with Alt+ArrowUp', async () => {
+    show(three);
+    fireEvent.keyDown(handle('Recette'), { key: 'ArrowUp', altKey: true });
+    await waitFor(() => expect(calls('PATCH')).toHaveLength(1));
+    expect(calls('PATCH')[0]![1]).toEqual({
+      method: 'PATCH',
+      body: { position: 1.5 },
+    });
+  });
+
+  it('sends nothing past the ends, nor for an arrow without Alt', async () => {
+    show(three);
+    fireEvent.keyDown(handle('Choisir la grille'), {
+      key: 'ArrowUp',
+      altKey: true,
+    });
+    fireEvent.keyDown(handle('Recette'), { key: 'ArrowDown', altKey: true });
+    fireEvent.keyDown(handle('Maquette'), { key: 'ArrowDown' });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(calls('PATCH')).toHaveLength(0);
+  });
+
+  it('says so in a toast when a move fails, with Retry', async () => {
+    api.mockRejectedValue(new TypeError('Failed to fetch'));
+    show(three);
+    fireEvent.keyDown(handle('Maquette'), { key: 'ArrowDown', altKey: true });
+    await screen.findByText('L’élément n’a pas pu être déplacé.');
+    api.mockResolvedValue({});
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(calls('PATCH')).toHaveLength(2));
+    expect(calls('PATCH')[1]![1]).toEqual({
+      method: 'PATCH',
+      body: { position: 4 },
+    });
+  });
+});

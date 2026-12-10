@@ -239,3 +239,174 @@ export function useToggleChecklistItem(boardId: string) {
       queryClient.invalidateQueries({ queryKey: key, exact: true }),
   });
 }
+
+const byPosition = <T extends { position: number }>(items: T[]) =>
+  items.toSorted((a, b) => a.position - b.position);
+
+/**
+ * The board with a card at `position` in `listId` (taken from its list);
+ * unchanged when that list is not on the board.
+ */
+function withCardAt(
+  board: BoardDetail,
+  id: string,
+  listId: string,
+  position: number,
+): BoardDetail {
+  const moved = board.lists
+    .flatMap((list) => list.cards)
+    .find((card) => card.id === id);
+  // A list gone meanwhile (deleted): the card stays where it is.
+  if (!moved || !board.lists.some((list) => list.id === listId)) return board;
+  return {
+    ...board,
+    lists: board.lists.map((list) => {
+      const cards = list.cards.filter((card) => card.id !== id);
+      return {
+        ...list,
+        cards:
+          list.id === listId
+            ? byPosition([...cards, { ...moved, listId, position }])
+            : cards,
+      };
+    }),
+  };
+}
+
+/** The board with a list at `position`. */
+function withListAt(
+  board: BoardDetail,
+  id: string,
+  position: number,
+): BoardDetail {
+  return {
+    ...board,
+    lists: byPosition(
+      board.lists.map((list) =>
+        list.id === id ? { ...list, position } : list,
+      ),
+    ),
+  };
+}
+
+/** The board with a checklist item at `position` in its card. */
+function withItemAt(
+  board: BoardDetail,
+  id: string,
+  position: number,
+): BoardDetail {
+  return {
+    ...board,
+    lists: board.lists.map((list) => ({
+      ...list,
+      cards: list.cards.map((card) =>
+        card.checklist.some((item) => item.id === id)
+          ? {
+              ...card,
+              checklist: byPosition(
+                card.checklist.map((item) =>
+                  item.id === id ? { ...item, position } : item,
+                ),
+              ),
+            }
+          : card,
+      ),
+    })),
+  };
+}
+
+/**
+ * A move shown at once (drag and drop: the item stays where it is dropped).
+ * `place` writes the move into the board, `before` reads where the item was;
+ * a failure puts that one item back in the board as it is then (other
+ * changes stay). The board is loaded again after the last move.
+ */
+function useOptimisticMove<V extends { id: string }, R>(
+  boardId: string,
+  send: (variables: V) => Promise<R>,
+  place: (board: BoardDetail, variables: V) => BoardDetail,
+  before: (board: BoardDetail, variables: V) => V | undefined,
+) {
+  const queryClient = useQueryClient();
+  const key = boardKey(boardId);
+  const mutationKey = ['moves', boardId];
+  return useMutation({
+    mutationFn: send,
+    // One request at a time, in order (each still shows at once): quick
+    // moves (a key held down) are saved as made.
+    mutationKey,
+    scope: { id: `moves-${boardId}` },
+    onMutate: async (variables: V) => {
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      const board = queryClient.getQueryData<BoardDetail>(key);
+      if (!board) return undefined;
+      const old = before(board, variables);
+      queryClient.setQueryData(key, place(board, variables));
+      return old;
+    },
+    onError: (_error, _variables, old) => {
+      const board = queryClient.getQueryData<BoardDetail>(key);
+      if (board && old) queryClient.setQueryData(key, place(board, old));
+    },
+    // Reloaded after the last move only: a reload between two would show
+    // the first one alone for a moment.
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey }) === 1
+        ? queryClient.invalidateQueries({ queryKey: key, exact: true })
+        : undefined,
+  });
+}
+
+type CardMove = { id: string; listId: string; position: number };
+type Move = { id: string; position: number };
+
+/** Moves a card in its list or to another one of the board, shown at once. */
+export function useMoveCard(boardId: string) {
+  return useOptimisticMove<CardMove, Card>(
+    boardId,
+    ({ id, ...body }) =>
+      apiFetch<Card>(`/cards/${id}`, { method: 'PATCH', body }),
+    (board, { id, listId, position }) =>
+      withCardAt(board, id, listId, position),
+    (board, { id }) => {
+      const card = board.lists
+        .flatMap((list) => list.cards)
+        .find((card) => card.id === id);
+      return card && { id, listId: card.listId, position: card.position };
+    },
+  );
+}
+
+/** Moves a list, shown at once. */
+export function useMoveList(boardId: string) {
+  return useOptimisticMove<Move, List>(
+    boardId,
+    ({ id, position }) =>
+      apiFetch<List>(`/lists/${id}`, { method: 'PATCH', body: { position } }),
+    (board, { id, position }) => withListAt(board, id, position),
+    (board, { id }) => {
+      const list = board.lists.find((list) => list.id === id);
+      return list && { id, position: list.position };
+    },
+  );
+}
+
+/** Moves a checklist item in its card, shown at once. */
+export function useMoveChecklistItem(boardId: string) {
+  return useOptimisticMove<Move, ChecklistItem>(
+    boardId,
+    ({ id, position }) =>
+      apiFetch<ChecklistItem>(`/checklist/${id}`, {
+        method: 'PATCH',
+        body: { position },
+      }),
+    (board, { id, position }) => withItemAt(board, id, position),
+    (board, { id }) => {
+      const item = board.lists
+        .flatMap((list) => list.cards)
+        .flatMap((card) => card.checklist)
+        .find((item) => item.id === id);
+      return item && { id, position: item.position };
+    },
+  );
+}
