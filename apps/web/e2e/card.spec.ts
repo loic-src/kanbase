@@ -428,7 +428,7 @@ test('Escape during a checklist drag cancels it, and keeps the modal open', asyn
   await expect(modal(page)).toBeHidden();
 });
 
-test('on a phone, Archive and Delete sit side by side, well apart; stacked in the side column on a computer', async ({
+test('Archive and Delete sit well apart: side by side on a phone, stacked in the side column on a computer', async ({
   page,
 }) => {
   const boxes = async () => {
@@ -461,5 +461,7 @@ test('on a phone, Archive and Delete sit side by side, well apart; stacked in th
   await page.setViewportSize({ width: 1280, height: 800 });
   const computer = await boxes();
   expect(computer.remove.x).toBe(computer.archive.x);
-  expect(computer.remove.y).toBeGreaterThan(computer.archive.y);
+  expect(
+    computer.remove.y - (computer.archive.y + computer.archive.height),
+  ).toBeGreaterThanOrEqual(16);
 });
