@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
+import { Count } from '../../components/ui/count';
 import {
   Drawer,
   DrawerClose,
@@ -54,6 +55,24 @@ export function ArchivesDrawer({
   const t = useTranslations('Archives');
   const openings = useOpenings(open);
   const total = archivedCards(board, '').length;
+  // Kept here, not in the list (gone while closed): a restore on its way
+  // stays so when the archives open again.
+  const [restoring, setRestoring] = useState<ReadonlySet<string>>(new Set());
+  const restoringNow = useRef(new Set<string>());
+  const pending = {
+    has: (id: string) => restoring.has(id),
+    /** Marks a restore as started; false when one is already on its way. */
+    start: (id: string) => {
+      if (restoringNow.current.has(id)) return false;
+      restoringNow.current.add(id);
+      setRestoring(new Set(restoringNow.current));
+      return true;
+    },
+    end: (id: string) => {
+      restoringNow.current.delete(id);
+      setRestoring(new Set(restoringNow.current));
+    },
+  };
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent
@@ -76,13 +95,13 @@ export function ArchivesDrawer({
           <DrawerTitle
             tabIndex={-1}
             data-archives-title=""
-            className="m-0 flex-1 text-lg/6 font-bold outline-hidden"
+            className="m-0 flex flex-1 items-center gap-2 text-lg/6 font-bold outline-hidden"
           >
             {t('title')}
             {total > 0 && (
               <>
                 {' '}
-                <span className="font-semibold text-ink-muted">{total}</span>
+                <Count>{total}</Count>
               </>
             )}
           </DrawerTitle>
@@ -99,6 +118,7 @@ export function ArchivesDrawer({
           key={openings}
           board={board}
           empty={total === 0}
+          pending={pending}
           onOpenCard={onOpenCard}
         />
       </DrawerContent>
@@ -106,13 +126,21 @@ export function ArchivesDrawer({
   );
 }
 
+interface PendingRestores {
+  has: (id: string) => boolean;
+  start: (id: string) => boolean;
+  end: (id: string) => void;
+}
+
 function ArchivedList({
   board,
   empty,
+  pending,
   onOpenCard,
 }: {
   board: BoardDetail;
   empty: boolean;
+  pending: PendingRestores;
   onOpenCard: (cardId: string) => void;
 }) {
   const t = useTranslations('Archives');
@@ -120,8 +148,6 @@ function ArchivedList({
   const shown = archivedCards(board, query);
   const update = useUpdateCard(board.id);
   const { fail, clear } = useFailureToast();
-  const [restoring, setRestoring] = useState<ReadonlySet<string>>(new Set());
-  const restoringNow = useRef(new Set<string>());
   const [removing, setRemoving] = useState<{ id: string; title: string }>();
   const [removeOpen, setRemoveOpen] = useState(false);
   const searchField = useRef<HTMLInputElement>(null);
@@ -136,6 +162,9 @@ function ArchivedList({
   // the focus back to its Delete button).
   const gone = useRef(false);
   const opener = useRef<HTMLButtonElement | null>(null);
+  // Bumped as a deletion is confirmed: a card already gone (another
+  // reload) closes its confirmation then.
+  const [confirmed, setConfirmed] = useState(0);
 
   const target = (): HTMLElement | null => {
     const id = next.current;
@@ -171,16 +200,14 @@ function ArchivedList({
         // The confirmation closes, and gives the focus (returnFocus).
         gone.current = true;
         setRemoveOpen(false);
-      } else {
+      } else if (focusLost(list.current)) {
         target()?.focus();
       }
     }
-  }, [ids, removing]);
+  }, [ids, removing, confirmed]);
 
   const restore = (id: string) => {
-    if (restoringNow.current.has(id)) return;
-    restoringNow.current.add(id);
-    setRestoring(new Set(restoringNow.current));
+    if (!pending.start(id)) return;
     sent.current.add(id);
     update
       .mutateAsync({ id, archived: false })
@@ -193,10 +220,7 @@ function ArchivedList({
           }
         },
       )
-      .finally(() => {
-        restoringNow.current.delete(id);
-        setRestoring(new Set(restoringNow.current));
-      });
+      .finally(() => pending.end(id));
   };
 
   return (
@@ -237,7 +261,7 @@ function ArchivedList({
               key={archived.card.id}
               archived={archived}
               query={query}
-              restoring={restoring.has(archived.card.id)}
+              restoring={pending.has(archived.card.id)}
               onOpen={() => onOpenCard(archived.card.id)}
               onRestore={() => restore(archived.card.id)}
               onDelete={(button) => {
@@ -259,12 +283,27 @@ function ArchivedList({
           onLeaving={() => {
             const id = removing.id;
             sent.current.add(id);
+            setConfirmed((count) => count + 1);
             return () => sent.current.delete(id);
           }}
           returnFocus={() => (gone.current ? target() : opener.current)}
         />
       )}
     </>
+  );
+}
+
+/**
+ * Whether the focus has nowhere to be (it was on the row that left) or is
+ * on the archives themselves: else the user went on elsewhere meanwhile.
+ */
+function focusLost(list: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  return (
+    !active ||
+    active === document.body ||
+    !active.isConnected ||
+    active === list?.closest('[role="dialog"]')
   );
 }
 
@@ -319,7 +358,7 @@ function ArchivedRow({
         <Button
           size="sm"
           aria-describedby={titleId}
-          disabled={restoring}
+          busy={restoring}
           onClick={onRestore}
         >
           <ArchiveRestore aria-hidden strokeWidth={1.75} />

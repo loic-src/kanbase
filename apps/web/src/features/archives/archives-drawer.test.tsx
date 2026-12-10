@@ -69,11 +69,11 @@ const three = makeBoard([tarifs, hebergeurs, actif, banniere]);
 let onOpenCard: ReturnType<typeof vi.fn<(id: string) => void>>;
 let onOpenChange: ReturnType<typeof vi.fn<(open: boolean) => void>>;
 
-function drawer(board: BoardDetail) {
+function drawer(board: BoardDetail, open = true) {
   return (
     <ArchivesDrawer
       board={board}
-      open
+      open={open}
       onOpenChange={onOpenChange}
       onOpenCard={onOpenCard}
     />
@@ -89,6 +89,11 @@ const search = () =>
   within(panel()).getByRole<HTMLInputElement>('searchbox', {
     name: 'Rechercher dans les archives',
   });
+/** A click as Chrome makes it: the button takes the focus. */
+function press(button: HTMLElement) {
+  button.focus();
+  fireEvent.click(button);
+}
 const restoreButtons = () =>
   within(panel()).getAllByRole<HTMLButtonElement>('button', {
     name: 'Restaurer',
@@ -170,7 +175,7 @@ describe('ArchivesDrawer', () => {
       method: 'PATCH',
       body: { archived: false },
     });
-    await waitFor(() => expect(button.disabled).toBe(true));
+    await waitFor(() => expect(button.getAttribute('aria-busy')).toBe('true'));
   });
 
   it('reports a technical failure to restore, the button back', async () => {
@@ -185,7 +190,7 @@ describe('ArchivesDrawer', () => {
   it('gives the focus to the next card once one is restored', async () => {
     api.mockResolvedValue({});
     const { rerender } = renderIntl(drawer(three));
-    fireEvent.click(restoreButtons()[0]!);
+    press(restoreButtons()[0]!);
     await waitFor(() => expect(api).toHaveBeenCalled());
     rerender(
       drawer(makeBoard([{ ...tarifs, archived: false }, hebergeurs, banniere])),
@@ -201,7 +206,7 @@ describe('ArchivesDrawer', () => {
     api.mockResolvedValue({});
     const { rerender } = renderIntl(drawer(three));
     fireEvent.change(search(), { target: { value: 'page' } });
-    fireEvent.click(restoreButtons()[0]!);
+    press(restoreButtons()[0]!);
     await waitFor(() => expect(api).toHaveBeenCalled());
     rerender(
       drawer(makeBoard([{ ...tarifs, archived: false }, hebergeurs, banniere])),
@@ -287,5 +292,47 @@ describe('ArchivesDrawer', () => {
       /Aucune carte archivée ne contient/,
     );
     expect(message.className).toContain('wrap-anywhere');
+  });
+
+  it('keeps a restore on its way when the archives close and open again', async () => {
+    api.mockReturnValue(new Promise(() => {}));
+    const { rerender } = renderIntl(drawer(three));
+    fireEvent.click(restoreButtons()[0]!);
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    rerender(drawer(three, false));
+    rerender(drawer(three, true));
+    const button = restoreButtons()[0]!;
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    fireEvent.click(button);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(api).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the focus where the user went while a card was restored', async () => {
+    api.mockResolvedValue({});
+    const { rerender } = renderIntl(drawer(three));
+    fireEvent.click(restoreButtons()[0]!);
+    await waitFor(() => expect(api).toHaveBeenCalled());
+    search().focus();
+    rerender(
+      drawer(makeBoard([{ ...tarifs, archived: false }, hebergeurs, banniere])),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.activeElement).toBe(search());
+  });
+
+  it('closes the confirmation of a card already gone once confirmed', async () => {
+    api.mockResolvedValue(undefined);
+    const { rerender } = renderIntl(drawer(three));
+    fireEvent.click(
+      within(panel()).getAllByRole('button', { name: 'Supprimer' })[1]!,
+    );
+    // Gone elsewhere (another reload) before the confirmation.
+    rerender(drawer(makeBoard([tarifs, banniere])));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer la carte' }));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith('/cards/b', { method: 'DELETE' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 });

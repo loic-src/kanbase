@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/button';
+import { Count } from '../../components/ui/count';
 import { SearchField } from '../../components/ui/search-field';
 import { Segmented } from '../../components/ui/segmented';
 import { ApiError } from '../../lib/api';
@@ -343,7 +344,7 @@ export function BoardPage({ id }: { id: string }) {
             {archived > 0 && (
               <>
                 {' '}
-                <span className="text-ink-muted">{archived}</span>
+                <Count>{archived}</Count>
               </>
             )}
           </Button>
