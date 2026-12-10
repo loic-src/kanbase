@@ -278,7 +278,7 @@
     "delete": "Supprimer"
   },
   "Network": {
-    "offline": "Vous êtes hors ligne : vos modifications ne seront pas enregistrées.",
+    "offline": "Connexion perdue : vos modifications ne seront pas enregistrées.",
     "online": "Connexion rétablie."
   },
   "ErrorPages": {

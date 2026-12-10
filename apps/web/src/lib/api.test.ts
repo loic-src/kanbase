@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from './api';
+import { connection } from './connection';
 
 function stubFetch(response: Response) {
   const fetchMock = vi.fn((_input: string, _init?: RequestInit) =>
@@ -119,5 +120,47 @@ describe('ApiError.retryAfter', () => {
     stubFetch(new Response(null, { status: 429 }));
     const error = await errorOf(apiFetch('/auth/login', { method: 'POST' }));
     expect(error.retryAfter).toBeUndefined();
+  });
+});
+
+describe('apiFetch and the connection', () => {
+  beforeEach(() => {
+    connection.set(true);
+  });
+
+  it('marks Kanbase unreachable when a request gets no answer', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
+    await expect(apiFetch('/boards')).rejects.toBeInstanceOf(TypeError);
+    expect(connection.isReachable()).toBe(false);
+  });
+
+  it('marks it reachable again on any answer, even an error', async () => {
+    connection.set(false);
+    stubFetch(json({ message: 'boom' }, 500));
+    await apiFetch('/boards').catch(() => undefined);
+    expect(connection.isReachable()).toBe(true);
+  });
+
+  it('says nothing of the connection for a request cancelled on purpose', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new DOMException('Aborted', 'AbortError'))),
+    );
+    await apiFetch('/boards').catch(() => undefined);
+    expect(connection.isReachable()).toBe(true);
+  });
+
+  it('tells its listeners when it changes, once', () => {
+    const listener = vi.fn();
+    const stop = connection.subscribe(listener);
+    connection.set(false);
+    connection.set(false);
+    connection.set(true);
+    stop();
+    connection.set(false);
+    expect(listener.mock.calls).toEqual([[false], [true]]);
   });
 });

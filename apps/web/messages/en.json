@@ -278,7 +278,7 @@
     "delete": "Delete"
   },
   "Network": {
-    "offline": "You're offline: your changes won't be saved.",
+    "offline": "Connection lost: your changes won't be saved.",
     "online": "Back online."
   },
   "ErrorPages": {

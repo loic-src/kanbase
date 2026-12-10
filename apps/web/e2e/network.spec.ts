@@ -36,7 +36,7 @@ test('offline, a change fails at once and can be sent again once back online', a
   await context.setOffline(true);
   await expect(
     page.getByText(
-      'Vous êtes hors ligne : vos modifications ne seront pas enregistrées.',
+      'Connexion perdue : vos modifications ne seront pas enregistrées.',
     ),
   ).toBeVisible();
   const priority = modal.getByRole('button', { name: /^Priorité/ });
@@ -61,3 +61,51 @@ test('offline, a change fails at once and can be sent again once back online', a
     })
     .toBe('HIGH');
 });
+
+test('when Kanbase stops answering, the browser still online (Wi-Fi cut, mobile data on), the notice says so and sees it come back', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.route('**/api/**', (route) => route.abort('internetdisconnected'));
+  await page.getByRole('button', { name: 'Nouveau tableau' }).first().click();
+  await page.getByLabel('Titre').fill('Lancement');
+  await page.getByRole('button', { name: 'Créer le tableau' }).click();
+  await expect(
+    page.getByText('Le tableau n’a pas pu être créé.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Connexion perdue : vos modifications ne seront pas enregistrées.',
+    ),
+  ).toBeVisible();
+
+  await page.unroute('**/api/**');
+  // Kanbase is asked again every 5 s.
+  await expect(page.getByText('Connexion rétablie.')).toBeVisible({
+    timeout: 10_000,
+  });
+});
+
+for (const width of [1280, 390]) {
+  test(`the network notices sit in the middle of a ${width} px page`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await signUp(page);
+    /** How far the notice's middle is from the page's, once it has landed. */
+    const offCentre = (text: string | RegExp) =>
+      page.getByText(text).evaluate(async (el) => {
+        const toast = el.closest('li')!;
+        await Promise.all(toast.getAnimations().map((a) => a.finished));
+        const box = el.getBoundingClientRect();
+        return Math.abs(box.x + box.width / 2 - window.innerWidth / 2);
+      });
+    await context.setOffline(true);
+    await expect(page.getByText(/Connexion perdue/)).toBeVisible();
+    expect(await offCentre(/Connexion perdue/)).toBeLessThan(1);
+    await context.setOffline(false);
+    await expect(page.getByText('Connexion rétablie.')).toBeVisible();
+    expect(await offCentre('Connexion rétablie.')).toBeLessThan(1);
+  });
+}
