@@ -22,6 +22,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '../../components/ui/button';
 import { fieldBoxVariants } from '../../components/ui/text-field';
 import { isTechnicalError } from '../../lib/api-errors';
+import { focusStayed } from '../../lib/focus';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { cn } from '../../lib/utils';
 import { motion } from '../board/drag-motion';
@@ -302,12 +303,12 @@ function ChecklistRow({
       .then(
         () => {
           clear('checklistRename');
-          stop(refocus);
+          stop(refocus && focusStayed(handle.current?.closest('li')));
         },
         (reason: unknown) => {
           if (isTechnicalError(reason))
             fail('checklistRename', () => save(typed, refocus));
-          else stop(refocus);
+          else stop(refocus && focusStayed(handle.current?.closest('li')));
         },
       )
       .finally(() => {
