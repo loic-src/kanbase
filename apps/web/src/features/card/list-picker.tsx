@@ -59,7 +59,7 @@ export function ListPicker({
 }: {
   board: BoardDetail;
   card: Card;
-  onLeaving: () => void;
+  onLeaving: () => () => void;
 }) {
   const t = useTranslations('Card');
   const tn = useTranslations('Notices');
@@ -106,7 +106,7 @@ export function ListPicker({
   };
 
   const moveTo = (target: { id: string; title: string }, list: PickedList) => {
-    onLeaving();
+    const stay = onLeaving();
     setSending(true);
     moveAway
       .mutateAsync({ id: card.id, listId: list.id, toBoardId: target.id })
@@ -116,6 +116,7 @@ export function ListPicker({
           notice(tn('cardMoved', { board: target.title, list: list.title }));
         },
         (reason: unknown) => {
+          stay();
           if (isTechnicalError(reason))
             fail('cardMove', () => moveTo(target, list));
         },

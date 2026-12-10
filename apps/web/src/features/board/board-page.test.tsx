@@ -855,6 +855,26 @@ describe('BoardPage, the card modal', () => {
     expect(replace).toHaveBeenCalledWith('/boards/b1', { scroll: false });
   });
 
+  it('waits for a fresh board before saying a linked card is gone', async () => {
+    search = 'card=c99';
+    const fresh = {
+      ...board,
+      lists: board.lists.map((l) =>
+        l.id === 'l3'
+          ? { ...l, cards: [{ ...card('l3', 'Carte toute neuve'), id: 'c99' }] }
+          : l,
+      ),
+    };
+    answer({ '/auth/me': user, '/boards/b1': fresh });
+    renderIntl(<BoardPage id="b1" />, 'fr', {}, (queryClient) => {
+      queryClient.setQueryData(ME_KEY, user);
+      queryClient.setQueryData(['boards', 'b1'], board);
+    });
+    await screen.findByRole('dialog', { name: 'Carte toute neuve' });
+    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('closes when the card is deleted elsewhere while open', async () => {
     search = 'card=c4';
     answer({ '/auth/me': user, '/boards/b1': board });
@@ -874,13 +894,20 @@ describe('BoardPage, the card modal', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('puts the focus on the title, whose Escape only undoes the typing', async () => {
+  it('puts the focus on the modal itself, not in the title', async () => {
+    await showBoard();
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    await waitFor(() => expect(document.activeElement).toBe(modal));
+  });
+
+  it('keeps the modal open on Escape in a changed title, which it undoes', async () => {
     await showBoard();
     fireEvent.click(cardLink('Envoyer le devis'));
     const title = await screen.findByRole('textbox', {
       name: 'Titre de la carte',
     });
-    await waitFor(() => expect(document.activeElement).toBe(title));
+    title.focus();
     fireEvent.change(title, { target: { value: 'Autre' } });
     fireEvent.keyDown(title, { key: 'Escape' });
     expect(screen.getByRole('dialog')).toBeDefined();
@@ -1022,6 +1049,34 @@ describe('BoardPage, the card modal', () => {
       method: 'PATCH',
       body: { archived: false },
     });
+  });
+
+  it('still says a card is gone once its own deletion has failed', async () => {
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'DELETE')
+        return Promise.reject(new TypeError('Failed to fetch'));
+      return Promise.resolve(board);
+    });
+    const { queryClient } = renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Supprimer' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Supprimer la carte' }),
+    );
+    await screen.findByText('La carte n’a pas pu être supprimée.');
+    act(() => {
+      queryClient.setQueryData(['boards', 'b1'], {
+        ...board,
+        lists: board.lists.map((l) => ({
+          ...l,
+          cards: l.cards.filter((c) => (c as { id: string }).id !== 'c1'),
+        })),
+      });
+    });
+    await screen.findByText('Cette carte n’existe plus.');
   });
 
   it('deletes the card after asking, then gives the focus to its list', async () => {

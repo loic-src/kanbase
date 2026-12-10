@@ -130,8 +130,9 @@ export function BoardPage({ id }: { id: string }) {
 
   // A card in the address that is not on the board (deleted, another
   // board's, garbage, or deleted elsewhere while open): the board stays,
-  // the address is cleaned.
-  const loaded = board.data;
+  // the address is cleaned. Not on a board from the cache being loaded
+  // again: the card may be newer than it.
+  const loaded = board.isFetching ? undefined : board.data;
   useEffect(() => {
     if (!loaded || !cardId || findCard(loaded, cardId)) return;
     if (leaving.current !== cardId) notice(tn('cardMissing'));
@@ -398,7 +399,11 @@ export function BoardPage({ id }: { id: string }) {
           list={opened.list}
           onClose={closeCard}
           onLeaving={() => {
-            leaving.current = opened.card.id;
+            const id = opened.card.id;
+            leaving.current = id;
+            return () => {
+              if (leaving.current === id) leaving.current = null;
+            };
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();

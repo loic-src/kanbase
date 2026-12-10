@@ -67,7 +67,8 @@ function answer(patch: () => Promise<unknown> = () => Promise.resolve({})) {
   });
 }
 
-const onLeaving = vi.fn();
+const stay = vi.fn();
+const onLeaving = vi.fn(() => stay);
 
 function open() {
   renderIntl(<ListPicker board={board} card={card} onLeaving={onLeaving} />);
@@ -82,7 +83,8 @@ const patches = () =>
 
 beforeEach(() => {
   api.mockReset();
-  onLeaving.mockReset();
+  onLeaving.mockClear();
+  stay.mockReset();
   answer();
 });
 
@@ -180,6 +182,19 @@ describe('ListPicker', () => {
     );
     expect(onLeaving).toHaveBeenCalledTimes(1);
     await screen.findByText('Carte déplacée vers Comptabilité 2026 · En cours');
+  });
+
+  it('says the card stays when its move to another board fails', async () => {
+    answer(() => Promise.reject(new TypeError('Failed to fetch')));
+    open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Autre tableau…' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Comptabilité 2026' }),
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'En cours' }));
+    await screen.findByText('La carte n’a pas pu être déplacée.');
+    expect(onLeaving).toHaveBeenCalledTimes(1);
+    expect(stay).toHaveBeenCalledTimes(1);
   });
 
   it('says so in a toast when the network fails', async () => {

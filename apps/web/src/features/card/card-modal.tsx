@@ -3,7 +3,7 @@
 import type { BoardDetail } from '@kanbase/shared';
 import { Archive, ArchiveRestore, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Button } from '../../components/ui/button';
 import {
   Modal,
@@ -39,15 +39,17 @@ export function CardModal({
   card: BoardCard;
   list: BoardList;
   onClose: () => void;
-  /** The card is about to leave the board (moved away, deleted). */
-  onLeaving: () => void;
+  /**
+   * The card is about to leave the board (moved away, deleted); the
+   * function it returns says it stays after all (the request failed).
+   */
+  onLeaving: () => () => void;
   onCloseAutoFocus: (event: Event) => void;
 }) {
   const t = useTranslations('Card');
   const colour = {
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
-  const titleId = useId();
   const update = useUpdateCard(board.id);
   const { fail, clear } = useFailureToast();
   const [archiving, setArchiving] = useState(false);
@@ -84,9 +86,12 @@ export function CardModal({
     >
       <ModalContent
         aria-describedby={undefined}
+        // The modal itself takes the focus (its name, the card's title, is
+        // read out): the title is not opened for typing, and no keyboard
+        // springs up on a phone. Tab reaches the title first.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          document.getElementById(titleId)?.focus();
+          (event.currentTarget as HTMLElement | null)?.focus();
         }}
         // Escape in a field being changed only undoes the change there.
         onEscapeKeyDown={(event) => {
@@ -96,7 +101,7 @@ export function CardModal({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <div className="flex items-start gap-2 pt-5 pr-4 pb-1 pl-6">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
             <p
               style={colour}
               className="m-0 flex items-center gap-1.5 pl-2.25 text-[13px]/[18px] font-semibold text-ink-muted"
@@ -112,7 +117,7 @@ export function CardModal({
               </span>
             </p>
             <ModalTitle className="sr-only">{card.title}</ModalTitle>
-            <CardTitleField boardId={board.id} card={card} id={titleId} />
+            <CardTitleField boardId={board.id} card={card} />
           </div>
           <ModalClose asChild>
             <Button variant="ghost" icon aria-label={t('close')}>

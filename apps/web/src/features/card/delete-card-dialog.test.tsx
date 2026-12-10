@@ -10,7 +10,8 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 }));
 const api = vi.mocked(apiFetch);
 
-const onLeaving = vi.fn();
+const stay = vi.fn();
+const onLeaving = vi.fn(() => stay);
 const onOpenChange = vi.fn();
 
 function setup() {
@@ -30,7 +31,8 @@ const confirm = () =>
 
 beforeEach(() => {
   api.mockReset();
-  onLeaving.mockReset();
+  onLeaving.mockClear();
+  stay.mockReset();
   onOpenChange.mockReset();
 });
 

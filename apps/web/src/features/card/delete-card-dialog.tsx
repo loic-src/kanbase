@@ -31,7 +31,7 @@ export function DeleteCardDialog({
   card: { id: string; title: string };
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onLeaving: () => void;
+  onLeaving: () => () => void;
 }) {
   const t = useTranslations('Card');
   const openings = useOpenings(open);
@@ -60,7 +60,7 @@ function DeleteCardActions({
 }: {
   boardId: string;
   cardId: string;
-  onLeaving: () => void;
+  onLeaving: () => () => void;
 }) {
   const t = useTranslations('Card');
   const remove = useDeleteCard(boardId);
@@ -73,10 +73,11 @@ function DeleteCardActions({
 
   const send = () => {
     setSending(true);
-    onLeaving();
+    const stay = onLeaving();
     remove.mutateAsync(cardId).then(
       () => clear('cardDelete'),
       () => {
+        stay();
         setSending(false);
         fail('cardDelete', send);
       },
