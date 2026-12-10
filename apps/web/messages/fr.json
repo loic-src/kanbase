@@ -203,6 +203,12 @@
     "searchBoard": "Rechercher un tableau",
     "backToBoards": "Retour aux tableaux",
     "listsRetry": "Impossible de charger les listes. Réessayer",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "archive": "Archiver",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer la carte ?",
+    "deleteText": "« {title} » et sa checklist seront supprimées définitivement. Pour la retirer du tableau sans la perdre, archivez-la.",
+    "deleteConfirm": "Supprimer la carte",
+    "cancel": "Annuler"
   }
 }

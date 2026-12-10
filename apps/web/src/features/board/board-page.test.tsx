@@ -965,4 +965,86 @@ describe('BoardPage, the card modal', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
   });
+
+  it('archives the card, which stays open and editable, then restores it', async () => {
+    const archived = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.map((c) =>
+          (c as { id: string }).id === 'c1'
+            ? { ...(c as object), archived: true }
+            : c,
+        ),
+      })),
+    };
+    let state = board;
+    api.mockImplementation(
+      (path: string, init?: { method?: string; body?: unknown }) => {
+        if (path === '/auth/me') return Promise.resolve(user);
+        if (init?.method === 'PATCH') {
+          state = (init.body as { archived: boolean }).archived
+            ? archived
+            : board;
+          return Promise.resolve({});
+        }
+        return Promise.resolve(state);
+      },
+    );
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Archiver' }));
+    await within(modal).findByText('Cette carte est archivée.');
+    expect(api).toHaveBeenCalledWith('/cards/c1', {
+      method: 'PATCH',
+      body: { archived: true },
+    });
+    expect(
+      within(modal).queryByRole('button', { name: 'Archiver' }),
+    ).toBeNull();
+    fireEvent.click(
+      within(modal).getAllByRole('button', { name: 'Restaurer' })[0]!,
+    );
+    await waitFor(() =>
+      expect(within(modal).queryByText('Cette carte est archivée.')).toBeNull(),
+    );
+    expect(api).toHaveBeenCalledWith('/cards/c1', {
+      method: 'PATCH',
+      body: { archived: false },
+    });
+  });
+
+  it('deletes the card after asking, then gives the focus to its list', async () => {
+    const without = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.filter((c) => (c as { id: string }).id !== 'c1'),
+      })),
+    };
+    let gone = false;
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'DELETE') {
+        gone = true;
+        return Promise.resolve(undefined);
+      }
+      return Promise.resolve(gone ? without : board);
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Supprimer' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Supprimer la carte' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute('data-add-card')).toBe('l1'),
+    );
+  });
 });

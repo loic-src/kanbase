@@ -203,6 +203,12 @@
     "searchBoard": "Search for a board",
     "backToBoards": "Back to the boards",
     "listsRetry": "The lists couldn’t be loaded. Retry",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "archive": "Archive",
+    "delete": "Delete",
+    "deleteTitle": "Delete the card?",
+    "deleteText": "“{title}” and its checklist will be deleted for good. To take it off the board without losing it, archive it.",
+    "deleteConfirm": "Delete the card",
+    "cancel": "Cancel"
   }
 }

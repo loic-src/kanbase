@@ -1,9 +1,9 @@
 'use client';
 
 import type { BoardDetail } from '@kanbase/shared';
-import { Archive, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { Button } from '../../components/ui/button';
 import {
   Modal,
@@ -11,8 +11,12 @@ import {
   ModalContent,
   ModalTitle,
 } from '../../components/ui/modal';
+import { isTechnicalError } from '../../lib/api-errors';
 import { colorHue } from '../../lib/colors';
+import { useFailureToast } from '../../lib/use-failure-toast';
+import { useUpdateCard } from '../board/queries';
 import { CardTitleField } from './card-title-field';
+import { DeleteCardDialog } from './delete-card-dialog';
 import { ListPicker } from './list-picker';
 import { PrioritySelect } from './priority-select';
 import type { BoardCard, BoardList } from './find-card';
@@ -43,6 +47,32 @@ export function CardModal({
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
   const titleId = useId();
+  const update = useUpdateCard(board.id);
+  const { fail, clear } = useFailureToast();
+  const [archiving, setArchiving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  // Archiving takes the card off the board, not out of reach: the modal
+  // stays, and the card can still be changed.
+  const setArchived = (archived: boolean) => {
+    const id = archived ? 'cardArchive' : 'cardRestore';
+    setArchiving(true);
+    update
+      .mutateAsync({ id: card.id, archived })
+      .then(
+        () => clear(id),
+        (reason: unknown) => {
+          if (isTechnicalError(reason)) fail(id, () => setArchived(archived));
+        },
+      )
+      .finally(() => setArchiving(false));
+  };
+  const restore = (
+    <Button size="sm" disabled={archiving} onClick={() => setArchived(false)}>
+      <ArchiveRestore aria-hidden strokeWidth={1.75} />
+      {t('restore')}
+    </Button>
+  );
 
   return (
     <Modal
@@ -97,6 +127,7 @@ export function CardModal({
               className="size-4 shrink-0 text-ink-muted"
             />
             <span className="flex-1">{t('archived')}</span>
+            {restore}
           </div>
         )}
         <div className="flex flex-wrap gap-x-8 gap-y-6 px-6 pt-4 pb-6">
@@ -104,8 +135,44 @@ export function CardModal({
           <div className="flex flex-[1_1_208px] flex-col gap-4">
             <PrioritySelect boardId={board.id} card={card} />
             <ListPicker board={board} card={card} onLeaving={onLeaving} />
+            <div className="flex flex-col gap-2 border-t border-line pt-4">
+              {card.archived ? (
+                <Button
+                  disabled={archiving}
+                  onClick={() => setArchived(false)}
+                  className="justify-start"
+                >
+                  <ArchiveRestore aria-hidden strokeWidth={1.75} />
+                  {t('restore')}
+                </Button>
+              ) : (
+                <Button
+                  disabled={archiving}
+                  onClick={() => setArchived(true)}
+                  className="justify-start"
+                >
+                  <Archive aria-hidden strokeWidth={1.75} />
+                  {t('archive')}
+                </Button>
+              )}
+              <Button
+                variant="danger"
+                onClick={() => setDeleting(true)}
+                className="justify-start"
+              >
+                <Trash2 aria-hidden strokeWidth={1.75} />
+                {t('delete')}
+              </Button>
+            </div>
           </div>
         </div>
+        <DeleteCardDialog
+          boardId={board.id}
+          card={card}
+          open={deleting}
+          onOpenChange={setDeleting}
+          onLeaving={onLeaving}
+        />
       </ModalContent>
     </Modal>
   );
