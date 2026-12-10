@@ -352,6 +352,7 @@ export function BoardPage({ id }: { id: string }) {
                   <ListActionsMenu
                     title={list.title}
                     color={list.color}
+                    index={index}
                     first={index === 0}
                     last={index === lists.length - 1}
                     moving={moving}

@@ -144,3 +144,43 @@ test('a list keeps the colour chosen in its menu when it moves', async ({
   await expect(list(page, 'En cours')).toHaveAttribute('style', /--list-6/);
   await expect(list(page, 'Terminé')).toHaveAttribute('style', /--list-3/);
 });
+
+test('on a phone, the menu and the board follow a list moved from its menu', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signUp(page);
+  await openNewBoard(page);
+  await listMenu(page, 'À faire');
+  const menu = page.getByRole('menu');
+  const right = page.getByRole('menuitem', { name: 'Déplacer vers la droite' });
+  // The open menu hides the rest of the page from assistive technologies.
+  const trigger = page.getByRole('button', {
+    name: 'Actions de la liste À faire',
+    includeHidden: true,
+  });
+  const shownTitles = page.getByRole('heading', {
+    level: 2,
+    includeHidden: true,
+  });
+  for (const order of [
+    ['En cours', 'À faire', 'Terminé'],
+    ['En cours', 'Terminé', 'À faire'],
+  ]) {
+    await right.click();
+    await expect(shownTitles).toHaveText(order);
+    // The list comes into view, and its menu stays by its button.
+    await expect(trigger).toBeInViewport();
+    await expect
+      .poll(async () => {
+        const button = (await trigger.boundingBox())!;
+        const box = (await menu.boundingBox())!;
+        return Math.abs(box.y - (button.y + button.height)) < 20 &&
+          box.x < button.x + button.width &&
+          box.x + box.width > button.x
+          ? 'by its button'
+          : `menu at ${box.x},${box.y}, button at ${button.x},${button.y}`;
+      })
+      .toBe('by its button');
+  }
+});

@@ -11,7 +11,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { Button } from '../../components/ui/button';
 import {
   DropdownMenu,
@@ -23,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu';
 import { colorHue } from '../../lib/colors';
+import { motion } from './drag-motion';
 
 /** The list's slab in one colour of the palette. */
 function Slab({ color }: { color: Color }) {
@@ -53,6 +60,7 @@ export function ListActionsMenu({
   recolouring,
   onRename,
   onColor,
+  index,
   onMove,
   onDelete,
 }: {
@@ -65,6 +73,8 @@ export function ListActionsMenu({
   recolouring: boolean;
   onRename: (opener: HTMLButtonElement) => void;
   onColor: (color: Color) => void;
+  /** The list's place on the board: the menu follows it as it moves. */
+  index: number;
   onMove: (direction: -1 | 1) => void;
   /** Returns false when no dialog opens: the menu then gives the focus back. */
   onDelete: (opener: HTMLButtonElement) => boolean | void;
@@ -98,10 +108,23 @@ export function ListActionsMenu({
     (action: (opener: HTMLButtonElement) => boolean | void) => () => {
       if (trigger.current) chose.current = action(trigger.current) !== false;
     };
+  // A move from the menu keeps the list in sight (the board scrolls on a
+  // phone), the menu following its button.
+  const following = useRef(false);
   const move = (direction: -1 | 1) => (event: Event) => {
     event.preventDefault();
+    following.current = true;
     onMove(direction);
   };
+  useLayoutEffect(() => {
+    if (!following.current) return;
+    following.current = false;
+    trigger.current?.closest('section')?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: motion() ? 'smooth' : 'auto',
+    });
+  }, [index]);
   const icon = 'text-ink-muted';
 
   return (
@@ -119,6 +142,7 @@ export function ListActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
+        updatePositionStrategy="always"
         onCloseAutoFocus={(event) => {
           if (chose.current) event.preventDefault();
           chose.current = false;
