@@ -17,12 +17,12 @@ import {
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
   type UniqueIdentifier,
 } from '@dnd-kit/core';
 import {
   horizontalListSortingStrategy,
   SortableContext,
-  sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
 import type { BoardDetail } from '@kanbase/shared';
 import { useTranslations } from 'next-intl';
@@ -42,7 +42,13 @@ import { useFailureToast } from '../../lib/use-failure-toast';
 import { cn } from '../../lib/utils';
 import { CardPreview } from './board-card-item';
 import type { BoardCard } from './card-filter';
-import { moveCardOver, moveList, orderOf, type Order } from './drag-order';
+import {
+  keyboardTarget,
+  moveCardOver,
+  moveList,
+  orderOf,
+  type Order,
+} from './drag-order';
 import { cardDropPosition, droppedPosition } from './position';
 import { useMoveCard, useMoveList } from './queries';
 
@@ -118,13 +124,43 @@ export function BoardDnd({
       })
     : lists.map((list) => ({ list, cards: shown(list) }));
 
+  // The arrows follow the board's order, not the cards' rectangles (the
+  // lifted card is tilted: its box overlaps its neighbours').
+  const keyboardCoordinates: KeyboardCoordinateGetter = (
+    event,
+    { context: { active, over, droppableRects, collisionRect } },
+  ) => {
+    const current = orderNow.current;
+    if (!active || !collisionRect || !current) return undefined;
+    if (!event.code.startsWith('Arrow')) return undefined;
+    event.preventDefault();
+    const id = String(active.id);
+    const target = keyboardTarget(
+      current,
+      id,
+      String(over?.id ?? id),
+      event.code,
+    );
+    const rect = target === null ? undefined : droppableRects.get(target);
+    if (!target || !rect) return undefined;
+    // Down its own list, the card takes the place of the one below:
+    // aligned on its bottom, as dnd-kit's sortable does.
+    const cards = current.cards[listOf(current, id) ?? ''] ?? [];
+    const below =
+      cards.includes(target) && cards.indexOf(target) > cards.indexOf(id);
+    return {
+      x: rect.left,
+      y: rect.top + (below ? rect.height - collisionRect.height : 0),
+    };
+  };
+
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: 250, tolerance: 5 },
     }),
     useSensor(KeyboardSensor, {
-      coordinatesGetter: sortableKeyboardCoordinates,
+      coordinateGetter: keyboardCoordinates,
       keyboardCodes: {
         start: ['Space'],
         cancel: ['Escape'],
@@ -257,8 +293,19 @@ export function BoardDnd({
   };
 
   // Where an item is in the drag's order: its list and place, counted from 1.
-  const cardPlace = (id: UniqueIdentifier) => {
-    const current = orderNow.current;
+  const cardPlace = (
+    id: UniqueIdentifier,
+    over: { id: UniqueIdentifier; data: DragOverEvent['active']['data'] },
+  ) => {
+    const now = orderNow.current;
+    const current =
+      now &&
+      moveCardOver(
+        now,
+        String(id),
+        String(over.id),
+        typeOf(over.data) === 'list',
+      );
     const listId = current && listOf(current, id);
     if (!current || !listId) return undefined;
     const cards = current.cards[listId]!;
@@ -296,7 +343,7 @@ export function BoardDnd({
           t('dragListOver', { title: titleOf(active.id, 'list'), ...place })
         );
       }
-      const place = cardPlace(active.id);
+      const place = cardPlace(active.id, over);
       return (
         place && t('dragCardOver', { title: titleOf(active.id), ...place })
       );
@@ -310,7 +357,7 @@ export function BoardDnd({
           t('dragListDropped', { title: titleOf(active.id, 'list'), ...place })
         );
       }
-      const place = cardPlace(active.id);
+      const place = cardPlace(active.id, over);
       return (
         place && t('dragCardDropped', { title: titleOf(active.id), ...place })
       );

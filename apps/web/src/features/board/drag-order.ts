@@ -67,3 +67,33 @@ export function moveList(order: Order, listId: string, overId: string): Order {
   if (from < 0 || to < 0) return order;
   return { ...order, lists: arrayMove(order.lists, from, to) };
 }
+
+/**
+ * Where an arrow key takes the dragged card: the next or previous card of
+ * its list (whose order changes only once dropped, so counted from the card
+ * it is over), or the card at the same height in the list beside (its last
+ * one, or the list itself when it shows none). Null: nowhere to go.
+ */
+export function keyboardTarget(
+  order: Order,
+  cardId: string,
+  overId: string,
+  code: string,
+): string | null {
+  const listId = listOf(order, cardId);
+  if (!listId) return null;
+  const cards = order.cards[listId]!;
+  const index = cards.includes(overId)
+    ? cards.indexOf(overId)
+    : cards.indexOf(cardId);
+  if (code === 'ArrowDown' || code === 'ArrowUp') {
+    const next = index + (code === 'ArrowDown' ? 1 : -1);
+    return cards[next] ?? null;
+  }
+  if (code !== 'ArrowRight' && code !== 'ArrowLeft') return null;
+  const beside =
+    order.lists[order.lists.indexOf(listId) + (code === 'ArrowRight' ? 1 : -1)];
+  if (!beside) return null;
+  const others = order.cards[beside]!.filter((id) => id !== cardId);
+  return others[Math.min(index, others.length - 1)] ?? beside;
+}

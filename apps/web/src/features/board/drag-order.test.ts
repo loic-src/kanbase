@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { moveCardOver, moveList, orderOf, type Order } from './drag-order';
+import {
+  keyboardTarget,
+  moveCardOver,
+  moveList,
+  orderOf,
+  type Order,
+} from './drag-order';
 
 const order: Order = {
   lists: ['l1', 'l2', 'l3'],
@@ -70,5 +76,40 @@ describe('moveList', () => {
 
   it('leaves the order alone for unknown ids', () => {
     expect(moveList(order, 'l1', 'x')).toBe(order);
+  });
+});
+
+describe('keyboardTarget', () => {
+  // a is dragged; within its list the order only changes once dropped.
+  it('goes to the next or previous card of the list', () => {
+    expect(keyboardTarget(order, 'a', 'a', 'ArrowDown')).toBe('b');
+    expect(keyboardTarget(order, 'a', 'b', 'ArrowDown')).toBe('c');
+    expect(keyboardTarget(order, 'a', 'c', 'ArrowUp')).toBe('b');
+  });
+
+  it('stays at the ends of a list', () => {
+    expect(keyboardTarget(order, 'a', 'a', 'ArrowUp')).toBeNull();
+    expect(keyboardTarget(order, 'a', 'c', 'ArrowDown')).toBeNull();
+  });
+
+  it('goes to the card at the same height in the next list, or its last', () => {
+    expect(keyboardTarget(order, 'a', 'a', 'ArrowRight')).toBe('d');
+    expect(keyboardTarget(order, 'c', 'c', 'ArrowRight')).toBe('d');
+    expect(keyboardTarget(order, 'd', 'd', 'ArrowLeft')).toBe('a');
+  });
+
+  it('goes to a list with no card', () => {
+    const moved = moveCardOver(order, 'd', 'a', false);
+    expect(keyboardTarget(moved, 'd', 'd', 'ArrowRight')).toBe('l2');
+  });
+
+  it('stays at the first and last lists', () => {
+    expect(keyboardTarget(order, 'a', 'a', 'ArrowLeft')).toBeNull();
+    const last = moveCardOver(order, 'a', 'l3', true);
+    expect(keyboardTarget(last, 'a', 'l3', 'ArrowRight')).toBeNull();
+  });
+
+  it('ignores other keys', () => {
+    expect(keyboardTarget(order, 'a', 'a', 'KeyA')).toBeNull();
   });
 });
