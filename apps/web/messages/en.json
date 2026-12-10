@@ -176,7 +176,8 @@
     "checklistAdd": "The item couldn’t be added.",
     "checklistCheck": "The item couldn’t be ticked or unticked.",
     "checklistRename": "The item couldn’t be renamed.",
-    "checklistDelete": "The item couldn’t be deleted."
+    "checklistDelete": "The item couldn’t be deleted.",
+    "checklistMove": "The item couldn’t be moved."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",

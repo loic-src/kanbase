@@ -28,7 +28,7 @@ import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
 import { movedPosition } from './position';
-import { useBoard, useDeleteList, useUpdateList } from './queries';
+import { useBoard, useDeleteList, useMoveList, useUpdateList } from './queries';
 import { boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
@@ -79,6 +79,7 @@ export function BoardPage({ id }: { id: string }) {
   const [renaming, setRenaming] = useState<{ id: string; title: string }>();
   const [renameOpen, setRenameOpen] = useState(false);
   const updateList = useUpdateList(id);
+  const moveList = useMoveList(id);
   const { fail, clear } = useFailureToast();
   // A move on its way (no other until it is saved), then the list moved,
   // whose new place is announced.
@@ -186,7 +187,7 @@ export function BoardPage({ id }: { id: string }) {
     if (index < 0 || movingNow.current) return;
     movingNow.current = true;
     setMoving(true);
-    updateList
+    moveList
       .mutateAsync({
         id: listId,
         position: movedPosition(current, index, direction),

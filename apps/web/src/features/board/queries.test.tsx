@@ -13,7 +13,10 @@ import {
   useDeleteCard,
   useDeleteChecklistItem,
   useDeleteList,
+  useMoveCard,
   useMoveCardToBoard,
+  useMoveChecklistItem,
+  useMoveList,
   useToggleChecklistItem,
   useUpdateCard,
   useUpdateChecklistItem,
@@ -419,5 +422,197 @@ describe('checklist requests', () => {
         .catch(() => undefined);
     });
     expect(doneInCache(client)).toBe(false);
+  });
+});
+
+describe('moves', () => {
+  const card = (id: string, listId: string, position: number) => ({
+    id,
+    listId,
+    title: id,
+    description: null,
+    priority: null,
+    dueDate: null,
+    position,
+    archived: false,
+    checklist:
+      id === 'c1'
+        ? [
+            { id: 'i1', cardId: 'c1', text: 'Un', done: false, position: 1 },
+            { id: 'i2', cardId: 'c1', text: 'Deux', done: false, position: 2 },
+          ]
+        : [],
+  });
+  const list = (
+    id: string,
+    position: number,
+    cards: ReturnType<typeof card>[],
+  ) => ({
+    id,
+    boardId: 'b1',
+    title: id,
+    position,
+    color: 'TURQUOISE',
+    cards,
+  });
+  const board = {
+    ...detail,
+    lists: [
+      list('l1', 1, [card('c1', 'l1', 1), card('c2', 'l1', 2)]),
+      list('l2', 2, [card('c3', 'l2', 1)]),
+    ],
+  };
+  type Board = typeof board;
+
+  /**
+   * The board loads once; later loads fail (the network is down), so what
+   * the cache shows after a failed move is the move's own doing.
+   */
+  function moving<T>(hook: () => T, answer: () => Promise<unknown>) {
+    let loads = 0;
+    api.mockImplementation((path) => {
+      if (path !== '/boards/b1') return answer();
+      loads += 1;
+      return loads === 1
+        ? Promise.resolve(board)
+        : Promise.reject(new TypeError('Failed to fetch'));
+    });
+    const { client, wrapper } = setup();
+    const { result } = renderHook(
+      () => {
+        useBoard('b1');
+        return hook();
+      },
+      { wrapper },
+    );
+    const cached = () => client.getQueryData<Board>(['boards', 'b1'])!;
+    const ids = (cards: { id: string }[]) => cards.map((c) => c.id);
+    return { client, result, cached, ids };
+  }
+  const loaded = async (client: QueryClient) =>
+    waitFor(() => expect(client.getQueryData(['boards', 'b1'])).toBeDefined());
+  const pending = () => new Promise(() => {});
+  const failing = () => Promise.reject(new TypeError('Failed to fetch'));
+  /** An answer that fails when `fail()` is called. */
+  function failLater() {
+    let reject: (reason: unknown) => void = () => {};
+    return {
+      answer: () => new Promise((_, no) => (reject = no)),
+      fail: () => reject(new TypeError('Failed to fetch')),
+    };
+  }
+
+  it('moves a card to another list at once, before the API answers', async () => {
+    const { client, result, cached, ids } = moving(
+      () => useMoveCard('b1'),
+      pending,
+    );
+    await loaded(client);
+    act(() => result.current.mutate({ id: 'c1', listId: 'l2', position: 2 }));
+    await waitFor(() =>
+      expect(ids(cached().lists[1]!.cards)).toEqual(['c3', 'c1']),
+    );
+    expect(ids(cached().lists[0]!.cards)).toEqual(['c2']);
+    expect(cached().lists[1]!.cards[1]).toMatchObject({
+      listId: 'l2',
+      position: 2,
+    });
+    expect(api).toHaveBeenCalledWith('/cards/c1', {
+      method: 'PATCH',
+      body: { listId: 'l2', position: 2 },
+    });
+  });
+
+  it('puts the card back where it was when the API fails, keeping other changes', async () => {
+    const { client, result, cached, ids } = moving(
+      () => useMoveCard('b1'),
+      failing,
+    );
+    await loaded(client);
+    await act(async () => {
+      const move = result.current.mutateAsync({
+        id: 'c1',
+        listId: 'l2',
+        position: 0,
+      });
+      // Another card renamed meanwhile.
+      client.setQueryData<Board>(['boards', 'b1'], (now) => ({
+        ...now!,
+        lists: now!.lists.map((l) => ({
+          ...l,
+          cards: l.cards.map((c) =>
+            c.id === 'c3' ? { ...c, title: 'Renommée' } : c,
+          ),
+        })),
+      }));
+      await move.catch(() => undefined);
+    });
+    expect(ids(cached().lists[0]!.cards)).toEqual(['c1', 'c2']);
+    expect(cached().lists[0]!.cards[0]).toMatchObject({
+      listId: 'l1',
+      position: 1,
+    });
+    expect(ids(cached().lists[1]!.cards)).toEqual(['c3']);
+    expect(cached().lists[1]!.cards[0]!.title).toBe('Renommée');
+  });
+
+  it('moves a list at once, and puts it back when the API fails', async () => {
+    const later = failLater();
+    const { client, result, cached, ids } = moving(
+      () => useMoveList('b1'),
+      later.answer,
+    );
+    await loaded(client);
+    let move: Promise<unknown> = Promise.resolve();
+    act(() => {
+      move = result.current.mutateAsync({ id: 'l1', position: 3 });
+    });
+    await waitFor(() => expect(ids(cached().lists)).toEqual(['l2', 'l1']));
+    expect(api).toHaveBeenCalledWith('/lists/l1', {
+      method: 'PATCH',
+      body: { position: 3 },
+    });
+    await act(async () => {
+      later.fail();
+      await move.catch(() => undefined);
+    });
+    expect(ids(cached().lists)).toEqual(['l1', 'l2']);
+    expect(cached().lists[0]!.position).toBe(1);
+  });
+
+  it('moves a checklist item at once, and puts it back when the API fails', async () => {
+    const later = failLater();
+    const { client, result, cached, ids } = moving(
+      () => useMoveChecklistItem('b1'),
+      later.answer,
+    );
+    await loaded(client);
+    const items = () => cached().lists[0]!.cards[0]!.checklist;
+    let move: Promise<unknown> = Promise.resolve();
+    act(() => {
+      move = result.current.mutateAsync({ id: 'i1', position: 3 });
+    });
+    await waitFor(() => expect(ids(items())).toEqual(['i2', 'i1']));
+    expect(api).toHaveBeenCalledWith('/checklist/i1', {
+      method: 'PATCH',
+      body: { position: 3 },
+    });
+    await act(async () => {
+      later.fail();
+      await move.catch(() => undefined);
+    });
+    expect(ids(items())).toEqual(['i1', 'i2']);
+  });
+
+  it('loads the board again once a move is saved', async () => {
+    api.mockImplementation((path) =>
+      path === '/boards/b1' ? Promise.resolve(board) : Promise.resolve({}),
+    );
+    const { result } = withBoard(() => useMoveList('b1'));
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await result.current.mutateAsync({ id: 'l2', position: 0 });
+    });
+    expect(paths()).toEqual(['/boards/b1', '/lists/l2', '/boards/b1']);
   });
 });

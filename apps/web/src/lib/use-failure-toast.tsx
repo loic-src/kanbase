@@ -20,6 +20,7 @@ export type FailureId =
   | 'checklistCheck'
   | 'checklistRename'
   | 'checklistDelete'
+  | 'checklistMove'
   | 'listAdd'
   | 'listRename'
   | 'listMove'

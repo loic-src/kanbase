@@ -176,7 +176,8 @@
     "checklistAdd": "L’élément n’a pas pu être ajouté.",
     "checklistCheck": "L’élément n’a pas pu être coché ou décoché.",
     "checklistRename": "L’élément n’a pas pu être renommé.",
-    "checklistDelete": "L’élément n’a pas pu être supprimé."
+    "checklistDelete": "L’élément n’a pas pu être supprimé.",
+    "checklistMove": "L’élément n’a pas pu être déplacé."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
