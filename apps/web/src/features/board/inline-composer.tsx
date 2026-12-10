@@ -122,7 +122,7 @@ export function InlineComposer({
       noValidate
       ref={form}
       onSubmit={submit}
-      className={cn('flex flex-col gap-2', className)}
+      className={cn('flex flex-col gap-2.25', className)}
     >
       {multiline ? (
         <textarea
@@ -131,7 +131,15 @@ export function InlineComposer({
           className="card-relief mb-0.75 block min-h-15.5 w-full resize-none overflow-hidden rounded-lg border border-edge bg-card px-3 py-2.5 text-sm/5 font-semibold text-ink field-sizing-content placeholder:font-normal placeholder:text-ink-muted focus:outline-2 focus:outline-offset-2 focus:outline-brand"
         />
       ) : (
-        <div className={fieldBoxVariants({ size: 'md', invalid: false })}>
+        // The field always has the focus: its ring (3 px) is what the
+        // eye measures from. A card's (4 px, over its 3 px relief edge) sits
+        // as far from its button with that edge's margin: 2 px more here.
+        <div
+          className={cn(
+            fieldBoxVariants({ size: 'md', invalid: false }),
+            'mb-0.5',
+          )}
+        >
           <input
             {...common}
             type="text"
