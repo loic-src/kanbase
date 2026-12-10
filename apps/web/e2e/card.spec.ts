@@ -108,6 +108,61 @@ test('changes the title, the priority and the due date', async ({ page }) => {
   await expect(field(page, /^Échéance/)).toHaveText('Aucune échéance');
 });
 
+test('writes a description in rich text, kept as Markdown', async ({
+  page,
+}) => {
+  await signUp(page);
+  await boardWithCard(page);
+  await page.getByRole('link', { name: 'Réserver la salle' }).click();
+  await expect(modal(page)).toBeFocused();
+
+  await modal(page)
+    .getByRole('button', { name: 'Ajouter une description…' })
+    .click();
+  const text = modal(page).getByRole('textbox', { name: 'Description' });
+  await expect(text).toBeFocused();
+  await page.keyboard.type('### Plan');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('- Devis ');
+  await page.keyboard.press('ControlOrMeta+b');
+  await page.keyboard.type('urgent');
+  await page.keyboard.press('ControlOrMeta+b');
+  await page.keyboard.type(' ');
+  await expect(text.locator('h3')).toHaveText('Plan');
+  await expect(text.locator('li strong')).toHaveText('urgent');
+  await expect(
+    modal(page).getByRole('button', { name: 'Gras' }),
+  ).toHaveAttribute('aria-pressed', 'false');
+
+  // Escape in the link box closes it alone.
+  await page.keyboard.press('ControlOrMeta+k');
+  const url = page.getByRole('textbox', { name: 'Adresse du lien' });
+  await expect(url).toBeFocused();
+  await url.press('Escape');
+  await expect(url).toBeHidden();
+  await expect(modal(page).getByRole('toolbar')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+k');
+  await url.fill('kanbase.fr');
+  await url.press('Enter');
+  await expect(text.locator('a')).toHaveAttribute('href', 'https://kanbase.fr');
+
+  await text.press('ControlOrMeta+Enter');
+  await expect(
+    modal(page).getByRole('heading', { name: 'Plan' }),
+  ).toBeVisible();
+  await expect(modal(page).getByRole('listitem')).toContainText('Devis urgent');
+  await expect(
+    modal(page).getByRole('link', { name: 'https://kanbase.fr' }),
+  ).toHaveAttribute('href', 'https://kanbase.fr');
+
+  await page.reload();
+  await modal(page).getByRole('button', { name: 'Modifier' }).click();
+  await modal(page).getByRole('button', { name: 'Markdown' }).click();
+  await expect(
+    modal(page).getByRole('textbox', { name: 'Description' }),
+  ).toHaveValue(/^### Plan\n\n- Devis \*\*urgent\*\* /);
+});
+
 test('writes a description in Markdown, and keeps a checklist', async ({
   page,
 }) => {
@@ -119,6 +174,7 @@ test('writes a description in Markdown, and keeps a checklist', async ({
   await modal(page)
     .getByRole('button', { name: 'Ajouter une description…' })
     .click();
+  await modal(page).getByRole('button', { name: 'Markdown' }).click();
   await modal(page)
     .getByRole('textbox', { name: 'Description' })
     .fill('### Lieu\n\n- **Salle Rameau**\n- [plan](https://exemple.fr/plan)');

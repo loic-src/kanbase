@@ -17,8 +17,8 @@ export function EditorFrame({
   return (
     <div className="flex flex-col rounded-md border border-line-strong bg-card focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-brand">
       <div className="flex min-h-11 flex-wrap items-center gap-2 border-b border-line px-2.5 py-1">
-        <div className="min-w-0 flex-1">{bar}</div>
-        {end}
+        <div className="w-full sm:w-auto sm:min-w-0 sm:flex-1">{bar}</div>
+        {end && <div className="ml-auto">{end}</div>}
       </div>
       {children}
     </div>

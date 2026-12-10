@@ -108,6 +108,8 @@ const areaClass = cn(
   'min-h-45 px-3.5 py-3 outline-hidden',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:mt-4 [&_:is(h1,h2,h3,h4,h5,h6)]:mb-1.5 [&_:is(h1,h2,h3,h4,h5,h6)]:text-[15px]/5 [&_:is(h1,h2,h3,h4,h5,h6)]:font-bold',
   '[&_a]:text-brand-text [&_a]:underline [&_a]:underline-offset-2',
+  // Tiptap wraps list items and cells in paragraphs: tight, as rendered.
+  '[&_li>p]:mb-0 [&_td>p]:mb-0 [&_th>p]:mb-0',
   '[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0 [&_li[data-checked]]:flex [&_li[data-checked]]:gap-2 [&_li[data-checked]>div>p]:mb-0',
 );
 
@@ -219,12 +221,15 @@ export function RichTextEditor({
         <div
           role="toolbar"
           aria-label={t('toolbar')}
-          className="flex flex-wrap items-center gap-0.5"
+          className="flex flex-wrap items-center gap-0.5 max-sm:gap-0"
         >
           {TOOLS.map((group, index) => (
             <div key={index} className="flex items-center gap-0.5">
               {index > 0 && (
-                <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+                <span
+                  aria-hidden
+                  className="mx-1 h-5 w-px bg-line max-sm:hidden"
+                />
               )}
               {group.map(({ name, icon: Icon, run }) => (
                 <button
@@ -243,7 +248,7 @@ export function RichTextEditor({
               ))}
             </div>
           ))}
-          <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+          <span aria-hidden className="mx-1 h-5 w-px bg-line max-sm:hidden" />
           <LinkPopover
             open={linkOpen}
             onOpenChange={setLinkOpen}
