@@ -8,7 +8,6 @@ function setup(
     first?: boolean;
     last?: boolean;
     moving?: boolean;
-    recolouring?: boolean;
   } = {},
 ) {
   const handlers = {
@@ -25,7 +24,6 @@ function setup(
       first={props.first ?? false}
       last={props.last ?? false}
       moving={props.moving ?? false}
-      recolouring={props.recolouring ?? false}
       {...handlers}
     />,
   );
@@ -135,13 +133,6 @@ describe('ListActionsMenu', () => {
       fireEvent.click(colour('Bleu'));
       expect(onColor).toHaveBeenCalledWith('BLUE');
       expect(line()).toBeTruthy();
-    });
-
-    it('greys the colours while one is on its way, the focus on Retour', () => {
-      setup({ recolouring: true });
-      openColours();
-      expect(colour('Bleu').getAttribute('aria-disabled')).toBe('true');
-      expect(document.activeElement).toBe(item('Retour'));
     });
   });
 });

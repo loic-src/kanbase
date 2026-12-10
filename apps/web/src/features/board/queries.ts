@@ -172,21 +172,6 @@ export function useUpdateChecklistItem(boardId: string) {
   });
 }
 
-/** Deletes a checklist item. One already gone (404) counts as deleted. */
-export function useDeleteChecklistItem(boardId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      try {
-        await apiFetch<void>(`/checklist/${id}`, { method: 'DELETE' });
-      } catch (error) {
-        if (!(error instanceof ApiError && error.status === 404)) throw error;
-      }
-    },
-    ...boardRefresh(queryClient, boardId),
-  });
-}
-
 /** The board with one checklist item ticked or not. */
 function withDone(board: BoardDetail, id: string, done: boolean): BoardDetail {
   return {
@@ -316,45 +301,60 @@ function withItemAt(
 }
 
 /**
- * A move shown at once (drag and drop: the item stays where it is dropped).
- * `place` writes the move into the board, `before` reads where the item was;
- * a failure puts that one item back in the board as it is then (other
- * changes stay). The board is loaded again after the last move.
+ * A change shown at once (drag and drop: the item stays where it is
+ * dropped; a priority shows as soon as it is chosen). `apply` writes it
+ * into the board, `snapshot` reads what it changes beforehand, and on a
+ * failure `restore` puts that back in the board as it is then (other
+ * changes stay). The board is loaded again after the last change.
  */
-function useOptimisticMove<V extends { id: string }, R>(
+function useOptimisticChange<V, R, O>(
   boardId: string,
   send: (variables: V) => Promise<R>,
-  place: (board: BoardDetail, variables: V) => BoardDetail,
-  before: (board: BoardDetail, variables: V) => V | undefined,
+  apply: (board: BoardDetail, variables: V) => BoardDetail,
+  snapshot: (board: BoardDetail, variables: V) => O | undefined,
+  restore: (board: BoardDetail, old: O) => BoardDetail,
+  queue: 'moves' | 'changes' = 'changes',
 ) {
   const queryClient = useQueryClient();
   const key = boardKey(boardId);
-  const mutationKey = ['moves', boardId];
+  const mutationKey = ['changes', boardId];
   return useMutation({
     mutationFn: send,
-    // One request at a time, in order (each still shows at once): quick
-    // moves (a key held down) are saved as made.
+    // One request at a time per queue, in order (each still shows at
+    // once): quick changes (a key held down) are saved as made. Moves have
+    // their own queue, so a drop never waits behind a colour.
     mutationKey,
-    scope: { id: `moves-${boardId}` },
+    scope: { id: `${queue}-${boardId}` },
     onMutate: async (variables: V) => {
       await queryClient.cancelQueries({ queryKey: key, exact: true });
       const board = queryClient.getQueryData<BoardDetail>(key);
       if (!board) return undefined;
-      const old = before(board, variables);
-      queryClient.setQueryData(key, place(board, variables));
+      const old = snapshot(board, variables);
+      queryClient.setQueryData(key, apply(board, variables));
       return old;
     },
     onError: (_error, _variables, old) => {
       const board = queryClient.getQueryData<BoardDetail>(key);
-      if (board && old) queryClient.setQueryData(key, place(board, old));
+      if (board && old !== undefined)
+        queryClient.setQueryData(key, restore(board, old));
     },
-    // Reloaded after the last move only: a reload between two would show
-    // the first one alone for a moment.
+    // Reloaded after the last change (of both queues) only: a reload
+    // between two would show the first one alone for a moment.
     onSettled: () =>
       queryClient.isMutating({ mutationKey }) === 1
         ? queryClient.invalidateQueries({ queryKey: key, exact: true })
         : undefined,
   });
+}
+
+/** A move: the same function puts the item there, or back. */
+function useOptimisticMove<V, R>(
+  boardId: string,
+  send: (variables: V) => Promise<R>,
+  place: (board: BoardDetail, variables: V) => BoardDetail,
+  before: (board: BoardDetail, variables: V) => V | undefined,
+) {
+  return useOptimisticChange(boardId, send, place, before, place, 'moves');
 }
 
 type CardMove = { id: string; listId: string; position: number };
@@ -408,5 +408,129 @@ export function useMoveChecklistItem(boardId: string) {
         .find((item) => item.id === id);
       return item && { id, position: item.position };
     },
+  );
+}
+
+const allCards = (board: BoardDetail) => board.lists.flatMap((l) => l.cards);
+
+/** What a card change shown at once can touch: one click, nothing typed. */
+type CardChange = { id: string } & Pick<
+  UpdateCardRequest,
+  'priority' | 'dueDate' | 'archived'
+>;
+
+/** The board with some of a card's fields changed. */
+function withCard(board: BoardDetail, { id, ...fields }: CardChange) {
+  return {
+    ...board,
+    lists: board.lists.map((list) => ({
+      ...list,
+      cards: list.cards.map((card) =>
+        card.id === id ? { ...card, ...fields } : card,
+      ),
+    })),
+  };
+}
+
+/**
+ * Changes a card's priority, due date or archived state, shown at once; a
+ * failure puts back only those fields.
+ */
+export function useChangeCard(boardId: string) {
+  return useOptimisticChange<CardChange, Card, CardChange>(
+    boardId,
+    ({ id, ...body }) =>
+      apiFetch<Card>(`/cards/${id}`, { method: 'PATCH', body }),
+    withCard,
+    (board, change) => {
+      const card = allCards(board).find((card) => card.id === change.id);
+      if (!card) return undefined;
+      const old: CardChange = { id: card.id };
+      if ('priority' in change) old.priority = card.priority;
+      if ('dueDate' in change) old.dueDate = card.dueDate;
+      if ('archived' in change) old.archived = card.archived;
+      return old;
+    },
+    withCard,
+  );
+}
+
+type ListChange = { id: string; color: List['color'] };
+
+const withListColor = (board: BoardDetail, { id, color }: ListChange) => ({
+  ...board,
+  lists: board.lists.map((list) =>
+    list.id === id ? { ...list, color } : list,
+  ),
+});
+
+/** Changes a list's colour, shown at once. */
+export function useChangeList(boardId: string) {
+  return useOptimisticChange<ListChange, List, ListChange>(
+    boardId,
+    ({ id, color }) =>
+      apiFetch<List>(`/lists/${id}`, { method: 'PATCH', body: { color } }),
+    withListColor,
+    (board, { id }) => {
+      const list = board.lists.find((list) => list.id === id);
+      return list && { id, color: list.color };
+    },
+    withListColor,
+  );
+}
+
+/** The board without a checklist item, or with one put back in its card. */
+function withItems(
+  board: BoardDetail,
+  cardId: string,
+  items: (checklist: ChecklistItem[]) => ChecklistItem[],
+): BoardDetail {
+  return {
+    ...board,
+    lists: board.lists.map((list) => ({
+      ...list,
+      cards: list.cards.map((card) =>
+        card.id === cardId
+          ? { ...card, checklist: items(card.checklist) }
+          : card,
+      ),
+    })),
+  };
+}
+
+/**
+ * Deletes a checklist item, gone at once; a failure puts it back. One
+ * already gone (404) counts as deleted.
+ */
+export function useDeleteChecklistItem(boardId: string) {
+  return useOptimisticChange<string, void, ChecklistItem>(
+    boardId,
+    async (id) => {
+      try {
+        await apiFetch<void>(`/checklist/${id}`, { method: 'DELETE' });
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
+    (board, id) => {
+      const item = allCards(board)
+        .flatMap((card) => card.checklist)
+        .find((item) => item.id === id);
+      return item
+        ? withItems(board, item.cardId, (checklist) =>
+            checklist.filter((other) => other.id !== id),
+          )
+        : board;
+    },
+    (board, id) =>
+      allCards(board)
+        .flatMap((card) => card.checklist)
+        .find((item) => item.id === id),
+    (board, item) =>
+      withItems(board, item.cardId, (checklist) =>
+        checklist.some((other) => other.id === item.id)
+          ? checklist
+          : byPosition([...checklist, item]),
+      ),
   );
 }

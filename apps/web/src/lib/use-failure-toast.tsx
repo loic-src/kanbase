@@ -30,6 +30,7 @@ export type FailureId =
   | 'boardEdit'
   | 'boardDelete'
   | 'login'
+  | 'signOut'
   | 'signup';
 
 /**

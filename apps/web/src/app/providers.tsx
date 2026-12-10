@@ -47,6 +47,9 @@ export function Providers({ children }: { children: ReactNode }) {
           retry: shouldRetry,
           refetchOnWindowFocus: false,
         },
+        // A change is sent even offline: it fails at once, and its toast
+        // offers Retry, rather than waiting unseen for the network.
+        mutations: { networkMode: 'always' },
       },
     });
     return client;

@@ -170,11 +170,7 @@ export function Checklist({
                       const to = index + direction;
                       if (to >= 0 && to < items.length) moveTo(item.id, to);
                     }}
-                    onDeleted={() => {
-                      const focused = document.activeElement;
-                      if (!focused || focused === document.body)
-                        setRefocusAdd((n) => n + 1);
-                    }}
+                    onDeleted={() => setRefocusAdd((n) => n + 1)}
                   />
                 ))}
               </ul>
@@ -326,16 +322,18 @@ function ChecklistRow({
     }
   };
 
-  const destroy = () => {
+  // Gone at once (back if it fails, with a toast): the focus goes on.
+  const send = () => {
     remove.mutateAsync(item.id).then(
-      () => {
-        clear('checklistDelete');
-        onDeleted();
-      },
+      () => clear('checklistDelete'),
       (reason: unknown) => {
-        if (isTechnicalError(reason)) fail('checklistDelete', destroy);
+        if (isTechnicalError(reason)) fail('checklistDelete', send);
       },
     );
+  };
+  const destroy = () => {
+    onDeleted();
+    send();
   };
 
   const renaming = draft !== null;

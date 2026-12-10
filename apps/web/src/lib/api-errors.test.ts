@@ -30,13 +30,12 @@ describe('describeError', () => {
       key: 'Errors.tooManyAttempts',
       values: { minutes: 1 },
     });
-    expect(describeError(new ApiError(429, undefined, 0))).toEqual({
-      key: 'Errors.tooManyAttempts',
-      values: { minutes: 1 },
-    });
   });
 
-  it('asks to try later when the wait is unknown', () => {
+  it('asks to try later when the wait is unknown or already over', () => {
+    expect(describeError(new ApiError(429, undefined, 0))).toEqual({
+      key: 'Errors.tooManyAttemptsLater',
+    });
     expect(describeError(new ApiError(429, undefined))).toEqual({
       key: 'Errors.tooManyAttemptsLater',
     });

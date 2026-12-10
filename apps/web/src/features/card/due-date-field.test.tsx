@@ -149,4 +149,11 @@ describe('DueDateField', () => {
     const { grid } = open(null);
     await waitFor(() => expect(document.activeElement).toBe(day(grid, 10)));
   });
+
+  it('stays usable while a change is sent (shown at once)', () => {
+    api.mockReturnValue(new Promise(() => {}));
+    const { trigger, grid } = open(null);
+    fireEvent.click(day(grid, 18));
+    expect((trigger as HTMLButtonElement).disabled).toBe(false);
+  });
 });

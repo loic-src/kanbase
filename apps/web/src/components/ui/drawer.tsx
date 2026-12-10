@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
+import { fromToast } from './toast';
 
 /*
  * Drawer (Radix Dialog), the design system's kb-drawer: a panel along the
@@ -18,6 +19,7 @@ function Drawer(props: ComponentProps<typeof DialogPrimitive.Root>) {
 function DrawerContent({
   className,
   children,
+  onInteractOutside,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content>) {
   return (
@@ -33,6 +35,11 @@ function DrawerContent({
           'duration-200 data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:data-open:fade-in-0 motion-reduce:data-open:slide-in-from-right-0 motion-reduce:data-closed:fade-out-0 motion-reduce:data-closed:slide-out-to-right-0',
           className,
         )}
+        // A toast (Retry) is not outside: the box stays open.
+        onInteractOutside={(event) => {
+          if (fromToast(event)) event.preventDefault();
+          onInteractOutside?.(event);
+        }}
         {...props}
       >
         {children}

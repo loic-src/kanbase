@@ -1,3 +1,5 @@
+import { connection } from './connection';
+
 /** An API answer with an error status (4xx, 5xx). */
 export class ApiError extends Error {
   constructor(
@@ -44,7 +46,8 @@ async function readBody(response: Response): Promise<unknown> {
 
 /**
  * Calls the API through the /api relay, with the session cookie. Network
- * failures reject with fetch's own TypeError.
+ * failures reject with fetch's own TypeError, and mark Kanbase unreachable
+ * (`connection`) until the next answer.
  */
 export async function apiFetch<T>(
   path: string,
@@ -53,13 +56,21 @@ export async function apiFetch<T>(
   const headers = new Headers({ accept: 'application/json' });
   if (init.body !== undefined) headers.set('content-type', 'application/json');
 
-  const response = await fetch(`/api${path}`, {
-    method: init.method ?? 'GET',
-    headers,
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    credentials: 'same-origin',
-    signal: init.signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: init.method ?? 'GET',
+      headers,
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      credentials: 'same-origin',
+      signal: init.signal,
+    });
+  } catch (error) {
+    // No answer at all (an abort is a DOMException: says nothing).
+    if (error instanceof TypeError) connection.set(false);
+    throw error;
+  }
+  connection.set(true);
 
   const body = await readBody(response);
   if (!response.ok) {

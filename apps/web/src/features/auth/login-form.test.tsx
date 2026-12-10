@@ -128,6 +128,20 @@ describe('LoginForm', () => {
     );
   });
 
+  it('keeps the alert on a 429 whose wait is already over (Retry-After 0)', async () => {
+    api.mockRejectedValue(new ApiError(429, undefined, 0));
+    renderIntl(<LoginForm onSuccess={vi.fn()} />);
+    fill('camille@exemple.fr', 'mauvais');
+    submit();
+    await screen.findByRole('alert');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Trop de tentatives. Réessayez plus tard.',
+    );
+    const button = screen.getByRole('button', { name: 'Se connecter' });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('reports a network failure in a toast, keeping what was typed', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     const { container } = renderIntl(<LoginForm onSuccess={vi.fn()} />);

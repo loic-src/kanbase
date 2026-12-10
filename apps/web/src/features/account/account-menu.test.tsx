@@ -150,4 +150,18 @@ describe('AccountMenu', () => {
       expect(api).toHaveBeenCalledWith('/auth/logout', { method: 'POST' }),
     );
   });
+
+  it('says so in a toast when signing out fails for lack of network, with Retry', async () => {
+    api.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderIntl(<AccountMenu user={camille} />);
+    open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Se déconnecter' }));
+    await screen.findByText('La déconnexion n’a pas abouti.');
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() =>
+      expect(
+        api.mock.calls.filter(([path]) => path === '/auth/logout'),
+      ).toHaveLength(2),
+    );
+  });
 });

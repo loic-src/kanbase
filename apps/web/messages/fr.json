@@ -172,6 +172,7 @@
     "boardDelete": "Le tableau n’a pas pu être supprimé.",
     "login": "La connexion n’a pas abouti.",
     "signup": "Le compte n’a pas pu être créé.",
+    "signOut": "La déconnexion n’a pas abouti.",
     "retry": "Réessayer",
     "close": "Fermer",
     "listColor": "La couleur de la liste n’a pas pu être changée.",
@@ -275,5 +276,18 @@
     "noResultText": "Aucune carte archivée ne contient « {query} ».",
     "restore": "Restaurer",
     "delete": "Supprimer"
+  },
+  "Network": {
+    "offline": "Connexion perdue : vos modifications ne seront pas enregistrées.",
+    "online": "Connexion rétablie."
+  },
+  "ErrorPages": {
+    "notFoundTitle": "Page introuvable",
+    "notFoundText": "Cette adresse ne mène à aucune page. Le lien est peut-être incorrect.",
+    "backToBoards": "Retour à mes tableaux",
+    "crashTitle": "Un problème est survenu",
+    "crashText": "Cette page n’a pas pu s’afficher. Réessayez, ou revenez à vos tableaux.",
+    "retry": "Réessayer",
+    "back": "Mes tableaux"
   }
 }

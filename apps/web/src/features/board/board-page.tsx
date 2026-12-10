@@ -32,7 +32,7 @@ import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
 import { movedPosition } from './position';
-import { useBoard, useDeleteList, useMoveList, useUpdateList } from './queries';
+import { useBoard, useChangeList, useDeleteList, useMoveList } from './queries';
 import { boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
@@ -97,7 +97,7 @@ export function BoardPage({ id }: { id: string }) {
   // The list whose « Renommer… » dialog is open (kept while it fades out).
   const [renaming, setRenaming] = useState<{ id: string; title: string }>();
   const [renameOpen, setRenameOpen] = useState(false);
-  const updateList = useUpdateList(id);
+  const changeList = useChangeList(id);
   const moveList = useMoveList(id);
   const { fail, clear } = useFailureToast();
   // A move on its way (no other until it is saved), then the list moved,
@@ -115,12 +115,6 @@ export function BoardPage({ id }: { id: string }) {
   const queryClient = useQueryClient();
   // Set as a move starts, so a Retry cannot send a second one meanwhile.
   const movingNow = useRef(false);
-  // The lists whose colour is on its way: their colours are greyed, and no
-  // other is sent for them (another list's, or a Retry, still goes).
-  const [recolouring, setRecolouring] = useState<ReadonlySet<string>>(
-    new Set(),
-  );
-  const recolouringNow = useRef(new Set<string>());
 
   // A list deleted from its menu takes the focused button with it: the
   // focus goes to « Ajouter une liste » rather than to the page's top.
@@ -223,33 +217,21 @@ export function BoardPage({ id }: { id: string }) {
         setMoving(false);
       });
   };
+  // Shown at once; quick changes are sent one after the other.
   const recolour = (listId: string, color: Color) => {
     const current = queryClient
       .getQueryData<BoardDetail>(boardKey(id))
       ?.lists.find((list) => list.id === listId);
-    if (
-      !current ||
-      current.color === color ||
-      recolouringNow.current.has(listId)
-    )
-      return;
-    recolouringNow.current.add(listId);
-    setRecolouring(new Set(recolouringNow.current));
-    updateList
-      .mutateAsync({ id: listId, color })
-      .then(
-        () => clear('listColor'),
-        (reason: unknown) => {
-          // A list deleted meanwhile: the board reloads without it.
-          if (isTechnicalError(reason))
-            fail('listColor', () => recolour(listId, color));
-          else clear('listColor');
-        },
-      )
-      .finally(() => {
-        recolouringNow.current.delete(listId);
-        setRecolouring(new Set(recolouringNow.current));
-      });
+    if (!current || current.color === color) return;
+    changeList.mutateAsync({ id: listId, color }).then(
+      () => clear('listColor'),
+      (reason: unknown) => {
+        // A list deleted meanwhile: the board reloads without it.
+        if (isTechnicalError(reason))
+          fail('listColor', () => recolour(listId, color));
+        else clear('listColor');
+      },
+    );
   };
   // An empty list goes at once; one with cards asks first. Returns
   // whether a dialog opened (it takes the focus from the menu).
@@ -390,7 +372,6 @@ export function BoardPage({ id }: { id: string }) {
                       first={index === 0}
                       last={index === lists.length - 1}
                       moving={moving}
-                      recolouring={recolouring.has(list.id)}
                       onColor={(color) => recolour(list.id, color)}
                       onRename={(button) => {
                         opener.current = button;

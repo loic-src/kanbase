@@ -621,9 +621,13 @@ describe('BoardPage', () => {
       const patches = () =>
         api.mock.calls.filter(([, init]) => init?.method === 'PATCH');
 
-      it('changes the colour of a list, one request at a time', async () => {
+      it('shows the colour at once, sending quick changes one at a time', async () => {
         await showBoard();
-        answer({ '/auth/me': user, '/boards/b1': board });
+        api.mockImplementation((path: string, init?: { method?: string }) => {
+          if (path === '/auth/me') return Promise.resolve(user);
+          if (init?.method === 'PATCH') return new Promise(() => {});
+          return Promise.resolve(board);
+        });
         listMenu('En cours');
         pick('Bleu');
         pick('Vert');
@@ -633,6 +637,12 @@ describe('BoardPage', () => {
             body: { color: 'BLUE' },
           }),
         );
+        fireEvent.click(screen.getByRole('menuitem', { name: /^Couleur/ }));
+        expect(
+          screen
+            .getByRole('menuitemradio', { name: 'Vert' })
+            .getAttribute('aria-checked'),
+        ).toBe('true');
         expect(patches()).toHaveLength(1);
       });
 
@@ -696,19 +706,23 @@ describe('BoardPage', () => {
         });
       });
 
-      it('retries even while another list’s colour is on its way', async () => {
+      it('sends a retry after the colours already on their way', async () => {
         await failColour();
-        // The colour of « À faire » never answers.
-        answer({
-          '/auth/me': user,
-          '/boards/b1': board,
-          'PATCH /lists/l2': {},
+        let answerL1: (value: unknown) => void = () => {};
+        api.mockImplementation((path: string, init?: { method?: string }) => {
+          if (path === '/auth/me') return Promise.resolve(user);
+          if (path === '/lists/l1' && init?.method === 'PATCH')
+            return new Promise((resolve) => (answerL1 = resolve));
+          if (init?.method === 'PATCH') return Promise.resolve({});
+          return Promise.resolve(board);
         });
         listMenu('À faire');
         pick('Vert');
         await waitFor(() => expect(colourPatches('l1')).toHaveLength(1));
         fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
         retry();
+        expect(colourPatches('l2')).toHaveLength(1);
+        answerL1({});
         await waitFor(() => expect(colourPatches('l2')).toHaveLength(2));
       });
     });
@@ -1174,6 +1188,20 @@ describe('BoardPage, the card modal', () => {
     });
   });
 
+  it('archives the card at once, before the API answers', async () => {
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'PATCH') return new Promise(() => {});
+      return Promise.resolve(board);
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Archiver' }));
+    await within(modal).findByText('Cette carte est archivée.');
+  });
+
   it('still says a card is gone once its own deletion has failed', async () => {
     api.mockImplementation((path: string, init?: { method?: string }) => {
       if (path === '/auth/me') return Promise.resolve(user);
@@ -1255,6 +1283,23 @@ describe('BoardPage, the archives', () => {
     renderIntl(<BoardPage id="b1" />);
     await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
     expect(archivesButton().textContent).toBe('Archives');
+  });
+
+  it('restores a card at once, before the API answers', async () => {
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'PATCH') return new Promise(() => {});
+      return Promise.resolve(board);
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(archivesButton());
+    fireEvent.click(
+      within(drawer()).getByRole('button', { name: /^Restaurer/ }),
+    );
+    await waitFor(() =>
+      expect(drawer().textContent).not.toContain('Ancienne idée'),
+    );
   });
 
   it('opens the archives, then gives the focus back to its button', async () => {

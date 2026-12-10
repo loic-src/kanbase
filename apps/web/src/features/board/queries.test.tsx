@@ -7,6 +7,8 @@ import { useBoards, useDeleteBoard } from '../boards/queries';
 import {
   isMissingBoard,
   useBoard,
+  useChangeCard,
+  useChangeList,
   useCreateCard,
   useCreateChecklistItem,
   useCreateList,
@@ -425,7 +427,7 @@ describe('checklist requests', () => {
   });
 });
 
-describe('moves', () => {
+describe('changes shown at once', () => {
   const card = (id: string, listId: string, position: number) => ({
     id,
     listId,
@@ -691,5 +693,110 @@ describe('moves', () => {
       await result.current.mutateAsync({ id: 'l2', position: 0 });
     });
     expect(paths()).toEqual(['/boards/b1', '/lists/l2', '/boards/b1']);
+  });
+
+  it('changes a card at once, before the API answers', async () => {
+    const { client, result, cached } = moving(
+      () => useChangeCard('b1'),
+      pending,
+    );
+    await loaded(client);
+    act(() =>
+      result.current.mutate({ id: 'c2', priority: 'HIGH', archived: true }),
+    );
+    await waitFor(() =>
+      expect(cached().lists[0]!.cards[1]).toMatchObject({
+        priority: 'HIGH',
+        archived: true,
+      }),
+    );
+    expect(api).toHaveBeenCalledWith('/cards/c2', {
+      method: 'PATCH',
+      body: { priority: 'HIGH', archived: true },
+    });
+  });
+
+  it('puts back only what it changed when the API fails', async () => {
+    const later = failLater();
+    const { client, result, cached } = moving(
+      () => useChangeCard('b1'),
+      later.answer,
+    );
+    await loaded(client);
+    let change: Promise<unknown> = Promise.resolve();
+    act(() => {
+      change = result.current.mutateAsync({
+        id: 'c2',
+        dueDate: '2026-12-24T12:00:00.000Z',
+      });
+    });
+    await waitFor(() =>
+      expect(cached().lists[0]!.cards[1]!.dueDate).toBe(
+        '2026-12-24T12:00:00.000Z',
+      ),
+    );
+    // Its title changed meanwhile.
+    act(() => {
+      client.setQueryData<Board>(['boards', 'b1'], (now) => ({
+        ...now!,
+        lists: now!.lists.map((l) => ({
+          ...l,
+          cards: l.cards.map((c) =>
+            c.id === 'c2' ? { ...c, title: 'Renommée' } : c,
+          ),
+        })),
+      }));
+    });
+    await act(async () => {
+      later.fail();
+      await change.catch(() => undefined);
+    });
+    expect(cached().lists[0]!.cards[1]).toMatchObject({
+      dueDate: null,
+      title: 'Renommée',
+    });
+  });
+
+  it('changes a list colour at once, and puts it back when the API fails', async () => {
+    const later = failLater();
+    const { client, result, cached } = moving(
+      () => useChangeList('b1'),
+      later.answer,
+    );
+    await loaded(client);
+    let change: Promise<unknown> = Promise.resolve();
+    act(() => {
+      change = result.current.mutateAsync({ id: 'l2', color: 'RED' });
+    });
+    await waitFor(() => expect(cached().lists[1]!.color).toBe('RED'));
+    expect(api).toHaveBeenCalledWith('/lists/l2', {
+      method: 'PATCH',
+      body: { color: 'RED' },
+    });
+    await act(async () => {
+      later.fail();
+      await change.catch(() => undefined);
+    });
+    expect(cached().lists[1]!.color).toBe('TURQUOISE');
+  });
+
+  it('deletes a checklist item at once, and puts it back when the API fails', async () => {
+    const later = failLater();
+    const { client, result, cached, ids } = moving(
+      () => useDeleteChecklistItem('b1'),
+      later.answer,
+    );
+    await loaded(client);
+    const items = () => cached().lists[0]!.cards[0]!.checklist;
+    let removal: Promise<unknown> = Promise.resolve();
+    act(() => {
+      removal = result.current.mutateAsync('i1');
+    });
+    await waitFor(() => expect(ids(items())).toEqual(['i2']));
+    await act(async () => {
+      later.fail();
+      await removal.catch(() => undefined);
+    });
+    expect(ids(items())).toEqual(['i1', 'i2']);
   });
 });

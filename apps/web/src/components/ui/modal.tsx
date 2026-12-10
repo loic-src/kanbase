@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
+import { fromToast } from './toast';
 
 /*
  * Modal (Radix Dialog), the design system's kb-modal: a card 800 px wide at
@@ -17,6 +18,7 @@ function Modal(props: ComponentProps<typeof DialogPrimitive.Root>) {
 function ModalContent({
   className,
   children,
+  onInteractOutside,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content>) {
   return (
@@ -32,6 +34,11 @@ function ModalContent({
             'duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
             className,
           )}
+          // A toast (Retry) is not outside: the modal stays open.
+          onInteractOutside={(event) => {
+            if (fromToast(event)) event.preventDefault();
+            onInteractOutside?.(event);
+          }}
           {...props}
         >
           {children}

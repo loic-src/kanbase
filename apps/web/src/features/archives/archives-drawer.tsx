@@ -28,7 +28,7 @@ import { colorHue } from '../../lib/colors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { PRIORITY_TONES } from '../board/board-card-item';
 import { DescriptionMatch } from '../board/description-match';
-import { useUpdateCard } from '../board/queries';
+import { useChangeCard } from '../board/queries';
 import { useOpenings } from '../boards/use-openings';
 import { DeleteCardDialog } from '../card/delete-card-dialog';
 import { archivedCards, type ArchivedCard } from './archived-cards';
@@ -36,8 +36,9 @@ import { archivedCards, type ArchivedCard } from './archived-cards';
 /**
  * A board's archives (design system Drawer): its archived cards, in the
  * board's order, with a search; each opens in its modal, is restored (back
- * to its place) or deleted after a confirmation. Both wait for the board
- * to reload. The search starts empty at each opening.
+ * to its place, at once; it comes back here if that fails) or deleted
+ * after a confirmation (waiting for the board to reload). The search
+ * starts empty at each opening.
  */
 export function ArchivesDrawer({
   board,
@@ -147,7 +148,7 @@ function ArchivedList({
   const t = useTranslations('Archives');
   const [query, setQuery] = useState('');
   const shown = archivedCards(board, query);
-  const update = useUpdateCard(board.id);
+  const change = useChangeCard(board.id);
   const { fail, clear } = useFailureToast();
   const [removing, setRemoving] = useState<{ id: string; title: string }>();
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -210,7 +211,7 @@ function ArchivedList({
   const restore = (id: string) => {
     if (!pending.start(id)) return;
     sent.current.add(id);
-    update
+    change
       .mutateAsync({ id, archived: false })
       .then(
         () => clear('cardRestore'),

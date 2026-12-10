@@ -213,6 +213,26 @@ describe('Checklist', () => {
     );
   });
 
+  it('gives the focus to « Ajouter un élément » at once as an item is deleted', () => {
+    api.mockReturnValue(new Promise(() => {}));
+    show();
+    const remove = screen.getByRole('button', {
+      name: 'Supprimer « Maquette »',
+    });
+    remove.focus();
+    fireEvent.click(remove);
+    expect(document.activeElement?.textContent).toBe('Ajouter un élément');
+  });
+
+  it('says so in a toast when a deletion fails, with Retry', async () => {
+    api.mockRejectedValue(new TypeError('Failed to fetch'));
+    show();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Supprimer « Maquette »' }),
+    );
+    await screen.findByText('L’élément n’a pas pu être supprimé.');
+  });
+
   it('adds items at the end: Enter adds and keeps the field open', async () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter un élément' }));
