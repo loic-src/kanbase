@@ -3,10 +3,12 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpException,
   HttpStatus,
   Post,
+  Req,
   Res,
-  UseGuards,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -19,7 +21,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { CookieOptions, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { Env } from '../config/env.js';
 import type { User } from '../generated/prisma/client.js';
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from './auth.constants.js';
@@ -27,7 +29,7 @@ import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
-import { LoginThrottlerGuard } from './login-throttler.guard.js';
+import { LoginAttempts } from './login-attempts.js';
 import { Public } from './public.decorator.js';
 
 @ApiTags('Auth')
@@ -37,6 +39,7 @@ export class AuthController {
 
   constructor(
     private readonly auth: AuthService,
+    private readonly attempts: LoginAttempts,
     config: ConfigService<Env, true>,
   ) {
     this.cookieOptions = {
@@ -62,19 +65,36 @@ export class AuthController {
 
   @Public()
   @Post('login')
-  @UseGuards(LoginThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: UserResponseDto })
   @ApiUnauthorizedResponse({ description: 'Invalid email or password' })
   @ApiTooManyRequestsResponse({
     description:
-      'Too many attempts for this email from this IP (see Retry-After)',
+      'Too many failed sign-ins for this email from this IP (see Retry-After)',
   })
   async login(
     @Body() body: CredentialsDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UserResponseDto> {
-    const user = await this.auth.login(body);
+    // The client IP the web app's relay vouches for, else the one seen.
+    const key = `${req.relayedClientIp ?? req.ip}:${body.email}`;
+    const wait = this.attempts.retryAfter(key);
+    if (wait !== null) {
+      res.setHeader('Retry-After', String(wait));
+      throw new HttpException(
+        'Too many failed sign-ins: try again later',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    let user: User;
+    try {
+      user = await this.auth.login(body);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) this.attempts.failed(key);
+      throw error;
+    }
+    this.attempts.succeeded(key);
     await this.startSession(user, res);
     return UserResponseDto.from(user);
   }
