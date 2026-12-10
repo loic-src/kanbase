@@ -51,6 +51,20 @@ const focusedIn = (page: Page) =>
       drawer(page).evaluate((panel) => panel.contains(document.activeElement)),
     )
     .toBe(true);
+/** Once the archives have slid in (a measure before would be off). */
+const slidIn = (page: Page) =>
+  expect
+    .poll(() => drawer(page).evaluate((panel) => panel.getAnimations().length))
+    .toBe(0);
+/**
+ * Escape in a card's modal opened over the archives, as a person would:
+ * not within 100 ms of seeing it. Radix counts the modal as the top layer
+ * a few milliseconds after it shows; before, Escape goes to the archives.
+ */
+async function escapeLikeAPerson(page: Page) {
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Escape');
+}
 const todo = (page: Page) =>
   page.getByRole('region', { name: 'À faire' }).getByRole('link');
 
@@ -105,9 +119,7 @@ test('opens an archived card over the archives, which stay open', async ({
   const modal = page.getByRole('dialog', { name: 'Réserver la salle' });
   await expect(modal.getByText('Cette carte est archivée.')).toBeVisible();
   await expect(modal).toBeFocused();
-  // Next has followed the card's address (as card.spec.ts waits for it).
-  await expect(page).toHaveURL(new RegExp(`\\?card=${ids[0]}$`));
-  await page.keyboard.press('Escape');
+  await escapeLikeAPerson(page);
   await expect(modal).toBeHidden();
   await expect(drawer(page)).toBeVisible();
   await expect(
@@ -169,4 +181,33 @@ test('keeps a long title within the archives on a phone', async ({ page }) => {
       return box && [box.x, box.width];
     })
     .toEqual([0, 390]);
+});
+
+test('opens an archived card from anywhere on its row, but not from its buttons', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { boardId, ids } = await boardWithCards(page, ['Réserver la salle']);
+  await archive(page, ids[0]!);
+  await openBoard(page, boardId);
+
+  await archivesButton(page).click();
+  await focusedIn(page);
+  await slidIn(page);
+  const row = drawer(page).getByRole('listitem');
+  // A click where the list's name shows, under the title (the title's
+  // click area covers it: the mouse, not the locator, clicks there).
+  const where = (await row.getByText('À faire').boundingBox())!;
+  await page.mouse.click(where.x + where.width / 2, where.y + where.height / 2);
+  const modal = page.getByRole('dialog', { name: 'Réserver la salle' });
+  await expect(modal).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`\\?card=${ids[0]}$`));
+  await escapeLikeAPerson(page);
+  await expect(modal).toBeHidden();
+
+  await row.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(
+    page.getByRole('alertdialog', { name: 'Supprimer la carte ?' }),
+  ).toBeVisible();
+  await expect(modal).toBeHidden();
 });

@@ -329,13 +329,15 @@ function ArchivedRow({
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-line bg-card p-3">
+    // The whole row opens the card (its title's click area covers it, a
+    // card's lift on hover), except its two buttons, set above.
+    <li className="relative flex flex-col gap-2 rounded-md border border-edge bg-card p-3 card-relief has-[[data-row-action]:hover]:transform-none has-[[data-row-action]:active]:transform-none">
       <button
         type="button"
         id={titleId}
         data-archived-card={card.id}
         onClick={onOpen}
-        className="cursor-pointer self-start border-0 bg-transparent p-0 text-left text-sm/5 font-semibold text-ink wrap-anywhere hover:underline focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="cursor-pointer self-start border-0 bg-transparent p-0 text-left text-sm/5 font-semibold text-ink wrap-anywhere outline-hidden after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand"
       >
         <Highlighted text={card.title} query={query} />
       </button>
@@ -358,6 +360,8 @@ function ArchivedRow({
         <Button
           size="sm"
           aria-describedby={titleId}
+          data-row-action=""
+          className="relative z-10"
           busy={restoring}
           onClick={onRestore}
         >
@@ -368,6 +372,8 @@ function ArchivedRow({
           size="sm"
           variant="danger"
           aria-describedby={titleId}
+          data-row-action=""
+          className="relative z-10"
           onClick={(event) => onDelete(event.currentTarget)}
         >
           <Trash2 aria-hidden strokeWidth={1.75} />
