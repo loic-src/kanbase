@@ -387,3 +387,33 @@ test('reorders the checklist by the handles; the order survives a reload', async
   // The drop opened nothing else, and the modal stays.
   await expect(page).toHaveURL(/card=/);
 });
+
+test('Escape during a checklist drag cancels it, and keeps the modal open', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { cardId } = await boardWithCard(page);
+  for (const text of ['Devis', 'Plan']) {
+    await page.request.post(`/api/cards/${cardId}/checklist`, {
+      data: { text },
+    });
+  }
+  await page.reload();
+  await page.getByRole('link', { name: 'Réserver la salle' }).click();
+  await expect(modal(page)).toBeFocused();
+  const items = modal(page).getByRole('listitem');
+  await items.filter({ hasText: 'Devis' }).hover();
+  const grip = (await modal(page)
+    .getByRole('button', { name: 'Déplacer « Devis »' })
+    .boundingBox())!;
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 30, { steps: 5 });
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(modal(page)).toBeVisible();
+  await expect(items).toHaveText(['Devis', 'Plan']);
+  // A second Escape, out of any drag, closes it.
+  await page.keyboard.press('Escape');
+  await expect(modal(page)).toBeHidden();
+});

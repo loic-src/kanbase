@@ -68,6 +68,9 @@ export function Checklist({
     on: ChecklistItem[];
     items: ChecklistItem[];
   } | null>(null);
+  // An item being dragged: Escape then cancels the drag only (the modal
+  // stays open; it reads `data-dragging`).
+  const [dragging, setDragging] = useState(false);
   // The item last moved: its new place is announced, its handle refocused.
   const [moved, setMoved] = useState<{ id: string } | null>(null);
   const done = card.checklist.filter((item) => item.done).length;
@@ -104,6 +107,7 @@ export function Checklist({
     send({ id, position });
   };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDragging(false);
     if (!over) return;
     const toIndex = items.findIndex((item) => item.id === over.id);
     if (toIndex >= 0) moveTo(String(active.id), toIndex);
@@ -134,7 +138,7 @@ export function Checklist({
     >
       {total > 0 && (
         // relative: the screen-reader text scrolls with the modal.
-        <div className="relative">
+        <div className="relative" data-dragging={dragging ? '' : undefined}>
           <output aria-live="polite" className="sr-only">
             {movedIndex >= 0 &&
               t('itemMoved', {
@@ -146,7 +150,9 @@ export function Checklist({
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
+            onDragStart={() => setDragging(true)}
             onDragEnd={onDragEnd}
+            onDragCancel={() => setDragging(false)}
           >
             <SortableContext
               items={items.map((item) => item.id)}
