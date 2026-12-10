@@ -427,3 +427,39 @@ test('Escape during a checklist drag cancels it, and keeps the modal open', asyn
   await page.keyboard.press('Escape');
   await expect(modal(page)).toBeHidden();
 });
+
+test('on a phone, Archive and Delete sit side by side, well apart; stacked in the side column on a computer', async ({
+  page,
+}) => {
+  const boxes = async () => {
+    // Measured once the modal has stopped zooming in (95 % to 100 %).
+    await modal(page).evaluate((element) =>
+      Promise.all(
+        element.getAnimations({ subtree: true }).map((a) => a.finished),
+      ),
+    );
+    const archive = (await modal(page)
+      .getByRole('button', { name: 'Archiver' })
+      .boundingBox())!;
+    const remove = (await modal(page)
+      .getByRole('button', { name: 'Supprimer', exact: true })
+      .boundingBox())!;
+    return { archive, remove };
+  };
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signUp(page);
+  const { board, cardId } = await boardWithCard(page);
+  await page.goto(`/boards/${board.id}?card=${cardId}`);
+  await expect(modal(page)).toBeVisible();
+  const phone = await boxes();
+  expect(phone.remove.y).toBe(phone.archive.y);
+  expect(
+    phone.remove.x - (phone.archive.x + phone.archive.width),
+  ).toBeGreaterThanOrEqual(16);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const computer = await boxes();
+  expect(computer.remove.x).toBe(computer.archive.x);
+  expect(computer.remove.y).toBeGreaterThan(computer.archive.y);
+});
