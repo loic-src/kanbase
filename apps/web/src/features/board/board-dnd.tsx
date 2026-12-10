@@ -413,7 +413,7 @@ function ListPreview({ column: { list, cards } }: { column: Column }) {
     <div
       style={colour}
       className={cn(
-        'flex w-72 flex-col gap-2.5 rounded-lg bg-column px-3 pt-3 pb-3.5 text-ink',
+        'flex w-72 flex-col gap-2.5 rounded-lg bg-column px-[11px] pt-[11px] pb-[13px] text-ink',
         'list-dragging',
       )}
     >

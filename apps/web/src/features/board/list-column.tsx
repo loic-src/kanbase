@@ -93,8 +93,11 @@ export function ListColumn({
         transition: motion() ? transition : undefined,
       }}
       className={cn(
-        'flex w-72 shrink-0 flex-col gap-2.5 rounded-lg border border-edge bg-column px-3 pt-3 pb-3.5 text-ink',
-        isDragging && 'drag-drop',
+        'flex w-72 shrink-0 flex-col gap-2.5 rounded-lg text-ink',
+        // Its place while dragged: a 2 px border, the padding 1 px less.
+        isDragging
+          ? 'drag-drop px-[11px] pt-[11px] pb-[13px]'
+          : 'border border-edge bg-column px-3 pt-3 pb-3.5',
       )}
     >
       <div

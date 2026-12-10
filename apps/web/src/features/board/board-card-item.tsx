@@ -89,8 +89,10 @@ function CardMeta({ card }: { card: BoardCard }) {
   );
 }
 
-const face =
-  'relative mb-[3px] flex flex-col gap-2 rounded-lg border border-edge bg-card px-3 py-2.5 text-ink';
+const face = 'relative mb-[3px] flex flex-col gap-2 rounded-lg text-ink';
+// At rest; lifted or dashed, the border is 2 px wide (the padding 1 px less).
+const resting = 'border border-edge bg-card px-3 py-2.5 card-relief';
+const thick = 'px-[11px] py-[9px]';
 
 /**
  * A card in its list (design system kb-card): its title, then its details.
@@ -132,7 +134,7 @@ export function BoardCardItem({
       className={cn(
         face,
         'touch-manipulation has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand',
-        isDragging ? 'drag-drop' : 'card-relief',
+        isDragging ? cn('drag-drop', thick) : resting,
       )}
     >
       <Link
@@ -168,7 +170,9 @@ export function CardPreview({
   flat?: boolean;
 }) {
   return (
-    <div className={cn(face, flat ? 'card-relief' : 'card-dragging')}>
+    <div
+      className={cn(face, flat ? resting : cn('card-dragging bg-card', thick))}
+    >
       <span className="text-sm/5 font-semibold wrap-anywhere">
         {card.title}
       </span>
