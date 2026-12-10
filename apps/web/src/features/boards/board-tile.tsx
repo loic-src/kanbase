@@ -6,13 +6,15 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Highlighted } from '../../components/ui/highlighted';
 import { colorHue } from '../../lib/colors';
+import { excerpt } from '../../lib/fold';
 import { BoardActionsMenu } from './board-actions-menu';
 
 /**
  * A board on « Mes tableaux » (design system BoardTile): tinted cover in
  * the board's colour, title (the whole tile opens the board), date,
  * description, and the « … » menu on the cover. The search's text is
- * marked in the title and the description.
+ * marked in the title and the description, which then starts a little
+ * before it when it comes too far for the two lines shown.
  */
 export function BoardTile({
   board,
@@ -55,7 +57,10 @@ export function BoardTile({
         </span>
         {board.description && (
           <p className="m-0 mt-1 line-clamp-2 text-[13px]/[18px] text-ink-muted wrap-anywhere">
-            <Highlighted text={board.description} query={query} />
+            <Highlighted
+              text={excerpt(board.description, query)}
+              query={query}
+            />
           </p>
         )}
       </div>

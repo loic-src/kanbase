@@ -51,3 +51,21 @@ export function highlights(text: string, query: string): [number, number][] {
   }
   return found;
 }
+
+/**
+ * The text from a few words before the first place the query shows, after
+ * « … », when that place comes after `lead` characters (a clamped text
+ * would hide it); otherwise the whole text.
+ */
+export function excerpt(
+  text: string,
+  query: string,
+  { lead = 60, before = 30 }: { lead?: number; before?: number } = {},
+): string {
+  const start = highlights(text, query)[0]?.[0];
+  if (start === undefined || start <= lead) return text;
+  // The first word that begins in the `before` characters ahead of it.
+  const from = start - before;
+  const space = text.slice(from - 1, start).search(/\s/);
+  return space < 0 ? `…${text.slice(start)}` : `… ${text.slice(from + space)}`;
+}

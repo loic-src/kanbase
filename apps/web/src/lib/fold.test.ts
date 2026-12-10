@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fold, highlights, matches } from './fold';
+import { excerpt, fold, highlights, matches } from './fold';
 
 describe('fold', () => {
   it('drops accents and case', () => {
@@ -46,5 +46,29 @@ describe('highlights', () => {
       [0, 2],
       [2, 4],
     ]);
+  });
+});
+
+describe('excerpt', () => {
+  const text = 'Factures et notes de frais, puis la compta annuelle';
+
+  it('starts a few words before a match found far in the text', () => {
+    expect(excerpt(text, 'COMPTA', { lead: 20, before: 12 })).toBe(
+      '… puis la compta annuelle',
+    );
+  });
+
+  it('keeps the whole text when the match comes early', () => {
+    expect(excerpt(text, 'notes', { lead: 20, before: 12 })).toBe(text);
+  });
+
+  it('keeps the whole text without a match or a query', () => {
+    expect(excerpt(text, 'devis', { lead: 20, before: 12 })).toBe(text);
+    expect(excerpt(text, ' ', { lead: 20, before: 12 })).toBe(text);
+  });
+
+  it('starts at the match when no word begins before it', () => {
+    const long = 'x'.repeat(40) + 'compta';
+    expect(excerpt(long, 'compta', { lead: 20, before: 12 })).toBe('…compta');
   });
 });
