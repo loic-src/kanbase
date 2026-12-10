@@ -51,4 +51,21 @@ describe('validateEnv', () => {
       /JWT_SECRET/,
     );
   });
+
+  it('leaves RELAY_SECRET unset by default: no relayed IP is trusted', () => {
+    expect(validateEnv(required).RELAY_SECRET).toBeUndefined();
+  });
+
+  it('accepts a RELAY_SECRET of 32 characters or more', () => {
+    const secret = 'r'.repeat(32);
+    expect(
+      validateEnv({ ...required, RELAY_SECRET: secret }).RELAY_SECRET,
+    ).toBe(secret);
+  });
+
+  it('rejects a RELAY_SECRET shorter than 32 characters', () => {
+    expect(() =>
+      validateEnv({ ...required, RELAY_SECRET: 'too-short' }),
+    ).toThrow(/RELAY_SECRET/);
+  });
 });

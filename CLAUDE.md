@@ -81,7 +81,8 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - Swagger sur `/docs` (le front relaie `/api/*`).
 - `GET /health` vérifie la base (`SELECT 1`, 2 s) : utilisé par le healthcheck de Railway et du compose.
 - Limite de connexion par couple IP + email (ni IP seule, le front relaie tout ; ni email seul, n'importe qui bloquerait un compte). Compteurs en mémoire : une seule instance de l'API.
-- `trust proxy` = 1 (Railway). **À revoir au déploiement du front sur Vercel** (Railway ajoute l'IP des serveurs Vercel) ; ne pas l'augmenter sans garantie qu'un client ne peut pas falsifier `X-Forwarded-For`. Le relais `proxy.ts` n'est fiable que derrière Vercel.
-- Vercel déploiera dès le push sur `main`, avant la migration de la CI : une migration de données doit en tenir compte.
+- `trust proxy` = 1 (Railway), jamais plus : un client pourrait falsifier `X-Forwarded-For`. Derrière Vercel, l'API voit les serveurs de Vercel : le relais `proxy.ts` envoie l'IP du client avec `RELAY_SECRET` (même valeur des deux côtés), et l'API ne croit cette IP qu'avec le secret (`relayed-client-ip.middleware.ts`). Le relais n'est fiable que derrière Vercel.
+- Vercel déploie dès le push sur `main` (`apps/web/vercel.json` : installation à la racine, build sauté si ni le front, ni `shared`, ni le lockfile ne changent), avant la migration de la CI : une migration de données doit en tenir compte.
+- `RichText` dessine la description sans Tiptap (rendu maison des nœuds et marques acceptés par l'API) ; seul l'éditeur charge Tiptap, via `next/dynamic`. Un nœud ou une marque ajouté à l'éditeur doit l'être aussi à `RichText` et à `richTextProblem()`.
 - Filtre des cartes côté front ; `GET /boards/:id` renvoie tout, archivées comprises.
 - Pas d'icône de tableau (abandonnée le 2026-12-08) ; description de tableau en texte simple, modifiée seulement par « Modifier… ».

@@ -10,4 +10,6 @@ export const testEnv = {
     'postgresql://kanbase:kanbase@localhost:5432/kanbase_test',
   // Test-only value, never used outside the test database.
   JWT_SECRET: 'test-only-jwt-secret-0123456789abcdef',
+  // Test-only value: what the web app's relay sends to vouch for an IP.
+  RELAY_SECRET: 'test-only-relay-secret-0123456789abcdef',
 };

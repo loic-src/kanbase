@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { protectedRedirect } from './features/auth/redirect';
 import { SESSION_COOKIE } from './features/auth/session-cookie';
 import { upstreamHeaders, upstreamUrl } from './lib/api-proxy';
-import { apiUrl } from './lib/env';
+import { apiUrl, relaySecret } from './lib/env';
 
 /**
  * Relays /api/* to the API (see lib/api-proxy.ts), and sends signed-out
@@ -12,7 +12,7 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith('/api/')) {
     return NextResponse.rewrite(upstreamUrl(request.nextUrl, apiUrl()), {
-      request: { headers: upstreamHeaders(request.headers) },
+      request: { headers: upstreamHeaders(request.headers, relaySecret()) },
     });
   }
   const target = protectedRedirect(

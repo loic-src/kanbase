@@ -3,6 +3,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
+import { testEnv } from './support/test-env.js';
 import { resetDb } from './support/db.js';
 
 const EMAIL = 'ada@example.com';
@@ -81,5 +82,56 @@ describe('Login rate limit (e2e)', () => {
         })
         .expect(409);
     }
+  });
+
+  describe('behind the web app’s relay', () => {
+    // Every relayed call reaches the API from the relay's own address.
+    const RELAY_IP = '192.0.2.50';
+
+    function relayedLogin(
+      clientIp: string,
+      password: string,
+      secret = testEnv.RELAY_SECRET,
+    ) {
+      return request(app.getHttpServer())
+        .post('/auth/login')
+        .set('X-Forwarded-For', RELAY_IP)
+        .set('X-Kanbase-Relay', secret)
+        .set('X-Kanbase-Client-Ip', clientIp)
+        .send({ email: EMAIL, password });
+    }
+
+    it('counts the client IP the relay vouches for, not the relay’s', async () => {
+      for (let i = 0; i < LIMIT; i++) {
+        await relayedLogin('203.0.113.1', 'wrong-password').expect(401);
+      }
+
+      await relayedLogin('203.0.113.1', PASSWORD).expect(429);
+      await relayedLogin('198.51.100.7', PASSWORD).expect(200);
+    });
+
+    it('ignores a client IP sent without the right secret', async () => {
+      for (let i = 0; i < LIMIT; i++) {
+        await relayedLogin(
+          `203.0.113.${i + 1}`,
+          'wrong-password',
+          'not-the-relay-secret-0123456789abcdef',
+        ).expect(401);
+      }
+
+      await relayedLogin(
+        '198.51.100.7',
+        PASSWORD,
+        'not-the-relay-secret-0123456789abcdef',
+      ).expect(429);
+    });
+
+    it('ignores a relayed value that is no IP address', async () => {
+      for (let i = 0; i < LIMIT; i++) {
+        await relayedLogin(`not-an-ip-${i}`, 'wrong-password').expect(401);
+      }
+
+      await relayedLogin('also-not-an-ip', PASSWORD).expect(429);
+    });
   });
 });
