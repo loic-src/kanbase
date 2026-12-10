@@ -15,7 +15,9 @@ import { isTechnicalError } from '../../lib/api-errors';
 import { colorHue } from '../../lib/colors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { useUpdateCard } from '../board/queries';
+import { CardDescription } from './card-description';
 import { CardTitleField } from './card-title-field';
+import { Checklist } from './checklist';
 import { DeleteCardDialog } from './delete-card-dialog';
 import { DueDateField } from './due-date-field';
 import { ListPicker } from './list-picker';
@@ -140,7 +142,10 @@ export function CardModal({
           </div>
         )}
         <div className="flex flex-wrap gap-x-8 gap-y-6 px-6 pt-4 pb-6">
-          <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-7" />
+          <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-7">
+            <CardDescription boardId={board.id} card={card} />
+            <Checklist boardId={board.id} card={card} />
+          </div>
           <div className="flex flex-[1_1_208px] flex-col gap-4">
             <PrioritySelect boardId={board.id} card={card} />
             <DueDateField boardId={board.id} card={card} />

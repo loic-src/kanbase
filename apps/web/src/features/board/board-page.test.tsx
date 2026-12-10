@@ -1014,6 +1014,54 @@ describe('BoardPage, the card modal', () => {
     expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
   });
 
+  it('ticks a checklist item at once, on the board too, before the API answers', async () => {
+    const withItem = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.map((c) =>
+          (c as { id: string }).id === 'c1'
+            ? {
+                ...(c as object),
+                checklist: [
+                  {
+                    id: 'i1',
+                    cardId: 'c1',
+                    text: 'Relire le devis',
+                    done: false,
+                    position: 1,
+                  },
+                ],
+              }
+            : c,
+        ),
+      })),
+    };
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'PATCH') return new Promise(() => {});
+      return Promise.resolve(withItem);
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    const box = within(modal).getByRole('checkbox', {
+      name: 'Relire le devis',
+    }) as HTMLInputElement;
+    fireEvent.click(box);
+    await waitFor(() => expect(box.checked).toBe(true));
+    await waitFor(() =>
+      expect(
+        within(modal).getByRole('region', { name: 'Checklist' }).textContent,
+      ).toContain('1/1'),
+    );
+    // The board behind the modal is hidden from the accessibility tree.
+    expect(
+      document.querySelector('[data-card-id="c1"]')?.closest('li')?.textContent,
+    ).toContain('1/1');
+  });
+
   it('archives the card, which stays open and editable, then restores it', async () => {
     const archived = {
       ...board,
