@@ -86,6 +86,35 @@ describe('DueDateField', () => {
     await waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
   });
 
+  it('jumps to another month and year from the caption', async () => {
+    const { grid } = open('2026-12-18T12:00:00.000Z');
+    fireEvent.change(screen.getByRole('combobox', { name: /année/i }), {
+      target: { value: '2029' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: /mois/i }), {
+      target: { value: '2' },
+    });
+    const march = screen.getByRole('grid');
+    expect(march.getAttribute('aria-label')).toBe('mars 2029');
+    fireEvent.click(day(march, 5));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith('/cards/c1', {
+        method: 'PATCH',
+        body: { dueDate: '2029-03-05T12:00:00.000Z' },
+      }),
+    );
+    expect(grid).toBeDefined();
+  });
+
+  it('offers last year to ten years ahead, and the due date’s year', () => {
+    open('2041-06-01T12:00:00.000Z');
+    const years = within(screen.getByRole('combobox', { name: /année/i }))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(years[0]).toBe('2025');
+    expect(years.at(-1)).toBe('2051');
+  });
+
   it('clears the due date', async () => {
     show('2026-12-18T12:00:00.000Z');
     fireEvent.click(screen.getByRole('button', { name: 'Effacer l’échéance' }));

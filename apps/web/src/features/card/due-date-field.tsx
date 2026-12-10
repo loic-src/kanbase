@@ -39,7 +39,8 @@ function dayOf(date: Date): string {
 /**
  * The card's due date (design system Calendar): a field that opens the
  * calendar under it, on the due date's month (or this month). Picking a
- * day saves it (noon UTC) and closes; Clear takes it away. Days are read
+ * day saves it (noon UTC) and closes; Clear takes it away. The month and
+ * the year can be picked in the caption. Days are read
  * in TIME_ZONE, as on the board.
  */
 export function DueDateField({
@@ -64,6 +65,11 @@ export function DueDateField({
     card.dueDate === null
       ? undefined
       : localDate(dueDayOf(card.dueDate, timeZone));
+  const today = localDate(dueDayOf(now, timeZone));
+  // Years in the caption: last year to ten years ahead, the due date's too.
+  const dueYear = due?.getFullYear() ?? today.getFullYear();
+  const firstYear = Math.min(today.getFullYear() - 1, dueYear);
+  const lastYear = Math.max(today.getFullYear(), dueYear) + 10;
 
   const save = (dueDate: string | null) => {
     setSending(true);
@@ -151,7 +157,10 @@ export function DueDateField({
             required
             locale={locale === 'fr' ? fr : enUS}
             weekStartsOn={locale === 'fr' ? 1 : 0}
-            today={localDate(dueDayOf(now, timeZone))}
+            today={today}
+            captionLayout="dropdown"
+            startMonth={new Date(firstYear, 0)}
+            endMonth={new Date(lastYear, 11)}
             defaultMonth={due}
             selected={due}
             onSelect={(date) => {
