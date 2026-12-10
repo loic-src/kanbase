@@ -233,5 +233,20 @@
     "itemText": "Texte de l’élément",
     "renameItem": "Renommer",
     "deleteItem": "Supprimer « {text} »"
+  },
+  "RichText": {
+    "toolbar": "Mise en forme",
+    "bold": "Gras",
+    "italic": "Italique",
+    "strike": "Barré",
+    "heading": "Titre",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "quote": "Citation",
+    "code": "Code",
+    "link": "Lien",
+    "linkUrl": "Adresse du lien",
+    "linkApply": "Appliquer",
+    "linkHint": "Vide : retire le lien."
   }
 }

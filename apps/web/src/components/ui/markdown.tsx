@@ -29,6 +29,17 @@ const components: Components = {
   ),
 };
 
+/** The design system's kb-md: also the look of the Texte editor. */
+export const markdownClasses = [
+  'text-sm/[22px] text-ink wrap-anywhere',
+  '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
+  '[&_ol]:mb-2.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2.5 [&_ul]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5',
+  '[&_blockquote]:mb-2.5 [&_blockquote]:border-l-3 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-ink-muted',
+  '[&_code]:rounded-sm [&_code]:bg-column [&_code]:px-1 [&_code]:py-px [&_code]:text-[13px]',
+  '[&_pre]:mb-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-column [&_pre]:p-3 [&_pre_code]:p-0',
+  '[&_table]:mb-2.5 [&_table]:border-collapse [&_td]:border [&_td]:border-line [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-line [&_th]:px-2 [&_th]:py-1 [&_th]:text-left',
+].join(' ');
+
 /**
  * Markdown typed by the user, rendered as the design system's kb-md
  * (GitHub flavour: struck text, tables, autolinks). Raw HTML is never
@@ -42,18 +53,7 @@ export function Markdown({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        'text-sm/[22px] text-ink wrap-anywhere',
-        '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
-        '[&_ol]:mb-2.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2.5 [&_ul]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-5',
-        '[&_blockquote]:mb-2.5 [&_blockquote]:border-l-3 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-ink-muted',
-        '[&_code]:rounded-sm [&_code]:bg-column [&_code]:px-1 [&_code]:py-px [&_code]:text-[13px]',
-        '[&_pre]:mb-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-column [&_pre]:p-3 [&_pre_code]:p-0',
-        '[&_table]:mb-2.5 [&_table]:border-collapse [&_td]:border [&_td]:border-line [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-line [&_th]:px-2 [&_th]:py-1 [&_th]:text-left',
-        className,
-      )}
-    >
+    <div className={cn(markdownClasses, className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={components}

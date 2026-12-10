@@ -233,5 +233,20 @@
     "itemText": "Item text",
     "renameItem": "Rename",
     "deleteItem": "Delete “{text}”"
+  },
+  "RichText": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strike": "Strikethrough",
+    "heading": "Heading",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "quote": "Quote",
+    "code": "Code",
+    "link": "Link",
+    "linkUrl": "Link address",
+    "linkApply": "Apply",
+    "linkHint": "Empty: removes the link."
   }
 }
