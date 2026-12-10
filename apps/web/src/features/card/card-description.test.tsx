@@ -117,6 +117,38 @@ describe('CardDescription', () => {
     await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull());
   });
 
+  it('gives the focus back to Edit once saved', async () => {
+    await edit(richDoc('Devis'));
+    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Modifier' }),
+      ),
+    );
+  });
+
+  it('leaves the focus where it went while the text was being saved', async () => {
+    let saved!: (value: unknown) => void;
+    api.mockReturnValue(new Promise((resolve) => (saved = resolve)));
+    renderIntl(
+      <>
+        <CardDescription boardId="b1" card={card(richDoc('Devis'))} />
+        <input aria-label="Ailleurs" />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    await waitFor(() => expect(document.activeElement).toBe(editor()));
+    fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    const elsewhere = screen.getByRole('textbox', { name: 'Ailleurs' });
+    elsewhere.focus();
+    saved({});
+    await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull());
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
   it('saves with Ctrl + Enter (or Cmd + Enter)', async () => {
     await edit(richDoc('Devis'));
     fireEvent.click(screen.getByRole('button', { name: 'Liste à puces' }));

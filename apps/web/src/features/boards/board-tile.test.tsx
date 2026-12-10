@@ -36,6 +36,27 @@ describe('BoardTile', () => {
     expect(link.getAttribute('href')).toBe(`/boards/${compta.id}`);
   });
 
+  it('shows the description from a little before a match found far in it', () => {
+    const long = {
+      ...compta,
+      description:
+        'Factures, notes de frais, déplacements, abonnements, fournisseurs et compta annuelle.',
+    };
+    renderIntl(
+      <ul>
+        <BoardTile
+          board={long}
+          query="compta"
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
+      </ul>,
+    );
+    expect(screen.getByText(/annuelle/).textContent).toBe(
+      '… abonnements, fournisseurs et compta annuelle.',
+    );
+  });
+
   it('gives the creation date in the language shown', () => {
     inList(compta);
     expect(screen.getByText('Créé le 12 nov. 2026')).toBeTruthy();

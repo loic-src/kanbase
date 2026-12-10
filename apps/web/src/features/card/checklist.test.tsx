@@ -128,6 +128,38 @@ describe('Checklist', () => {
         body: { text: 'Maquette mobile' },
       }),
     );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Maquette' }),
+      ),
+    );
+  });
+
+  it('leaves the focus where it went while a rename was being saved', async () => {
+    let saved!: (value: unknown) => void;
+    api.mockReturnValue(new Promise((resolve) => (saved = resolve)));
+    renderIntl(
+      <>
+        <Checklist boardId="b1" card={card(two)} />
+        <input aria-label="Ailleurs" />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Maquette' }));
+    const field = screen.getByRole('textbox', { name: 'Texte de l’élément' });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    fireEvent.change(field, { target: { value: 'Autre' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(calls('PATCH')).toHaveLength(1));
+    const elsewhere = screen.getByRole('textbox', { name: 'Ailleurs' });
+    elsewhere.focus();
+    saved({});
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('textbox', { name: 'Texte de l’élément' }),
+      ).toBeNull(),
+    );
+    expect(document.activeElement).toBe(elsewhere);
+    expect(calls('PATCH')).toHaveLength(1);
   });
 
   it('saves a rename when the field is left', async () => {

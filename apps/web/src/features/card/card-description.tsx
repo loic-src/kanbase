@@ -17,6 +17,7 @@ import {
   type RichTextHandle,
 } from '../../components/ui/rich-text/rich-text-editor';
 import { isTechnicalError } from '../../lib/api-errors';
+import { focusStayed } from '../../lib/focus';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert } from '../auth/form-errors';
 import { useUpdateCard } from '../board/queries';
@@ -68,7 +69,8 @@ export function CardDescription({
     setEditing(false);
     setTooLong(null);
     setRefused(null);
-    setFocusOpener({});
+    if (focusStayed(document.getElementById(titleId)?.closest('section')))
+      setFocusOpener({});
   };
 
   const save = (description: RichTextDoc | null) => {
