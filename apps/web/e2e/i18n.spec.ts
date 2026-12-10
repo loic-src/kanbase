@@ -3,7 +3,7 @@ import { openAccountMenu, signUp } from './support';
 
 // The landing page's title, in each language.
 const FRENCH = 'Vos projets, une carte à la fois.';
-const ENGLISH = 'Your projects, one card at a time.';
+const ENGLISH = "Know what's next, at a glance.";
 
 test.describe('with a French browser', () => {
   test.use({ locale: 'fr-FR' });

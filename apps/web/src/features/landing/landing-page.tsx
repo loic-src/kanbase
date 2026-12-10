@@ -29,8 +29,9 @@ function GitHubMark() {
  * The landing page (design system kb-lp, the « Landing page » mockup): a
  * bar to sign in or up, the pitch, a board as Kanbase shows it (a picture
  * per language and theme, made by `npm run screenshots`), then the API's
- * documentation and the source code. As tall as the window: the picture
- * fades out at the bottom of the space left.
+ * documentation and the source code. At least as tall as the window: the
+ * picture fills the space left (640 px at most), fading out at its bottom,
+ * and keeps 320 px at least: on a small screen the page scrolls instead.
  */
 export function LandingPage() {
   const t = useTranslations('Landing');
@@ -53,7 +54,7 @@ export function LandingPage() {
   );
 
   return (
-    <div className="flex h-svh min-h-160 flex-col bg-paper text-ink">
+    <div className="flex min-h-svh flex-col bg-paper text-ink">
       <header className="flex h-18 shrink-0 items-center gap-6 border-b border-line bg-card px-5 max-sm:gap-2 min-[960px]:px-14">
         <Link
           href="/"
@@ -72,7 +73,7 @@ export function LandingPage() {
         </Link>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col">
+      <main className="flex grow basis-0 flex-col">
         <section className="flex flex-col items-center gap-4.5 px-5 pt-16 pb-10 text-center min-[960px]:px-14">
           <h1 className="m-0 max-w-205 text-[38px]/11 font-extrabold tracking-[-0.035em] min-[960px]:text-[56px]/[62px]">
             {t.rich('title', {
@@ -84,8 +85,8 @@ export function LandingPage() {
           <p className="m-0 max-w-160 text-lg/7 text-ink-muted">{t('lead')}</p>
         </section>
 
-        <div className="landing-halo flex min-h-0 flex-1 flex-col items-center overflow-hidden border-b border-line px-5 pt-10 min-[960px]:px-14">
-          <figure className="landing-fade m-0 min-h-0 w-full max-w-259.25 flex-[1_1_auto] overflow-hidden rounded-lg border border-line bg-card shadow-shot max-h-160">
+        <div className="landing-halo flex min-h-90 grow basis-0 flex-col items-center overflow-hidden border-b border-line px-5 pt-10 min-[960px]:px-14">
+          <figure className="landing-fade m-0 w-full max-w-259.25 flex-[1_1_auto] overflow-hidden rounded-lg border border-line bg-card shadow-shot min-h-80 max-h-160">
             {shot('light')}
             {shot('dark')}
           </figure>

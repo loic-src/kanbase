@@ -157,3 +157,24 @@ test('on a phone, the landing page fits the screen, its board still legible', as
   const shot = page.getByRole('img', { name: /^Un tableau Kanbase/ }).first();
   expect((await shot.boundingBox())!.width).toBeGreaterThanOrEqual(640);
 });
+
+for (const [width, height] of [
+  [375, 667],
+  [1280, 720],
+] as const) {
+  for (const locale of ['fr', 'en'] as const) {
+    test(`the landing page's board stays in sight at ${width}×${height}, ${locale}`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page
+        .context()
+        .addCookies([{ name: 'kanbase-locale', value: locale, url: baseURL }]);
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const shot = page.locator('figure');
+      // At least 320 px of it, however much room the pitch takes.
+      expect((await shot.boundingBox())!.height).toBeGreaterThanOrEqual(320);
+    });
+  }
+}
