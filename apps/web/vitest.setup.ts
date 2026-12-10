@@ -20,3 +20,10 @@ afterEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.theme;
 });
+
+// jsdom lays nothing out: ranges have no boxes, which ProseMirror (Tiptap)
+// measures to scroll the selection into view.
+const emptyRects = () =>
+  Object.assign([], { item: () => null }) as unknown as DOMRectList;
+Range.prototype.getClientRects = emptyRects;
+Range.prototype.getBoundingClientRect = () => new DOMRect();

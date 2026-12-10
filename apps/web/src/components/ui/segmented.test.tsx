@@ -40,4 +40,23 @@ describe('Segmented', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Haute' }));
     expect(onValueChange).toHaveBeenCalledWith('HIGH');
   });
+
+  it('greys an option that cannot be chosen', () => {
+    const onValueChange = vi.fn();
+    render(
+      <Segmented
+        label="Mode"
+        options={[
+          { value: 'text', label: 'Texte', disabled: true },
+          { value: 'markdown', label: 'Markdown' },
+        ]}
+        value="markdown"
+        onValueChange={onValueChange}
+      />,
+    );
+    const text = screen.getByRole('button', { name: 'Texte' });
+    expect((text as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(text);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
 });
