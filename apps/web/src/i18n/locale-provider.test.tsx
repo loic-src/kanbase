@@ -7,11 +7,11 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
 function Page() {
-  const t = useTranslations('Home');
+  const t = useTranslations('Landing');
   const changeLocale = useChangeLocale();
   return (
     <>
-      <p>{t('comingSoon')}</p>
+      <p>{t('signIn')}</p>
       <button type="button" onClick={() => changeLocale('en')}>
         English
       </button>
@@ -46,7 +46,7 @@ describe('LocaleProvider', () => {
         <Page />
       </LocaleProvider>,
     );
-    expect(screen.getByText('Kanbase arrive bientôt.')).toBeTruthy();
+    expect(screen.getByText('Se connecter')).toBeTruthy();
   });
 
   it('switches language at once, without waiting for the server', () => {
@@ -59,7 +59,7 @@ describe('LocaleProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
 
     // refresh() is a mock that never re-renders: the text came from the client.
-    expect(screen.getByText('Kanbase is coming soon.')).toBeTruthy();
+    expect(screen.getByText('Sign in')).toBeTruthy();
     expect(document.documentElement.lang).toBe('en');
     expect(document.cookie).toContain('kanbase-locale=en');
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -80,7 +80,7 @@ describe('LocaleProvider', () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByText('Kanbase is coming soon.')).toBeTruthy();
+    expect(screen.getByText('Sign in')).toBeTruthy();
   });
 
   it('keeps the latest choice when an older server render arrives late', () => {
@@ -101,7 +101,7 @@ describe('LocaleProvider', () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByText('Kanbase arrive bientôt.')).toBeTruthy();
+    expect(screen.getByText('Se connecter')).toBeTruthy();
     expect(document.documentElement.lang).toBe('fr');
   });
 });
