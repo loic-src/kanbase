@@ -920,4 +920,49 @@ describe('BoardPage, the card modal', () => {
       screen.getByRole('dialog', { name: 'Envoyer le devis' }),
     ).toBeDefined();
   });
+
+  it('closes quietly once the card is sent to another board', async () => {
+    const without = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.filter((c) => (c as { id: string }).id !== 'c1'),
+      })),
+    };
+    const other = {
+      id: 'b2',
+      title: 'Comptabilité 2026',
+      description: null,
+      createdAt: '2026-12-03T10:00:00.000Z',
+      lists: [list('l9', 'À traiter', [])],
+    };
+    let moved = false;
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (path === '/boards') return Promise.resolve([board, other]);
+      if (path === '/boards/b2') return Promise.resolve(other);
+      if (init?.method === 'PATCH') {
+        moved = true;
+        return Promise.resolve({});
+      }
+      return Promise.resolve(moved ? without : board);
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('dialog');
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Liste/ }), {
+      key: 'Enter',
+    });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Autre tableau…' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Comptabilité 2026' }),
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'À traiter' }));
+    await screen.findByText(
+      'Carte déplacée vers Comptabilité 2026 · À traiter',
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+  });
 });

@@ -195,6 +195,14 @@
     "titleLabel": "Titre de la carte",
     "priority": "Priorité",
     "noPriority": "Aucune priorité",
-    "priorityNone": "Aucune"
+    "priorityNone": "Aucune",
+    "list": "Liste",
+    "otherBoard": "Autre tableau…",
+    "otherBoardTitle": "Autre tableau",
+    "backToLists": "Retour aux listes du tableau",
+    "searchBoard": "Rechercher un tableau",
+    "backToBoards": "Retour aux tableaux",
+    "listsRetry": "Impossible de charger les listes. Réessayer",
+    "loading": "Chargement…"
   }
 }

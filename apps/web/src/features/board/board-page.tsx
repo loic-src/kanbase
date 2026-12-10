@@ -397,6 +397,9 @@ export function BoardPage({ id }: { id: string }) {
           card={opened.card}
           list={opened.list}
           onClose={closeCard}
+          onLeaving={() => {
+            leaving.current = opened.card.id;
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             focusCard(opened.card.id, opened.list.id);

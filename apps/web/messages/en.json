@@ -195,6 +195,14 @@
     "titleLabel": "Card title",
     "priority": "Priority",
     "noPriority": "No priority",
-    "priorityNone": "None"
+    "priorityNone": "None",
+    "list": "List",
+    "otherBoard": "Other board…",
+    "otherBoardTitle": "Other board",
+    "backToLists": "Back to this board’s lists",
+    "searchBoard": "Search for a board",
+    "backToBoards": "Back to the boards",
+    "listsRetry": "The lists couldn’t be loaded. Retry",
+    "loading": "Loading…"
   }
 }

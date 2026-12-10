@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react';
-import { useRef, type Ref } from 'react';
+import { useRef, type KeyboardEvent, type Ref } from 'react';
 import { cn } from '../../lib/utils';
 import { Button } from './button';
 
@@ -14,6 +14,7 @@ export function SearchField({
   value,
   onValueChange,
   ref,
+  onKeyDown,
   className,
 }: {
   label: string;
@@ -21,6 +22,7 @@ export function SearchField({
   value: string;
   onValueChange: (value: string) => void;
   ref?: Ref<HTMLInputElement>;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   className?: string;
 }) {
   const input = useRef<HTMLInputElement | null>(null);
@@ -52,6 +54,7 @@ export function SearchField({
             event.preventDefault();
             onValueChange('');
           }
+          onKeyDown?.(event);
         }}
         className="min-w-0 flex-1 border-0 bg-transparent text-sm/5 text-ink outline-0 placeholder:text-ink-muted [&::-webkit-search-cancel-button]:appearance-none"
       />

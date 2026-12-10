@@ -13,6 +13,7 @@ import {
 } from '../../components/ui/modal';
 import { colorHue } from '../../lib/colors';
 import { CardTitleField } from './card-title-field';
+import { ListPicker } from './list-picker';
 import { PrioritySelect } from './priority-select';
 import type { BoardCard, BoardList } from './find-card';
 
@@ -26,12 +27,15 @@ export function CardModal({
   card,
   list,
   onClose,
+  onLeaving,
   onCloseAutoFocus,
 }: {
   board: BoardDetail;
   card: BoardCard;
   list: BoardList;
   onClose: () => void;
+  /** The card is about to leave the board (moved away, deleted). */
+  onLeaving: () => void;
   onCloseAutoFocus: (event: Event) => void;
 }) {
   const t = useTranslations('Card');
@@ -99,6 +103,7 @@ export function CardModal({
           <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-7" />
           <div className="flex flex-[1_1_208px] flex-col gap-4">
             <PrioritySelect boardId={board.id} card={card} />
+            <ListPicker board={board} card={card} onLeaving={onLeaving} />
           </div>
         </div>
       </ModalContent>
