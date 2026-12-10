@@ -64,11 +64,46 @@ export interface List {
   color: Color;
 }
 
+/** A mark on a rich text's text (bold, link…), as Tiptap writes it. */
+export interface RichTextMark {
+  type: string;
+  attrs?: Record<string, unknown>;
+}
+
+/** A node of a rich text (paragraph, list, text…), as Tiptap writes it. */
+export interface RichTextNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: RichTextNode[];
+  marks?: RichTextMark[];
+  text?: string;
+}
+
+/** A rich text: the document of the editor (Tiptap JSON). */
+export interface RichTextDoc extends RichTextNode {
+  type: 'doc';
+}
+
+/** The most characters of text a card's description holds. */
+export const DESCRIPTION_MAX = 10000;
+
+const TEXT_BLOCKS = new Set(['paragraph', 'heading', 'codeBlock']);
+
+/** A rich text as plain text: one line per paragraph, heading or code block. */
+export function richTextPlainText(doc: RichTextNode | null): string {
+  if (!doc) return '';
+  if (doc.type === 'text') return doc.text ?? '';
+  if (doc.type === 'hardBreak') return '\n';
+  const inner = (doc.content ?? []).map(richTextPlainText).join('');
+  return TEXT_BLOCKS.has(doc.type) ? `${inner}\n` : inner;
+}
+
 export interface Card {
   id: string;
   listId: string;
   title: string;
-  description: string | null;
+  /** Null when the card has none. */
+  description: RichTextDoc | null;
   /** Optional: null when the card has none. */
   priority: Priority | null;
   dueDate: string | null;
