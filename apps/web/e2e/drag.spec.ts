@@ -62,6 +62,16 @@ async function drag(
   await page.mouse.up();
 }
 
+/**
+ * Waits until a card taken with Space is picked up. dnd-kit listens to the
+ * arrows from a setTimeout(0) after the pick-up, which can come after React
+ * shows the announcement: an arrow pressed at once would be lost.
+ */
+async function pickedUp(page: Page, announcement: string) {
+  await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText(announcement);
+  await page.waitForTimeout(50);
+}
+
 test('moves a card down its list; the order survives a reload', async ({
   page,
 }) => {
@@ -100,6 +110,7 @@ test('moves a card with the keyboard', async ({ page }) => {
   await card(page, 'Un').focus();
   const live = page.locator('[id^="DndLiveRegion"]');
   await page.keyboard.press('Space');
+  await pickedUp(page, 'Carte Un : À faire, position 1 sur 3.');
   await page.keyboard.press('ArrowDown');
   await expect(live).toHaveText('Carte Un : À faire, position 2 sur 3.');
   await page.keyboard.press('Space');
@@ -118,6 +129,7 @@ test('moves a card to the next list with the keyboard', async ({ page }) => {
   await card(page, 'Trois').focus();
   const live = page.locator('[id^="DndLiveRegion"]');
   await page.keyboard.press('Space');
+  await pickedUp(page, 'Carte Trois : À faire, position 3 sur 3.');
   await page.keyboard.press('ArrowRight');
   await expect(live).toHaveText('Carte Trois : En cours, position 1 sur 2.');
   await page.keyboard.press('Space');

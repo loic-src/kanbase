@@ -207,6 +207,8 @@ export function BoardDnd({
     const start = orderOf(lists, shown);
     settling.current = false;
     startOrder.current = start;
+    // At once: an arrow key may come before the next render.
+    orderNow.current = start;
     setOrder(start);
     setActive({ id: String(active.id), type });
   };
