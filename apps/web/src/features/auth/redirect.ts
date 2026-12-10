@@ -48,6 +48,17 @@ export function protectedRedirect(
 }
 
 /**
+ * For the landing page: the boards when a session cookie is there (a
+ * signed-in visitor goes straight to work), else null.
+ */
+export function homeRedirect(
+  pathname: string,
+  hasSession: boolean,
+): string | null {
+  return pathname === '/' && hasSession ? HOME : null;
+}
+
+/**
  * After a request failed: the sign-in URL when the session is gone (401),
  * else null. On the sign-in pages a 401 is the form's business.
  */

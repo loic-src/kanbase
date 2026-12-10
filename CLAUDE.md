@@ -12,7 +12,7 @@ Ce fichier ne garde que les règles et les pièges. Le comportement détaillé e
 
 ## Commandes
 
-Depuis la racine : `npm install` (compile `packages/shared`, génère le client Prisma), `npm run build`, `npm run lint` (oxlint type-aware), `npm run format:check` (Prettier, config `.prettierrc` racine), `npm run typecheck` (le web lance d'abord `next typegen`), `npm test` (Vitest, API + web), `npm run test:e2e` (API, Vitest + Supertest), `npm run test:e2e:web` (Playwright, après `npm run build`).
+Depuis la racine : `npm install` (compile `packages/shared`, génère le client Prisma), `npm run build`, `npm run lint` (oxlint type-aware), `npm run format:check` (Prettier, config `.prettierrc` racine), `npm run typecheck` (le web lance d'abord `next typegen`), `npm test` (Vitest, API + web), `npm run test:e2e` (API, Vitest + Supertest), `npm run test:e2e:web` (Playwright, après `npm run build`). Captures de la landing : `npm run screenshots` dans `apps/web` (après `npm run build`), à relancer quand la page du tableau change.
 
 - Postgres seul : `podman compose up -d db` ; stack complète : `podman compose up -d --build`.
 - `apps/api` : `npm run start:dev`, `npm run db:migrate`, `npm run prisma:generate`. Swagger : http://localhost:3000/docs.

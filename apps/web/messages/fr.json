@@ -1,9 +1,16 @@
 {
+  "Landing": {
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte",
+    "title": "Vos projets, <em>une carte à la fois.</em>",
+    "lead": "Kanbase est un kanban simple pour organiser vos projets : un tableau par projet, une liste par étape, des cartes que vous faites avancer. Rien à configurer, vous démarrez en une minute.",
+    "shotAlt": "Un tableau Kanbase : les listes À faire, En cours et Terminé avec leurs cartes",
+    "copyright": "© 2026 Kanbase",
+    "apiDocs": "Documentation de l’API",
+    "sourceCode": "Code source sur GitHub"
+  },
   "Metadata": {
     "description": "Kanban pour organiser ses projets perso et freelance."
-  },
-  "Home": {
-    "comingSoon": "Kanbase arrive bientôt."
   },
   "Errors": {
     "network": "Impossible de joindre Kanbase. Vérifiez votre connexion internet, puis réessayez.",
