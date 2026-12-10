@@ -165,3 +165,21 @@ describe('BoardCardItem, opening', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 });
+
+describe('BoardCardItem on a touch screen', () => {
+  const link = () => screen.getByRole('link');
+
+  it('opens no link menu on a long press (it starts a drag)', () => {
+    show();
+    fireEvent.touchStart(link());
+    // fireEvent answers false once the default is prevented.
+    expect(fireEvent.contextMenu(link())).toBe(false);
+  });
+
+  it('keeps the link menu of a right click', () => {
+    show();
+    fireEvent.touchStart(link());
+    fireEvent.mouseDown(link());
+    expect(fireEvent.contextMenu(link())).toBe(true);
+  });
+});

@@ -6,7 +6,7 @@ import { useFormatter, useNow, useTimeZone, useTranslations } from 'next-intl';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import Link from 'next/link';
-import type { MouseEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { Badge } from '../../components/ui/badge';
 import { cn } from '../../lib/utils';
 import type { BoardCard } from './card-filter';
@@ -123,6 +123,8 @@ export function BoardCardItem({
     data: { type: 'card' },
     attributes: { roleDescription: t('dragCard') },
   });
+  // Touched last (not clicked): a long press, not a right click.
+  const touched = useRef(false);
 
   return (
     <li
@@ -144,12 +146,25 @@ export function BoardCardItem({
         aria-roledescription={attributes['aria-roledescription']}
         aria-describedby={attributes['aria-describedby']}
         {...listeners}
+        // A long press on a touch screen drags the card: no link menu
+        // (iOS, Android), which would cancel the drag.
+        onTouchStart={(event) => {
+          touched.current = true;
+          listeners?.onTouchStart?.(event);
+        }}
+        onMouseDown={(event) => {
+          touched.current = false;
+          listeners?.onMouseDown?.(event);
+        }}
+        onContextMenu={(event) => {
+          if (touched.current) event.preventDefault();
+        }}
         onClick={(event: MouseEvent) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
           onOpen();
         }}
-        className="text-sm/5 font-semibold text-ink no-underline wrap-anywhere outline-hidden after:absolute after:inset-0 after:rounded-lg"
+        className="text-sm/5 font-semibold text-ink no-underline wrap-anywhere outline-hidden [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-lg"
       >
         {card.title}
       </Link>
