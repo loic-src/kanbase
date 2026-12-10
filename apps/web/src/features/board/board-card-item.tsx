@@ -14,7 +14,8 @@ import type { BoardCard } from './card-filter';
 import { motion } from './drag-motion';
 import { isOverdue } from './due-date';
 
-const TONES = {
+/** The badge tone of each priority. */
+export const PRIORITY_TONES = {
   HIGH: 'high',
   MEDIUM: 'medium',
   LOW: 'low',
@@ -70,7 +71,7 @@ function CardMeta({ card }: { card: BoardCard }) {
   return (
     <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
       {card.priority !== null && (
-        <Badge tone={TONES[card.priority]}>
+        <Badge tone={PRIORITY_TONES[card.priority]}>
           {t(`priority${card.priority}`)}
         </Badge>
       )}

@@ -158,7 +158,8 @@
     "deleteListTitle": "Delete list “{title}”?",
     "deleteListText": "{count, plural, one {Its card{archived, plural, =0 {} other {, archived,}} will be deleted for good, with its checklist. To keep it, move it to another list first.} other {Its # cards{archived, plural, =0 {} other {, # of them archived,}} will be deleted for good, with their checklists. To keep them, move them to another list first.}}",
     "color": "Colour",
-    "colorBack": "Back"
+    "colorBack": "Back",
+    "archives": "Archives"
   },
   "Failures": {
     "cardAdd": "The card couldn’t be added.",
@@ -223,6 +224,7 @@
     "delete": "Delete",
     "deleteTitle": "Delete the card?",
     "deleteText": "“{title}” and its checklist will be deleted for good. To take it off the board without losing it, archive it.",
+    "deleteArchivedText": "“{title}” and its checklist will be deleted for good.",
     "deleteConfirm": "Delete the card",
     "cancel": "Cancel",
     "dueDate": "Due date",
@@ -260,5 +262,18 @@
     "linkUrl": "Link address",
     "linkApply": "Apply",
     "linkHint": "Empty: removes the link."
+  },
+  "Archives": {
+    "title": "Archives",
+    "close": "Close the archives",
+    "intro": "Archived cards no longer show on the board. Restored, they go back to their place.",
+    "search": "Search the archives",
+    "clearSearch": "Clear the search",
+    "emptyTitle": "No archived card",
+    "emptyText": "Archive a card from its details to take it off the board without deleting it.",
+    "noResultTitle": "No results",
+    "noResultText": "No archived card contains “{query}”.",
+    "restore": "Restore",
+    "delete": "Delete"
   }
 }

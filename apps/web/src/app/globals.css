@@ -86,6 +86,8 @@
   --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
   /* Dialogs (design system kb-modal). */
   --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.24);
+  /* Side panels (design system kb-drawer): stronger in dark. */
+  --shadow-drawer: -16px 0 48px var(--drawer-shade);
   /* Toasts (design system kb-toast). */
   --shadow-toast: 0 8px 24px rgb(0 0 0 / 0.24);
 
@@ -117,11 +119,13 @@
   /* neutral card side, so it never mixes with the drag orange or the focus turquoise */
   --card-side: color-mix(in srgb, var(--ink) 20%, var(--column));
   --scrim: color-mix(in srgb, var(--ink) 50%, transparent);
+  --drawer-shade: rgb(0 0 0 / 0.12);
 }
 
 /* In dark, ink is light: the scrim darkens instead (design system kb-scrim). */
 [data-theme='dark'] {
   --scrim: rgb(0 0 0 / 0.6);
+  --drawer-shade: rgb(0 0 0 / 0.4);
 }
 
 /* Background dot grid (design system kb-grid). */

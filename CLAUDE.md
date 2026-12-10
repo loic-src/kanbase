@@ -57,6 +57,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - Une zone qui contient des `sr-only` doit être `relative`, sinon ils élargissent la page sur téléphone.
 - Radix pose l'écouteur de clic extérieur après un `setTimeout(0)` : en Playwright, attendre que la modale ait le focus.
 - Tiptap rend le focus au texte une frame plus tard (`focus()`) : dans un test, attendre que l'éditeur ait le focus avant d'ouvrir un popover Radix, sinon ce focus tardif le referme.
+- Panneau Archives (`Drawer`) + modale de carte, deux dialogues Radix frères : quelques ms après l'ouverture de la modale, Radix ne la compte pas encore comme couche du dessus et Échap ferme le panneau. En Playwright, attendre 100 ms avant Échap (`escapeLikeAPerson()`, `e2e/archives.spec.ts`) ; mesurer ou cliquer par position seulement après le glissement du panneau (`getAnimations()`). Le titre d'une ligne d'archive couvre la ligne (`after:inset-0`) : un `locator.click()` sur ce qu'il couvre attend sans fin, cliquer avec `page.mouse`.
 - dnd-kit : l'option du `KeyboardSensor` est `coordinateGetter` (sans « s », un nom faux passe le typage) ; les flèches suivent l'ordre du tableau (`keyboardTarget()`), car la carte soulevée, inclinée, déborde sur ses voisines. En Playwright, attendre l'annonce de prise puis un court instant avant une flèche (`pickedUp()`, `e2e/drag.spec.ts`) : dnd-kit écoute les flèches après un `setTimeout(0)`.
 
 ## Docker et CI

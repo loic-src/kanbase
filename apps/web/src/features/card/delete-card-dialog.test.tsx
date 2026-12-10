@@ -47,6 +47,52 @@ describe('DeleteCardDialog', () => {
     );
   });
 
+  it('does not advise archiving a card already archived', () => {
+    renderIntl(
+      <DeleteCardDialog
+        boardId="b1"
+        card={{ id: 'c1', title: 'Page Tarifs', archived: true }}
+        open
+        onOpenChange={onOpenChange}
+        onLeaving={onLeaving}
+      />,
+    );
+    const dialog = screen.getByRole('alertdialog', {
+      name: 'Supprimer la carte ?',
+    });
+    expect(dialog.textContent).toContain(
+      '« Page Tarifs » et sa checklist seront supprimées définitivement.',
+    );
+    expect(dialog.textContent).not.toContain('archivez-la');
+  });
+
+  it('gives the focus where it is told once closed', async () => {
+    const target = document.createElement('button');
+    document.body.append(target);
+    const { rerender } = renderIntl(
+      <DeleteCardDialog
+        boardId="b1"
+        card={{ id: 'c1', title: 'Page Tarifs', archived: true }}
+        open
+        onOpenChange={onOpenChange}
+        onLeaving={onLeaving}
+        returnFocus={() => target}
+      />,
+    );
+    rerender(
+      <DeleteCardDialog
+        boardId="b1"
+        card={{ id: 'c1', title: 'Page Tarifs', archived: true }}
+        open={false}
+        onOpenChange={onOpenChange}
+        onLeaving={onLeaving}
+        returnFocus={() => target}
+      />,
+    );
+    await waitFor(() => expect(document.activeElement).toBe(target));
+    target.remove();
+  });
+
   it('deletes the card, saying first that it leaves', async () => {
     api.mockResolvedValue(undefined);
     setup();

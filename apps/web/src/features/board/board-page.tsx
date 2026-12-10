@@ -1,12 +1,14 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
+import { Archive, ChevronLeft } from 'lucide-react';
 import type { BoardDetail, Color } from '@kanbase/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '../../components/ui/button';
+import { Count } from '../../components/ui/count';
 import { SearchField } from '../../components/ui/search-field';
 import { Segmented } from '../../components/ui/segmented';
 import { ApiError } from '../../lib/api';
@@ -34,6 +36,8 @@ import { useBoard, useDeleteList, useMoveList, useUpdateList } from './queries';
 import { boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
+import { ArchivesDrawer } from '../archives/archives-drawer';
+import { archivedCards } from '../archives/archived-cards';
 import { CardModal } from '../card/card-modal';
 import { findCard } from '../card/find-card';
 import { useOpenCard } from '../card/use-open-card';
@@ -48,6 +52,17 @@ function focusCard(cardId: string, listId: string) {
   const target =
     document.querySelector<HTMLElement>(`[data-card-id="${cardId}"]`) ??
     document.querySelector<HTMLElement>(`[data-add-card="${listId}"]`);
+  target?.focus();
+}
+
+/**
+ * After a card's modal opened from the archives, the focus goes back to
+ * the card there, or to the archives' title when it has left them.
+ */
+function focusArchived(cardId: string) {
+  const target =
+    document.querySelector<HTMLElement>(`[data-archived-card="${cardId}"]`) ??
+    document.querySelector<HTMLElement>('[data-archives-title]');
   target?.focus();
 }
 
@@ -76,6 +91,8 @@ export function BoardPage({ id }: { id: string }) {
   // Cards added under the current filter: shown until it changes.
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState(false);
+  const [archivesOpen, setArchivesOpen] = useState(false);
+  const archivesButton = useRef<HTMLButtonElement>(null);
   const [deleting, setDeleting] = useState(false);
   // The list whose « Renommer… » dialog is open (kept while it fades out).
   const [renaming, setRenaming] = useState<{ id: string; title: string }>();
@@ -254,6 +271,7 @@ export function BoardPage({ id }: { id: string }) {
   const movedIndex = lists.findIndex((list) => list.id === moved);
 
   const filter = { query, priority };
+  const archived = archivedCards(data, '').length;
   const opened = cardId ? findCard(data, cardId) : null;
   const returnFocus = () =>
     opener.current?.isConnected ? opener.current : addListButton.current;
@@ -316,6 +334,20 @@ export function BoardPage({ id }: { id: string }) {
               setAdded(new Set());
             }}
           />
+          <Button
+            ref={archivesButton}
+            aria-haspopup="dialog"
+            onClick={() => setArchivesOpen(true)}
+          >
+            <Archive aria-hidden strokeWidth={1.75} />
+            {t('archives')}
+            {archived > 0 && (
+              <>
+                {' '}
+                <Count>{archived}</Count>
+              </>
+            )}
+          </Button>
         </div>
       </div>
       {/* relative: the screen-reader texts (absolute) scroll with the lists
@@ -382,6 +414,16 @@ export function BoardPage({ id }: { id: string }) {
           onCloseComposer={() => setComposing(null)}
         />
       </main>
+      <ArchivesDrawer
+        board={data}
+        open={archivesOpen}
+        onOpenChange={setArchivesOpen}
+        onOpenCard={openCard}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          archivesButton.current?.focus();
+        }}
+      />
       <EditBoardDialog
         board={data}
         open={editing}
@@ -421,7 +463,8 @@ export function BoardPage({ id }: { id: string }) {
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            focusCard(opened.card.id, opened.list.id);
+            if (archivesOpen) focusArchived(opened.card.id);
+            else focusCard(opened.card.id, opened.list.id);
           }}
         />
       )}
