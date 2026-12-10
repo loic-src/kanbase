@@ -348,11 +348,7 @@ function ArchivedRow({
           </Badge>
         )}
         <span className="inline-flex min-w-0 items-center gap-1.5 wrap-anywhere">
-          <span
-            aria-hidden
-            style={colour}
-            className="size-2 shrink-0 rounded-full bg-(--list-color)"
-          />
+          <span aria-hidden style={colour} className="list-slab" />
           {list.title}
         </span>
       </span>
