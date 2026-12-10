@@ -11,6 +11,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       adapter: new PrismaPg({
         connectionString: config.get('DATABASE_URL', { infer: true }),
       }),
+      // The Markdown description of before: never read nor sent again.
+      omit: { card: { legacyDescription: true } },
     });
   }
 
