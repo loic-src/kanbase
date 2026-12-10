@@ -171,7 +171,12 @@
     "cardMove": "La carte n’a pas pu être déplacée.",
     "cardArchive": "La carte n’a pas pu être archivée.",
     "cardRestore": "La carte n’a pas pu être restaurée.",
-    "cardDelete": "La carte n’a pas pu être supprimée."
+    "cardDelete": "La carte n’a pas pu être supprimée.",
+    "cardDescription": "La description n’a pas pu être enregistrée.",
+    "checklistAdd": "L’élément n’a pas pu être ajouté.",
+    "checklistCheck": "L’élément n’a pas pu être coché ou décoché.",
+    "checklistRename": "L’élément n’a pas pu être renommé.",
+    "checklistDelete": "L’élément n’a pas pu être supprimé."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -213,6 +218,20 @@
     "dueDate": "Échéance",
     "noDueDate": "Aucune échéance",
     "clearDueDate": "Effacer l’échéance",
-    "pickDueDate": "Choisir l’échéance"
+    "pickDueDate": "Choisir l’échéance",
+    "description": "Description",
+    "edit": "Modifier",
+    "addDescription": "Ajouter une description…",
+    "descriptionHint": "**gras**, _italique_, ### titre, - liste, [lien](url)",
+    "save": "Enregistrer",
+    "descriptionKeys": "Ctrl + Entrée pour enregistrer · 10 000 caractères max",
+    "checklist": "Checklist",
+    "checklistCount": "{done} faits sur {total}",
+    "addItem": "Ajouter un élément",
+    "newItem": "Nouvel élément",
+    "add": "Ajouter",
+    "itemText": "Texte de l’élément",
+    "renameItem": "Renommer",
+    "deleteItem": "Supprimer « {text} »"
   }
 }
