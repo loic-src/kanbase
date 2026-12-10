@@ -128,7 +128,7 @@ export function InlineComposer({
         <textarea
           {...common}
           rows={2}
-          className="card-relief mb-0.75 block min-h-15.5 w-full resize-none overflow-hidden rounded-lg border border-edge bg-card px-3 py-2.5 text-sm/5 font-semibold text-ink field-sizing-content placeholder:font-normal placeholder:text-ink-muted focus:outline-2 focus:outline-offset-2 focus:outline-brand"
+          className="card-edge mb-0.75 block min-h-15.5 w-full resize-none overflow-hidden rounded-lg border border-edge bg-card px-3 py-2.5 text-sm/5 font-semibold text-ink field-sizing-content placeholder:font-normal placeholder:text-ink-muted focus:outline-2 focus:outline-offset-2 focus:outline-brand"
         />
       ) : (
         // The field always has the focus: its ring (3 px) is what the
