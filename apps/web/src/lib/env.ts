@@ -12,3 +12,12 @@ export function apiUrl(): string {
   }
   return LOCAL_API_URL;
 }
+
+/**
+ * Shared with the API (its RELAY_SECRET): the relay sends it with the
+ * client's IP, so the API's login rate limit counts that IP rather than
+ * the relay's. Server-side only; unset in development.
+ */
+export function relaySecret(): string | undefined {
+  return process.env.RELAY_SECRET?.trim() || undefined;
+}

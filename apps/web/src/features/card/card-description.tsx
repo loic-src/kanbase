@@ -8,20 +8,35 @@ import {
 } from '@kanbase/shared';
 import { AlignLeft, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import dynamic from 'next/dynamic';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
+import { EditorFrame } from '../../components/ui/rich-text/editor-frame';
 import { RichText } from '../../components/ui/rich-text/rich-text';
-import {
-  RichTextEditor,
-  type RichTextHandle,
-} from '../../components/ui/rich-text/rich-text-editor';
+import type { RichTextHandle } from '../../components/ui/rich-text/rich-text-editor';
 import { isTechnicalError } from '../../lib/api-errors';
 import { focusStayed } from '../../lib/focus';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert } from '../auth/form-errors';
 import { useUpdateCard } from '../board/queries';
 import { CardSection } from './card-section';
+
+// The editor (Tiptap, ProseMirror) is the heaviest code of the board page:
+// loaded apart, from when a card opens (`loadEditor` in an effect), so « Edit » rarely
+// waits. Meanwhile, an empty frame of the editor's size.
+const loadEditor = () =>
+  import('../../components/ui/rich-text/rich-text-editor').then(
+    (module) => module.RichTextEditor,
+  );
+const RichTextEditor = dynamic(loadEditor, {
+  ssr: false,
+  loading: () => (
+    <EditorFrame bar={null}>
+      <div aria-busy className="min-h-45" />
+    </EditorFrame>
+  ),
+});
 
 /**
  * The card's description (design system Description), a rich text: shown
@@ -58,6 +73,10 @@ export function CardDescription({
   useEffect(() => {
     if (focusOpener) opener.current?.focus();
   }, [focusOpener]);
+
+  useEffect(() => {
+    void loadEditor();
+  }, []);
 
   const open = () => {
     editor.current = null;

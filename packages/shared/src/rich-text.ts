@@ -64,6 +64,16 @@ const only =
 
 const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
 
+/**
+ * A link target safe to follow: http(s) or mailto, never javascript: or
+ * data:. What the API accepts, and what a rich text shows as a link.
+ */
+export function isSafeHref(href: unknown): href is string {
+  return (
+    typeof href === 'string' && href.length <= 2000 && SAFE_HREF.test(href)
+  );
+}
+
 /** The nodes the editor writes: allowed attributes, and whether it holds text. */
 const NODES: Record<string, { attrs?: AttrsCheck; leaf?: boolean }> = {
   paragraph: {},
@@ -97,7 +107,7 @@ const MARKS: Record<string, AttrsCheck | undefined> = {
   strike: undefined,
   code: undefined,
   link: only({
-    href: (v) => typeof v === 'string' && v.length <= 2000 && SAFE_HREF.test(v),
+    href: isSafeHref,
     target: (v) => isNull(v) || v === '_blank',
     rel: (v) => isNull(v) || (typeof v === 'string' && v.length <= 100),
     class: isNull,

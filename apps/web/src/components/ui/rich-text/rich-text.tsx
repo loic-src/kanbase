@@ -1,7 +1,11 @@
-import type { RichTextDoc } from '@kanbase/shared';
-import { renderToReactElement } from '@tiptap/static-renderer/pm/react';
+import {
+  isSafeHref,
+  type RichTextDoc,
+  type RichTextMark,
+  type RichTextNode,
+} from '@kanbase/shared';
+import type { ReactNode } from 'react';
 import { cn } from '../../../lib/utils';
-import { richTextExtensions } from './extensions';
 
 /**
  * The design system's kb-md, for a rich text shown or edited. Its headings
@@ -23,12 +27,83 @@ export const richTextClasses = [
 /** The kb-md heading style, for every level. */
 export const richTextHeadingClass = 'mt-4 mb-1.5 text-[15px]/5 font-bold';
 
-const extensions = richTextExtensions();
+/** A text with its marks, innermost first as the editor stores them. */
+function marked(text: string, marks: RichTextMark[] = []): ReactNode {
+  return marks.reduce<ReactNode>((inner, mark) => {
+    switch (mark.type) {
+      case 'bold':
+        return <strong>{inner}</strong>;
+      case 'italic':
+        return <em>{inner}</em>;
+      case 'strike':
+        return <s>{inner}</s>;
+      case 'code':
+        return <code>{inner}</code>;
+      case 'link':
+        // An unsafe target (javascript:) stays plain text.
+        return isSafeHref(mark.attrs?.href) ? (
+          <a href={mark.attrs.href} target="_blank" rel="noopener noreferrer">
+            {inner}
+          </a>
+        ) : (
+          inner
+        );
+      default:
+        return inner;
+    }
+  }, text);
+}
+
+function children(node: RichTextNode): ReactNode[] {
+  return (node.content ?? []).map((child, index) => (
+    <Node key={index} node={child} />
+  ));
+}
+
+/** One node of the document; one the editor never writes shows nothing. */
+function Node({ node }: { node: RichTextNode }): ReactNode {
+  switch (node.type) {
+    case 'text':
+      return marked(node.text ?? '', node.marks);
+    case 'paragraph':
+      return <p>{children(node)}</p>;
+    case 'heading':
+      // Under the section's own title (h3): one level.
+      return <h4 className={richTextHeadingClass}>{children(node)}</h4>;
+    case 'bulletList':
+      return <ul>{children(node)}</ul>;
+    case 'orderedList': {
+      const start = node.attrs?.start;
+      return (
+        <ol start={typeof start === 'number' ? start : undefined}>
+          {children(node)}
+        </ol>
+      );
+    }
+    case 'listItem':
+      return <li>{children(node)}</li>;
+    case 'blockquote':
+      return <blockquote>{children(node)}</blockquote>;
+    case 'codeBlock':
+      return (
+        <pre>
+          <code>{children(node)}</code>
+        </pre>
+      );
+    case 'horizontalRule':
+      return <hr />;
+    case 'hardBreak':
+      return <br />;
+    default:
+      return null;
+  }
+}
 
 /**
- * A card's rich text, shown without an editor (Tiptap's static renderer):
- * links open in a new tab, without a hold on this page; an unsafe target
- * (javascript:) is dropped by the link extension.
+ * A card's rich text, shown without an editor: drawn here from the
+ * document (the nodes and marks the API accepts), so the board page does
+ * not load Tiptap until a description is edited. Links open in a new tab,
+ * without a hold on this page; an unsafe target (javascript:) is no link.
  */
 export function RichText({
   doc,
@@ -37,19 +112,5 @@ export function RichText({
   doc: RichTextDoc;
   className?: string;
 }) {
-  return (
-    <div className={cn(richTextClasses, className)}>
-      {renderToReactElement({
-        content: doc,
-        extensions,
-        options: {
-          nodeMapping: {
-            heading: ({ children }) => (
-              <h4 className={richTextHeadingClass}>{children}</h4>
-            ),
-          },
-        },
-      })}
-    </div>
-  );
+  return <div className={cn(richTextClasses, className)}>{children(doc)}</div>;
 }

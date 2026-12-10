@@ -3,6 +3,7 @@ import { plainToInstance, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
+  IsOptional,
   IsString,
   Matches,
   MinLength,
@@ -34,6 +35,16 @@ export class Env {
   @IsString()
   @MinLength(32)
   JWT_SECRET: string;
+
+  /**
+   * Shared with the web app's /api relay, which sends it with the client's
+   * IP: the login rate limit then counts that IP instead of the relay's.
+   * Unset: no relayed IP is trusted. Generate with: openssl rand -base64 48
+   */
+  @IsOptional()
+  @IsString()
+  @MinLength(32)
+  RELAY_SECRET?: string;
 }
 
 /** Validates process.env at startup; throws with every invalid variable. */

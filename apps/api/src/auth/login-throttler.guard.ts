@@ -6,7 +6,8 @@ export const LOGIN_ATTEMPTS_LIMIT = 5;
 export const LOGIN_ATTEMPTS_WINDOW_MS = 15 * 60 * 1000;
 
 /**
- * Rate limits POST /auth/login per IP + email pair:
+ * Rate limits POST /auth/login per IP + email pair (the IP the web app's
+ * relay vouches for, else the one the API sees):
  * - per IP only would block every user once the web app relays all calls
  *   through its own server;
  * - per email only would let anyone lock a user out of their account.
@@ -19,6 +20,8 @@ export class LoginThrottlerGuard extends ThrottlerGuard {
     // Guards run before the validation pipe: normalize like CredentialsDto.
     const normalized =
       typeof email === 'string' ? email.trim().toLowerCase() : '';
-    return Promise.resolve(`${req.ip as string}:${normalized}`);
+    // Behind the web app's relay, the client IP it vouched for.
+    const ip = (req.relayedClientIp ?? req.ip) as string;
+    return Promise.resolve(`${ip}:${normalized}`);
   }
 }
