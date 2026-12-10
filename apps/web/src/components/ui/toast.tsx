@@ -42,7 +42,12 @@ export function Toaster() {
         offset={24}
         mobileOffset={16}
         gap={8}
-        toastOptions={{ unstyled: true }}
+        // Sonner gives each toast a fixed width (356 px): the notice sits
+        // in its middle, whether shorter or longer.
+        toastOptions={{
+          unstyled: true,
+          className: 'flex w-full justify-center',
+        }}
       />
     </>
   );
