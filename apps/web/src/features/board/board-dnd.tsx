@@ -25,6 +25,7 @@ import {
   SortableContext,
 } from '@dnd-kit/sortable';
 import type { BoardDetail } from '@kanbase/shared';
+import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   useEffect,
@@ -74,11 +75,18 @@ export function BoardDnd({
   boardId,
   lists,
   shown,
+  collapsedCount = () => null,
   children,
 }: {
   boardId: string;
   lists: List[];
   shown: (list: List) => BoardCard[];
+  /**
+   * For a collapsed list, the count its strip shows (its lifted copy is a
+   * strip too: dnd-kit finds where it goes from that copy's box); null for
+   * an open one.
+   */
+  collapsedCount?: (list: List) => number | null;
   children: (columns: Column[]) => ReactNode;
 }) {
   const t = useTranslations('Board');
@@ -411,7 +419,10 @@ export function BoardDnd({
       <DragOverlay>
         {dragged &&
           ('list' in dragged ? (
-            <ListPreview column={dragged} />
+            <ListPreview
+              column={dragged}
+              collapsedCount={collapsedCount(dragged.list)}
+            />
           ) : (
             <CardPreview card={dragged} />
           ))}
@@ -420,11 +431,37 @@ export function BoardDnd({
   );
 }
 
-/** The lifted copy of a list that follows the pointer while it is dragged. */
-function ListPreview({ column: { list, cards } }: { column: Column }) {
+/**
+ * The lifted copy of a list that follows the pointer while it is dragged:
+ * a strip for a collapsed one, as on the board.
+ */
+function ListPreview({
+  column: { list, cards },
+  collapsedCount,
+}: {
+  column: Column;
+  collapsedCount: number | null;
+}) {
   const colour = {
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
+  if (collapsedCount !== null) {
+    return (
+      <div
+        style={colour}
+        className="list-dragging flex w-11 flex-col items-center gap-2.5 rounded-lg bg-column pt-[11px] pb-[13px] text-ink"
+      >
+        <span className="flex size-7 items-center justify-center text-ink-muted">
+          <ChevronRight aria-hidden strokeWidth={1.75} className="size-4" />
+        </span>
+        <span aria-hidden className="list-slab" />
+        <Count>{collapsedCount}</Count>
+        <span className="max-h-72 overflow-hidden text-[15px]/5 font-extrabold tracking-[-0.01em] text-ellipsis whitespace-nowrap [writing-mode:vertical-rl]">
+          {list.title}
+        </span>
+      </div>
+    );
+  }
   return (
     <div
       style={colour}

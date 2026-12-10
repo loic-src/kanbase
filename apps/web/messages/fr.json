@@ -159,7 +159,9 @@
     "deleteListText": "{count, plural, one {Sa carte{archived, plural, =0 {} other {, archivée,}} sera supprimée définitivement, avec sa checklist. Pour la garder, déplacez-la d’abord dans une autre liste.} other {Ses # cartes{archived, plural, =0 {} one {, dont # archivée,} other {, dont # archivées,}} seront supprimées définitivement, avec leurs checklists. Pour les garder, déplacez-les d’abord dans une autre liste.}}",
     "color": "Couleur",
     "colorBack": "Retour",
-    "archives": "Archives"
+    "archives": "Archives",
+    "collapseList": "Replier la liste {title}",
+    "expandList": "Déplier la liste {title}"
   },
   "Failures": {
     "cardAdd": "La carte n’a pas pu être ajoutée.",
