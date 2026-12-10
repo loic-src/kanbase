@@ -197,6 +197,19 @@ describe('BoardsPage', () => {
       expect(heading.parentElement?.textContent).toContain('1 sur 3');
     });
 
+    it('marks the text searched in the titles and descriptions shown', async () => {
+      await ready();
+      const marks = () =>
+        [...document.querySelectorAll('mark')].map((mark) => mark.textContent);
+      fireEvent.change(search(), { target: { value: 'FACTURE' } });
+      expect(marks()).toEqual(['Facture']);
+      fireEvent.change(search(), { target: { value: 'compta' } });
+      expect(marks()).toEqual(['Compta']);
+      expect(tiles()).toEqual(['Comptabilité 2026']);
+      fireEvent.change(search(), { target: { value: '' } });
+      expect(marks()).toEqual([]);
+    });
+
     it('clears the search from the field', async () => {
       await ready();
       fireEvent.change(search(), { target: { value: 'compta' } });

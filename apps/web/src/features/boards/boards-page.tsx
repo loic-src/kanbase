@@ -149,6 +149,7 @@ export function BoardsPage() {
               <BoardTile
                 key={board.id}
                 board={board}
+                query={query}
                 onEdit={(chosen, button) => {
                   opener.current = button;
                   setTarget(chosen);

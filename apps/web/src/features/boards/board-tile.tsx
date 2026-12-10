@@ -4,20 +4,24 @@ import type { Board } from '@kanbase/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import { Highlighted } from '../../components/ui/highlighted';
 import { colorHue } from '../../lib/colors';
 import { BoardActionsMenu } from './board-actions-menu';
 
 /**
  * A board on « Mes tableaux » (design system BoardTile): tinted cover in
  * the board's colour, title (the whole tile opens the board), date,
- * description, and the « … » menu on the cover.
+ * description, and the « … » menu on the cover. The search's text is
+ * marked in the title and the description.
  */
 export function BoardTile({
   board,
+  query = '',
   onEdit,
   onDelete,
 }: {
   board: Board;
+  query?: string;
   onEdit: (board: Board, opener: HTMLButtonElement) => void;
   onDelete: (board: Board, opener: HTMLButtonElement) => void;
 }) {
@@ -38,7 +42,7 @@ export function BoardTile({
           href={`/boards/${board.id}`}
           className="text-base/[22px] font-bold tracking-[-0.01em] text-ink no-underline outline-0 wrap-anywhere after:absolute after:inset-0 after:rounded-[inherit]"
         >
-          {board.title}
+          <Highlighted text={board.title} query={query} />
         </Link>
         <span className="text-xs text-ink-muted">
           {t('createdOn', {
@@ -51,7 +55,7 @@ export function BoardTile({
         </span>
         {board.description && (
           <p className="m-0 mt-1 line-clamp-2 text-[13px]/[18px] text-ink-muted wrap-anywhere">
-            {board.description}
+            <Highlighted text={board.description} query={query} />
           </p>
         )}
       </div>
