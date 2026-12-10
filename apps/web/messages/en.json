@@ -159,7 +159,9 @@
     "deleteListText": "{count, plural, one {Its card{archived, plural, =0 {} other {, archived,}} will be deleted for good, with its checklist. To keep it, move it to another list first.} other {Its # cards{archived, plural, =0 {} other {, # of them archived,}} will be deleted for good, with their checklists. To keep them, move them to another list first.}}",
     "color": "Colour",
     "colorBack": "Back",
-    "archives": "Archives"
+    "archives": "Archives",
+    "collapseList": "Collapse list {title}",
+    "expandList": "Expand list {title}"
   },
   "Failures": {
     "cardAdd": "The card couldn’t be added.",
