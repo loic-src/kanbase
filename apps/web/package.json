@@ -19,6 +19,7 @@
     "@kanbase/shared": "*",
     "@tanstack/react-query": "^5.108.6",
     "@tiptap/extension-list": "3.35.2",
+    "@tiptap/extension-paragraph": "3.35.2",
     "@tiptap/extension-table": "3.35.2",
     "@tiptap/markdown": "3.35.2",
     "@tiptap/pm": "3.35.2",

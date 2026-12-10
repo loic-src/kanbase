@@ -10,4 +10,13 @@ export const SAFE_SOURCES = [
   '[l](https://x.fr)',
   '```\ncode\n```',
   '---',
+  // Text that only looks like a block: kept as text.
+  '1\\. pas une liste',
+  '2\\) pas une liste',
+  '\\- a',
+  '\\+ a',
+  '\\# a',
+  'x\n\n\\---',
+  'a\n\\- b',
+  'a\n\\===',
 ];
