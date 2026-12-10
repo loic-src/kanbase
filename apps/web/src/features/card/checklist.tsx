@@ -1,0 +1,294 @@
+'use client';
+
+import type { ChecklistItem } from '@kanbase/shared';
+import { Check, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { Button } from '../../components/ui/button';
+import { fieldBoxVariants } from '../../components/ui/text-field';
+import { isTechnicalError } from '../../lib/api-errors';
+import { useFailureToast } from '../../lib/use-failure-toast';
+import { cn } from '../../lib/utils';
+import { InlineComposer } from '../board/inline-composer';
+import {
+  useCreateChecklistItem,
+  useDeleteChecklistItem,
+  useToggleChecklistItem,
+  useUpdateChecklistItem,
+} from '../board/queries';
+import { CardSection } from './card-section';
+import type { BoardCard } from './find-card';
+
+export const ITEM_MAX = 500;
+
+/**
+ * The card's checklist (design system Checklist): how many are done, the
+ * items, then « Ajouter un élément ». A box answers the click at once; a
+ * text is renamed in place; Delete takes an item away at once. Items are
+ * reordered with drag and drop, which comes later.
+ */
+export function Checklist({
+  boardId,
+  card,
+}: {
+  boardId: string;
+  card: BoardCard;
+}) {
+  const t = useTranslations('Card');
+  const titleId = useId();
+  const create = useCreateChecklistItem(boardId);
+  const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  // A count of requests: each new one runs the effect again.
+  const [refocusAdd, setRefocusAdd] = useState(0);
+  const done = card.checklist.filter((item) => item.done).length;
+  const total = card.checklist.length;
+
+  useEffect(() => {
+    if (refocusAdd) addButton.current?.focus();
+  }, [refocusAdd]);
+
+  return (
+    <CardSection
+      icon={ListChecks}
+      title={t('checklist')}
+      titleId={titleId}
+      aside={
+        total > 0 && (
+          <span className="text-[13px]/[18px] font-semibold text-ink-muted tabular-nums">
+            <span aria-hidden>
+              {done}/{total}
+            </span>
+            <span className="sr-only">
+              {t('checklistCount', { done, total })}
+            </span>
+          </span>
+        )
+      }
+    >
+      {total > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {card.checklist.map((item) => (
+            <ChecklistRow
+              key={item.id}
+              boardId={boardId}
+              item={item}
+              onDeleted={() => {
+                const focused = document.activeElement;
+                if (!focused || focused === document.body)
+                  setRefocusAdd((n) => n + 1);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      {adding ? (
+        // Escape here closes the field, not the modal.
+        <div data-own-escape="">
+          <InlineComposer
+            label={t('newItem')}
+            submitLabel={t('add')}
+            maxLength={ITEM_MAX}
+            failure="checklistAdd"
+            add={(text) => create.mutateAsync({ cardId: card.id, text })}
+            onClose={(refocus) => {
+              setAdding(false);
+              if (refocus) setRefocusAdd((n) => n + 1);
+            }}
+          />
+        </div>
+      ) : (
+        <Button
+          ref={addButton}
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={() => setAdding(true)}
+        >
+          <Plus aria-hidden strokeWidth={1.75} />
+          {t('addItem')}
+        </Button>
+      )}
+    </CardSection>
+  );
+}
+
+/** One item: its box, its text (a button that renames it), Delete. */
+function ChecklistRow({
+  boardId,
+  item,
+  onDeleted,
+}: {
+  boardId: string;
+  item: ChecklistItem;
+  onDeleted: () => void;
+}) {
+  const t = useTranslations('Card');
+  const toggle = useToggleChecklistItem(boardId);
+  const rename = useUpdateChecklistItem(boardId);
+  const remove = useDeleteChecklistItem(boardId);
+  const { fail, clear } = useFailureToast();
+  const textId = useId();
+  // The text being typed (null: not renaming).
+  const [draft, setDraft] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const saving = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+  const text = useRef<HTMLButtonElement>(null);
+  // A new object per request, so asking twice for the same place still runs.
+  const [focus, setFocus] = useState<{ to: 'field' | 'text' } | null>(null);
+  // The box as clicked, until the board says so (or the click failed):
+  // shown on the click itself, before the cached board catches up.
+  const [ticked, setTicked] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (focus?.to === 'field') field.current?.focus();
+    if (focus?.to === 'text') text.current?.focus();
+  }, [focus]);
+
+  const tick = (done: boolean) => {
+    setTicked(done);
+    toggle
+      .mutateAsync({ id: item.id, done })
+      .then(
+        () => clear('checklistCheck'),
+        (reason: unknown) => {
+          if (isTechnicalError(reason))
+            fail('checklistCheck', () => tick(done));
+        },
+      )
+      .finally(() => setTicked((now) => (now === done ? null : now)));
+  };
+
+  const stop = (refocus: boolean) => {
+    setDraft(null);
+    if (refocus) setFocus({ to: 'text' });
+  };
+
+  const save = (typed: string, refocus: boolean) => {
+    if (saving.current) return;
+    const value = typed.trim();
+    if (!value || value === item.text) {
+      stop(refocus);
+      return;
+    }
+    saving.current = true;
+    setSending(true);
+    rename
+      .mutateAsync({ id: item.id, text: value })
+      .then(
+        () => {
+          clear('checklistRename');
+          stop(refocus);
+        },
+        (reason: unknown) => {
+          if (isTechnicalError(reason))
+            fail('checklistRename', () => save(typed, refocus));
+          else stop(refocus);
+        },
+      )
+      .finally(() => {
+        saving.current = false;
+        setSending(false);
+      });
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      if (draft !== null) save(draft, true);
+    } else if (event.key === 'Escape' && !sending) {
+      stop(true);
+    }
+  };
+
+  const destroy = () => {
+    remove.mutateAsync(item.id).then(
+      () => {
+        clear('checklistDelete');
+        onDeleted();
+      },
+      (reason: unknown) => {
+        if (isTechnicalError(reason)) fail('checklistDelete', destroy);
+      },
+    );
+  };
+
+  const renaming = draft !== null;
+
+  return (
+    <li
+      className={cn(
+        'group flex min-h-9 items-center gap-2.5 rounded-md pr-1 pl-2 text-sm/5 text-ink hover:bg-column focus-within:bg-column',
+        renaming && 'bg-column py-1',
+      )}
+    >
+      <span className="relative inline-flex size-4.5 shrink-0">
+        <input
+          type="checkbox"
+          checked={ticked ?? item.done}
+          aria-labelledby={textId}
+          onChange={(event) => tick(event.target.checked)}
+          className="peer m-0 size-4.5 cursor-pointer appearance-none rounded-[5px] border-[1.5px] border-line-strong bg-card checked:border-brand checked:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        />
+        <Check
+          aria-hidden
+          strokeWidth={3}
+          className="pointer-events-none invisible absolute inset-0.5 size-3.5 text-primary-foreground peer-checked:visible"
+        />
+      </span>
+      {renaming ? (
+        <div
+          className={cn(
+            fieldBoxVariants({ size: 'md', invalid: false }),
+            'h-8 flex-1',
+          )}
+        >
+          <input
+            ref={field}
+            id={textId}
+            type="text"
+            aria-label={t('itemText')}
+            maxLength={ITEM_MAX}
+            readOnly={sending}
+            value={draft}
+            // Escape here puts the text back, not the modal away.
+            data-own-escape=""
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+            onBlur={() => save(draft, false)}
+            className="min-w-0 flex-1 border-0 bg-transparent text-sm/5 text-ink outline-0"
+          />
+        </div>
+      ) : (
+        <button
+          ref={text}
+          id={textId}
+          type="button"
+          title={t('renameItem')}
+          onClick={() => {
+            setDraft(item.text);
+            setFocus({ to: 'field' });
+          }}
+          className={cn(
+            'min-w-0 flex-1 cursor-text border-0 bg-transparent p-0 text-left wrap-anywhere text-ink focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+            item.done && 'text-ink-muted line-through',
+          )}
+        >
+          {item.text}
+        </button>
+      )}
+      <span className="flex gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon
+          aria-label={t('deleteItem', { text: item.text })}
+          onClick={destroy}
+        >
+          <Trash2 aria-hidden strokeWidth={1.75} />
+        </Button>
+      </span>
+    </li>
+  );
+}

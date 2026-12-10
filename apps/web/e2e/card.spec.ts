@@ -60,9 +60,11 @@ test('saves a changed title when the modal is closed with a click outside', asyn
   await signUp(page);
   await boardWithCard(page);
   await page.getByRole('link', { name: 'Réserver la salle' }).click();
-  // Ready, as a person would find it (the modal takes the focus); a click
-  // outside in its first milliseconds is not heard yet.
+  // Ready, as a person would find it: Radix listens for clicks outside on
+  // the tick after the modal mounts, which a busy machine can delay past
+  // the focus; no person clicks within 100 ms of seeing it.
   await expect(modal(page)).toBeFocused();
+  await page.waitForTimeout(100);
   const title = modal(page).getByRole('textbox', { name: 'Titre de la carte' });
   await title.fill('Réserver la grande salle');
   await page.mouse.click(10, 600);
@@ -104,6 +106,79 @@ test('changes the title, the priority and the due date', async ({ page }) => {
   await expect(field(page, /^Échéance/)).toHaveText(/^15 /);
   await modal(page).getByRole('button', { name: 'Effacer l’échéance' }).click();
   await expect(field(page, /^Échéance/)).toHaveText('Aucune échéance');
+});
+
+test('writes a description in Markdown, and keeps a checklist', async ({
+  page,
+}) => {
+  await signUp(page);
+  await boardWithCard(page);
+  await page.getByRole('link', { name: 'Réserver la salle' }).click();
+  await expect(modal(page)).toBeFocused();
+
+  await modal(page)
+    .getByRole('button', { name: 'Ajouter une description…' })
+    .click();
+  await modal(page)
+    .getByRole('textbox', { name: 'Description' })
+    .fill('### Lieu\n\n- **Salle Rameau**\n- [plan](https://exemple.fr/plan)');
+  await modal(page).getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(
+    modal(page).getByRole('heading', { name: 'Lieu' }),
+  ).toBeVisible();
+  await expect(modal(page).getByRole('link', { name: 'plan' })).toHaveAttribute(
+    'target',
+    '_blank',
+  );
+
+  await modal(page).getByRole('button', { name: 'Ajouter un élément' }).click();
+  const added = modal(page).getByRole('textbox', { name: 'Nouvel élément' });
+  await added.fill('Envoyer le devis');
+  await added.press('Enter');
+  await expect(
+    modal(page).getByRole('checkbox', { name: 'Envoyer le devis' }),
+  ).toBeVisible();
+  await added.fill('Confirmer la date');
+  await added.press('Enter');
+  await expect(
+    modal(page).getByRole('checkbox', { name: 'Confirmer la date' }),
+  ).toBeVisible();
+  await added.press('Escape');
+  await expect(modal(page)).toBeVisible();
+
+  await modal(page).getByRole('checkbox', { name: 'Envoyer le devis' }).check();
+  await expect(
+    modal(page).getByRole('region', { name: 'Checklist' }),
+  ).toContainText('1/2');
+
+  await modal(page)
+    .getByRole('button', { name: 'Confirmer la date', exact: true })
+    .click();
+  const text = modal(page).getByRole('textbox', { name: 'Texte de l’élément' });
+  await text.fill('Confirmer la date et l’heure');
+  await text.press('Enter');
+  await expect(
+    modal(page).getByRole('checkbox', { name: 'Confirmer la date et l’heure' }),
+  ).toBeVisible();
+
+  await modal(page)
+    .getByRole('button', { name: 'Supprimer « Envoyer le devis »' })
+    .click();
+  await expect(
+    modal(page).getByRole('checkbox', { name: 'Envoyer le devis' }),
+  ).toBeHidden();
+
+  await page.reload();
+  await expect(
+    modal(page).getByRole('heading', { name: 'Lieu' }),
+  ).toBeVisible();
+  await expect(
+    modal(page).getByRole('region', { name: 'Checklist' }),
+  ).toContainText('0/1');
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Réserver la salle' }),
+  ).toContainText('0/1');
 });
 
 test('moves a card to another list, then to another board', async ({

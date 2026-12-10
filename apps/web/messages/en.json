@@ -171,7 +171,12 @@
     "cardMove": "The card couldn’t be moved.",
     "cardArchive": "The card couldn’t be archived.",
     "cardRestore": "The card couldn’t be restored.",
-    "cardDelete": "The card couldn’t be deleted."
+    "cardDelete": "The card couldn’t be deleted.",
+    "cardDescription": "The description couldn’t be saved.",
+    "checklistAdd": "The item couldn’t be added.",
+    "checklistCheck": "The item couldn’t be ticked or unticked.",
+    "checklistRename": "The item couldn’t be renamed.",
+    "checklistDelete": "The item couldn’t be deleted."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -213,6 +218,20 @@
     "dueDate": "Due date",
     "noDueDate": "No due date",
     "clearDueDate": "Clear the due date",
-    "pickDueDate": "Pick the due date"
+    "pickDueDate": "Pick the due date",
+    "description": "Description",
+    "edit": "Edit",
+    "addDescription": "Add a description…",
+    "descriptionHint": "**bold**, _italic_, ### heading, - list, [link](url)",
+    "save": "Save",
+    "descriptionKeys": "Ctrl + Enter to save · 10,000 characters max",
+    "checklist": "Checklist",
+    "checklistCount": "{done} of {total} done",
+    "addItem": "Add an item",
+    "newItem": "New item",
+    "add": "Add",
+    "itemText": "Item text",
+    "renameItem": "Rename",
+    "deleteItem": "Delete “{text}”"
   }
 }
