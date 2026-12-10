@@ -3,6 +3,7 @@
 import type {
   BoardDetail,
   Card,
+  ChecklistItem,
   List,
   UpdateCardRequest,
   UpdateListRequest,
@@ -142,5 +143,99 @@ export function useDeleteCard(boardId: string) {
       }
     },
     ...boardRefresh(queryClient, boardId),
+  });
+}
+
+/** Adds an unticked item at the end of a card's checklist. */
+export function useCreateChecklistItem(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ cardId, text }: { cardId: string; text: string }) =>
+      apiFetch<ChecklistItem>(`/cards/${cardId}/checklist`, {
+        method: 'POST',
+        body: { text },
+      }),
+    ...boardRefresh(queryClient, boardId),
+  });
+}
+
+/** Renames a checklist item. */
+export function useUpdateChecklistItem(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, text }: { id: string; text: string }) =>
+      apiFetch<ChecklistItem>(`/checklist/${id}`, {
+        method: 'PATCH',
+        body: { text },
+      }),
+    ...boardRefresh(queryClient, boardId),
+  });
+}
+
+/** Deletes a checklist item. One already gone (404) counts as deleted. */
+export function useDeleteChecklistItem(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await apiFetch<void>(`/checklist/${id}`, { method: 'DELETE' });
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
+    ...boardRefresh(queryClient, boardId),
+  });
+}
+
+/** The board with one checklist item ticked or not. */
+function withDone(board: BoardDetail, id: string, done: boolean): BoardDetail {
+  return {
+    ...board,
+    lists: board.lists.map((list) => ({
+      ...list,
+      cards: list.cards.map((card) =>
+        card.checklist.some((item) => item.id === id)
+          ? {
+              ...card,
+              checklist: card.checklist.map((item) =>
+                item.id === id ? { ...item, done } : item,
+              ),
+            }
+          : card,
+      ),
+    })),
+  };
+}
+
+/**
+ * Ticks or unticks a checklist item, shown at once (the one change that
+ * does not wait for the board: a box answers the click). A failure puts
+ * the box back; the board is loaded again either way.
+ */
+export function useToggleChecklistItem(boardId: string) {
+  const queryClient = useQueryClient();
+  const key = boardKey(boardId);
+  return useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) =>
+      apiFetch<ChecklistItem>(`/checklist/${id}`, {
+        method: 'PATCH',
+        body: { done },
+      }),
+    onMutate: async ({ id, done }) => {
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      const before = queryClient.getQueryData<BoardDetail>(key);
+      if (before) queryClient.setQueryData(key, withDone(before, id, done));
+      return { id, done };
+    },
+    onError: (_error, _variables, context) => {
+      const board = queryClient.getQueryData<BoardDetail>(key);
+      if (board && context)
+        queryClient.setQueryData(
+          key,
+          withDone(board, context.id, !context.done),
+        );
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: key, exact: true }),
   });
 }

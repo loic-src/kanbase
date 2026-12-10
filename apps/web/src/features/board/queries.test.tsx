@@ -8,11 +8,15 @@ import {
   isMissingBoard,
   useBoard,
   useCreateCard,
+  useCreateChecklistItem,
   useCreateList,
   useDeleteCard,
+  useDeleteChecklistItem,
   useDeleteList,
   useMoveCardToBoard,
+  useToggleChecklistItem,
   useUpdateCard,
+  useUpdateChecklistItem,
   useUpdateList,
 } from './queries';
 
@@ -282,5 +286,138 @@ describe('card requests', () => {
     });
     expect(api).toHaveBeenCalledWith('/cards/c1', { method: 'DELETE' });
     expect(paths().at(-1)).toBe('/boards/b1');
+  });
+});
+
+describe('checklist requests', () => {
+  const item = (done: boolean) => ({
+    id: 'i1',
+    cardId: 'c1',
+    text: 'Maquette',
+    done,
+    position: 1,
+  });
+  const withItem = (done: boolean) => ({
+    ...detail,
+    lists: [
+      {
+        id: 'l1',
+        boardId: 'b1',
+        title: 'À faire',
+        position: 1,
+        color: 'TURQUOISE',
+        cards: [
+          {
+            id: 'c1',
+            listId: 'l1',
+            title: 'Galerie',
+            description: null,
+            priority: null,
+            dueDate: null,
+            position: 1,
+            archived: false,
+            checklist: [item(done)],
+          },
+        ],
+      },
+    ],
+  });
+  const doneInCache = (client: QueryClient) =>
+    (client.getQueryData(['boards', 'b1']) as ReturnType<typeof withItem>)
+      .lists[0]!.cards[0]!.checklist[0]!.done;
+
+  it('adds an item, resolving once the board is loaded again', async () => {
+    answering(() => Promise.resolve(item(false)));
+    const { result } = withBoard(() => useCreateChecklistItem('b1'));
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await result.current.mutateAsync({ cardId: 'c1', text: 'Maquette' });
+    });
+    expect(api).toHaveBeenCalledWith('/cards/c1/checklist', {
+      method: 'POST',
+      body: { text: 'Maquette' },
+    });
+    expect(paths()).toEqual([
+      '/boards/b1',
+      '/cards/c1/checklist',
+      '/boards/b1',
+    ]);
+  });
+
+  it('renames an item, resolving once the board is loaded again', async () => {
+    answering(() => Promise.resolve(item(false)));
+    const { result } = withBoard(() => useUpdateChecklistItem('b1'));
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await result.current.mutateAsync({ id: 'i1', text: 'Autre' });
+    });
+    expect(api).toHaveBeenCalledWith('/checklist/i1', {
+      method: 'PATCH',
+      body: { text: 'Autre' },
+    });
+    expect(paths().at(-1)).toBe('/boards/b1');
+  });
+
+  it('deletes an item; one already gone counts as deleted', async () => {
+    answering(() => Promise.reject(new ApiError(404, undefined)));
+    const { result } = withBoard(() => useDeleteChecklistItem('b1'));
+    await act(async () => {
+      await result.current.mutateAsync('i1');
+    });
+    expect(api).toHaveBeenCalledWith('/checklist/i1', { method: 'DELETE' });
+    expect(paths().at(-1)).toBe('/boards/b1');
+  });
+
+  it('ticks an item at once, before the API answers', async () => {
+    let answer: (value: unknown) => void = () => {};
+    api.mockImplementation((path) =>
+      path === '/boards/b1'
+        ? Promise.resolve(withItem(false))
+        : new Promise((resolve) => (answer = resolve)),
+    );
+    const { client, wrapper } = setup();
+    const { result } = renderHook(
+      () => {
+        useBoard('b1');
+        return useToggleChecklistItem('b1');
+      },
+      { wrapper },
+    );
+    await waitFor(() =>
+      expect(client.getQueryData(['boards', 'b1'])).toBeDefined(),
+    );
+    act(() => result.current.mutate({ id: 'i1', done: true }));
+    await waitFor(() => expect(doneInCache(client)).toBe(true));
+    expect(api).toHaveBeenCalledWith('/checklist/i1', {
+      method: 'PATCH',
+      body: { done: true },
+    });
+    answer(item(true));
+    await waitFor(() => expect(paths().at(-1)).toBe('/boards/b1'));
+  });
+
+  it('puts the box back when the API fails', async () => {
+    api.mockImplementation((path) =>
+      path === '/boards/b1'
+        ? Promise.resolve(withItem(false))
+        : Promise.reject(new TypeError('Failed to fetch')),
+    );
+    const { client, wrapper } = setup();
+    const { result } = renderHook(
+      () => {
+        useBoard('b1');
+        return useToggleChecklistItem('b1');
+      },
+      { wrapper },
+    );
+    await waitFor(() =>
+      expect(client.getQueryData(['boards', 'b1'])).toBeDefined(),
+    );
+    await act(async () => {
+      await result.current
+        .mutateAsync({ id: 'i1', done: true })
+        .catch(() => undefined);
+    });
+    expect(doneInCache(client)).toBe(false);
   });
 });
