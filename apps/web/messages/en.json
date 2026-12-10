@@ -172,6 +172,7 @@
     "boardDelete": "The board couldn’t be deleted.",
     "login": "Couldn’t sign you in.",
     "signup": "Couldn’t create your account.",
+    "signOut": "Couldn’t sign out.",
     "retry": "Retry",
     "close": "Close",
     "listColor": "The list’s colour couldn’t be changed.",
@@ -275,5 +276,18 @@
     "noResultText": "No archived card contains “{query}”.",
     "restore": "Restore",
     "delete": "Delete"
+  },
+  "Network": {
+    "offline": "You're offline: your changes won't be saved.",
+    "online": "Back online."
+  },
+  "ErrorPages": {
+    "notFoundTitle": "Page not found",
+    "notFoundText": "This address leads to no page. The link may be wrong.",
+    "backToBoards": "Back to my boards",
+    "crashTitle": "Something went wrong",
+    "crashText": "This page couldn’t be shown. Try again, or go back to your boards.",
+    "retry": "Try again",
+    "back": "My boards"
   }
 }

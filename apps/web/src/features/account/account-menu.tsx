@@ -17,7 +17,9 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu';
 import { useChangeLocale } from '../../i18n/locale-provider';
+import { isTechnicalError } from '../../lib/api-errors';
 import type { ThemePreference } from '../../lib/theme';
+import { useFailureToast } from '../../lib/use-failure-toast';
 import { useTheme } from '../../lib/use-theme';
 import { useLogout } from '../auth/session';
 import { Flag, LANGUAGE_NAMES } from './flags';
@@ -43,6 +45,15 @@ export function AccountMenu({ user }: { user: User }) {
   const changeLocale = useChangeLocale();
   const { preference, setPreference } = useTheme();
   const logout = useLogout();
+  const { fail } = useFailureToast();
+  // No network: still signed in, and a toast says so (the page then
+  // reloads on success, taking the toast with it).
+  const signOut = () =>
+    logout.mutate(undefined, {
+      onError: (error) => {
+        if (isTechnicalError(error)) fail('signOut', signOut);
+      },
+    });
   const [step, setStep] = useState<'main' | 'language'>('main');
   // Keyboard focus follows the step: the chosen language, then back on Langue.
   const languageLine = useRef<HTMLDivElement>(null);
@@ -128,7 +139,7 @@ export function AccountMenu({ user }: { user: User }) {
               />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => logout.mutate()}>
+            <DropdownMenuItem onSelect={signOut}>
               <span className="flex-1">{t('signOut')}</span>
               <LogOut
                 aria-hidden

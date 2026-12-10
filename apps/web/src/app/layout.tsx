@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { OfflineNotice } from '../features/network/offline-notice';
 import { LocaleProvider } from '../i18n/locale-provider';
 import { themeInitScript } from '../lib/theme';
 import { Providers } from './providers';
@@ -40,7 +41,10 @@ export default async function RootLayout({
       </head>
       <body>
         <LocaleProvider initialLocale={locale}>
-          <Providers>{children}</Providers>
+          <Providers>
+            {children}
+            <OfflineNotice />
+          </Providers>
         </LocaleProvider>
       </body>
     </html>

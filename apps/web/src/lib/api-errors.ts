@@ -22,7 +22,8 @@ export function describeError(error: unknown): ErrorDescription {
   if (!(error instanceof ApiError)) return { key: 'Errors.unknown' };
   if (error.status >= 500) return { key: 'Errors.server' };
   if (error.status === 429) {
-    if (error.retryAfter === undefined) {
+    // Retry-After 0: the wait is already over, no minutes to give.
+    if (!error.retryAfter) {
       return { key: 'Errors.tooManyAttemptsLater' };
     }
     const minutes = Math.max(1, Math.ceil(error.retryAfter / 60));

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQuery } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLogout } from '../features/auth/session';
@@ -35,7 +35,22 @@ beforeEach(() => {
 });
 afterEach(() => {
   window.history.replaceState(null, '', '/');
+  onlineManager.setOnline(true);
 });
+
+function Rename() {
+  const rename = useMutation({
+    mutationFn: () => apiFetch('/lists/1', { method: 'PATCH' }),
+  });
+  return (
+    <>
+      <button type="button" onClick={() => rename.mutate()}>
+        Renommer
+      </button>
+      <p>{rename.status}</p>
+    </>
+  );
+}
 
 describe('Providers', () => {
   it('sends to sign in when the session is gone, then back here', async () => {
@@ -72,5 +87,17 @@ describe('Providers', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     await waitFor(() => expect(navigate.mock.calls).toEqual([['/login']]));
+  });
+
+  it('fails a change at once when the browser is offline, so a toast can say so', async () => {
+    api.mockRejectedValue(new TypeError('Failed to fetch'));
+    onlineManager.setOnline(false);
+    render(
+      <Providers>
+        <Rename />
+      </Providers>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Renommer' }));
+    expect(await screen.findByText('error')).toBeTruthy();
   });
 });

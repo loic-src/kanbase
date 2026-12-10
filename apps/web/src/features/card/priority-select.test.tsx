@@ -93,4 +93,11 @@ describe('PrioritySelect', () => {
     fireEvent.click(option('Basse'));
     await screen.findByText('La priorité de la carte n’a pas pu être changée.');
   });
+
+  it('stays open to another choice while the first is sent (shown at once)', () => {
+    api.mockReturnValue(new Promise(() => {}));
+    const button = open(null);
+    fireEvent.click(option('Haute'));
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+  });
 });

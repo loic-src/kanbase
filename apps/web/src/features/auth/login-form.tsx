@@ -62,7 +62,8 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           return;
         }
         setFailure(error);
-        if (error instanceof ApiError && error.retryAfter !== undefined) {
+        // A wait already over (0) disables nothing: the alert just stays.
+        if (error instanceof ApiError && error.retryAfter) {
           setBlockedUntil(Date.now() + error.retryAfter * 1000);
         }
       },

@@ -3,7 +3,7 @@
 import type { Card, Priority } from '@kanbase/shared';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Badge } from '../../components/ui/badge';
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import {
 } from '../../components/ui/dropdown-menu';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
-import { useUpdateCard } from '../board/queries';
+import { useChangeCard } from '../board/queries';
 import { selectClass } from './select-class';
 
 const TONES = {
@@ -31,7 +31,8 @@ const PRIORITIES: readonly Priority[] = ['HIGH', 'MEDIUM', 'LOW'];
 /**
  * The card's priority (design system Menu, kb-select): optional. The menu
  * offers « Aucune », then Haute, Moyenne, Basse with their badge; choosing
- * saves it, the current one sends nothing.
+ * saves it, shown at once (put back if it fails); the current one sends
+ * nothing.
  */
 export function PrioritySelect({
   boardId,
@@ -42,25 +43,20 @@ export function PrioritySelect({
 }) {
   const t = useTranslations('Card');
   const tb = useTranslations('Board');
-  const update = useUpdateCard(boardId);
+  const change = useChangeCard(boardId);
   const { fail, clear } = useFailureToast();
-  const [sending, setSending] = useState(false);
   const labelId = useId();
   const valueId = useId();
 
   const choose = (priority: Priority | null) => {
     if (priority === card.priority) return;
-    setSending(true);
-    update
-      .mutateAsync({ id: card.id, priority })
-      .then(
-        () => clear('cardPriority'),
-        (reason: unknown) => {
-          if (isTechnicalError(reason))
-            fail('cardPriority', () => choose(priority));
-        },
-      )
-      .finally(() => setSending(false));
+    change.mutateAsync({ id: card.id, priority }).then(
+      () => clear('cardPriority'),
+      (reason: unknown) => {
+        if (isTechnicalError(reason))
+          fail('cardPriority', () => choose(priority));
+      },
+    );
   };
 
   return (
@@ -75,7 +71,6 @@ export function PrioritySelect({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            disabled={sending}
             aria-labelledby={`${labelId} ${valueId}`}
             className={selectClass}
           >

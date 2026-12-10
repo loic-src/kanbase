@@ -22,7 +22,7 @@ import {
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { dueDateFromDay, dueDayOf } from '../board/due-date';
-import { useUpdateCard } from '../board/queries';
+import { useChangeCard } from '../board/queries';
 
 /** A YYYY-MM-DD day as the calendar's local date (midnight, this device). */
 function localDate(day: string): Date {
@@ -55,10 +55,9 @@ export function DueDateField({
   const locale = useLocale();
   const timeZone = useTimeZone() ?? 'UTC';
   const now = useNow();
-  const update = useUpdateCard(boardId);
+  const change = useChangeCard(boardId);
   const { fail, clear } = useFailureToast();
   const [open, setOpen] = useState(false);
-  const [sending, setSending] = useState(false);
   const labelId = useId();
   const valueId = useId();
   const due =
@@ -72,17 +71,13 @@ export function DueDateField({
   const lastYear = Math.max(today.getFullYear(), dueYear) + 10;
 
   const save = (dueDate: string | null) => {
-    setSending(true);
-    update
-      .mutateAsync({ id: card.id, dueDate })
-      .then(
-        () => clear('cardDueDate'),
-        (reason: unknown) => {
-          if (isTechnicalError(reason))
-            fail('cardDueDate', () => save(dueDate));
-        },
-      )
-      .finally(() => setSending(false));
+    // Shown at once; put back if it fails.
+    change.mutateAsync({ id: card.id, dueDate }).then(
+      () => clear('cardDueDate'),
+      (reason: unknown) => {
+        if (isTechnicalError(reason)) fail('cardDueDate', () => save(dueDate));
+      },
+    );
   };
 
   return (
@@ -104,9 +99,8 @@ export function DueDateField({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                disabled={sending}
                 aria-labelledby={`${labelId} ${valueId}`}
-                className="h-full min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-sm/5 tabular-nums text-ink outline-hidden disabled:cursor-default"
+                className="h-full min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-sm/5 tabular-nums text-ink outline-hidden"
               >
                 <span
                   id={valueId}
@@ -128,7 +122,6 @@ export function DueDateField({
                 size="sm"
                 icon
                 className="-mr-1.5"
-                disabled={sending}
                 aria-label={t('clearDueDate')}
                 onClick={() => save(null)}
               >

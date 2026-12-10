@@ -14,7 +14,7 @@ import {
 import { isTechnicalError } from '../../lib/api-errors';
 import { colorHue } from '../../lib/colors';
 import { useFailureToast } from '../../lib/use-failure-toast';
-import { useUpdateCard } from '../board/queries';
+import { useChangeCard } from '../board/queries';
 import { CardDescription } from './card-description';
 import { CardTitleField } from './card-title-field';
 import { Checklist } from './checklist';
@@ -52,28 +52,24 @@ export function CardModal({
   const colour = {
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
-  const update = useUpdateCard(board.id);
+  const change = useChangeCard(board.id);
   const { fail, clear } = useFailureToast();
-  const [archiving, setArchiving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   // Archiving takes the card off the board, not out of reach: the modal
-  // stays, and the card can still be changed.
+  // stays, and the card can still be changed. Shown at once; put back if
+  // it fails.
   const setArchived = (archived: boolean) => {
     const id = archived ? 'cardArchive' : 'cardRestore';
-    setArchiving(true);
-    update
-      .mutateAsync({ id: card.id, archived })
-      .then(
-        () => clear(id),
-        (reason: unknown) => {
-          if (isTechnicalError(reason)) fail(id, () => setArchived(archived));
-        },
-      )
-      .finally(() => setArchiving(false));
+    change.mutateAsync({ id: card.id, archived }).then(
+      () => clear(id),
+      (reason: unknown) => {
+        if (isTechnicalError(reason)) fail(id, () => setArchived(archived));
+      },
+    );
   };
   const restore = (
-    <Button size="sm" disabled={archiving} onClick={() => setArchived(false)}>
+    <Button size="sm" onClick={() => setArchived(false)}>
       <ArchiveRestore aria-hidden strokeWidth={1.75} />
       {t('restore')}
     </Button>
@@ -158,7 +154,6 @@ export function CardModal({
             <div className="flex flex-col gap-2 border-t border-line pt-4">
               {card.archived ? (
                 <Button
-                  disabled={archiving}
                   onClick={() => setArchived(false)}
                   className="justify-start"
                 >
@@ -167,7 +162,6 @@ export function CardModal({
                 </Button>
               ) : (
                 <Button
-                  disabled={archiving}
                   onClick={() => setArchived(true)}
                   className="justify-start"
                 >

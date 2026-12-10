@@ -4,18 +4,47 @@ import { CircleAlert, X } from 'lucide-react';
 import { Toaster as Sonner } from 'sonner';
 
 /**
+ * Whether an interaction comes from a toast. A dialog open behind one
+ * ignores it as « outside »: Retry must not close the box it retries for.
+ */
+export function fromToast(event: Event): boolean {
+  return (
+    event.target instanceof Element &&
+    event.target.closest('[data-sonner-toaster]') !== null
+  );
+}
+
+/** The stack at the top of the page (`toasterId`): the network's state. */
+export const TOP_TOASTER = 'top';
+
+/**
  * Where the toasts stack (design system kb-toasts): bottom left, 24 px from
- * the edges. Sonner only places them: each toast draws itself.
+ * the edges; the network's state at the top, centred (kb-toasts--top).
+ * Sonner only places them: each toast draws itself.
  */
 export function Toaster() {
   return (
-    <Sonner
-      position="bottom-left"
-      offset={24}
-      mobileOffset={16}
-      gap={8}
-      toastOptions={{ unstyled: true }}
-    />
+    <>
+      {/* A modal dialog sets pointer-events: none on the body: the toasts
+          stay clickable over it. */}
+      <Sonner
+        className="pointer-events-auto"
+        position="bottom-left"
+        offset={24}
+        mobileOffset={16}
+        gap={8}
+        toastOptions={{ unstyled: true }}
+      />
+      <Sonner
+        id={TOP_TOASTER}
+        className="pointer-events-auto"
+        position="top-center"
+        offset={24}
+        mobileOffset={16}
+        gap={8}
+        toastOptions={{ unstyled: true }}
+      />
+    </>
   );
 }
 
