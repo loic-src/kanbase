@@ -187,6 +187,21 @@ describe('BoardPage', () => {
     expect(count('À faire')).toContain('2 cartes');
   });
 
+  it('marks the text searched in the titles of the cards shown', async () => {
+    await showBoard();
+    const filter = screen.getByRole('searchbox', {
+      name: 'Filtrer les cartes',
+    });
+    fireEvent.change(filter, { target: { value: 'DEVIS' } });
+    const marks = () =>
+      [...document.querySelectorAll('mark')].map((mark) => mark.textContent);
+    expect(marks()).toEqual(['devis']);
+    expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
+
+    fireEvent.keyDown(filter, { key: 'Escape' });
+    expect(marks()).toEqual([]);
+  });
+
   it('filters the cards by text, counts follow, Escape brings them back', async () => {
     await showBoard();
     const filter = screen.getByRole('searchbox', {

@@ -6,8 +6,9 @@ import { useFormatter, useNow, useTimeZone, useTranslations } from 'next-intl';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import Link from 'next/link';
-import { useRef, type MouseEvent } from 'react';
+import { createContext, use, useRef, type MouseEvent } from 'react';
 import { Badge } from '../../components/ui/badge';
+import { Highlighted } from '../../components/ui/highlighted';
 import { cn } from '../../lib/utils';
 import type { BoardCard } from './card-filter';
 import { motion } from './drag-motion';
@@ -25,6 +26,13 @@ const icon = 'size-3.5 shrink-0';
  * A card's details (no line without any): priority (optional), due date,
  * checklist progress and a sign of a description.
  */
+/** The card filter's text, marked in the titles of the cards shown. */
+export const CardQuery = createContext('');
+
+function CardTitle({ title }: { title: string }) {
+  return <Highlighted text={title} query={use(CardQuery)} />;
+}
+
 function CardMeta({ card }: { card: BoardCard }) {
   const t = useTranslations('Board');
   const format = useFormatter();
@@ -166,7 +174,7 @@ export function BoardCardItem({
         }}
         className="text-sm/5 font-semibold text-ink no-underline wrap-anywhere outline-hidden [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-lg"
       >
-        {card.title}
+        <CardTitle title={card.title} />
       </Link>
       <CardMeta card={card} />
     </li>
@@ -189,7 +197,7 @@ export function CardPreview({
       className={cn(face, flat ? resting : cn('card-dragging bg-card', thick))}
     >
       <span className="text-sm/5 font-semibold wrap-anywhere">
-        {card.title}
+        <CardTitle title={card.title} />
       </span>
       <CardMeta card={card} />
     </div>
