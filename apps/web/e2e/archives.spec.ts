@@ -105,6 +105,8 @@ test('opens an archived card over the archives, which stay open', async ({
   const modal = page.getByRole('dialog', { name: 'Réserver la salle' });
   await expect(modal.getByText('Cette carte est archivée.')).toBeVisible();
   await expect(modal).toBeFocused();
+  // Next has followed the card's address (as card.spec.ts waits for it).
+  await expect(page).toHaveURL(new RegExp(`\\?card=${ids[0]}$`));
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
   await expect(drawer(page)).toBeVisible();

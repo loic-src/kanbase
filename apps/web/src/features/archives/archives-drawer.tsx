@@ -56,7 +56,17 @@ export function ArchivesDrawer({
   const total = archivedCards(board, '').length;
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent onCloseAutoFocus={onCloseAutoFocus}>
+      <DrawerContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        // Escape in a filled search only clears it.
+        onEscapeKeyDown={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-own-escape]')
+          )
+            event.preventDefault();
+        }}
+      >
         <div className="flex items-center gap-2 pt-4 pr-4 pb-1 pl-6">
           <Archive
             aria-hidden
@@ -192,7 +202,10 @@ function ArchivedList({
   return (
     <>
       {!empty && (
-        <div className="border-b border-line px-6 pb-4">
+        <div
+          className="border-b border-line px-6 pb-4"
+          data-own-escape={query ? '' : undefined}
+        >
           <SearchField
             ref={searchField}
             label={t('search')}
@@ -336,7 +349,7 @@ function Empty({
   text: string;
 }) {
   return (
-    <li className="my-auto flex flex-col items-center gap-2 px-4 py-8 text-center text-sm/[22px] text-ink-muted [&>svg]:size-8 [&>svg]:text-line-strong">
+    <li className="my-auto flex flex-col items-center gap-2 px-4 py-8 text-center wrap-anywhere text-sm/[22px] text-ink-muted [&>svg]:size-8 [&>svg]:text-line-strong">
       {icon}
       <strong className="text-base/[22px] text-ink">{title}</strong>
       {text}

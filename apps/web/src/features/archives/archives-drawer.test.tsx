@@ -86,7 +86,7 @@ const rows = () =>
     .getAllByRole('listitem')
     .map((row) => row.querySelector('[data-archived-card]')?.textContent);
 const search = () =>
-  within(panel()).getByRole('searchbox', {
+  within(panel()).getByRole<HTMLInputElement>('searchbox', {
     name: 'Rechercher dans les archives',
   });
 const restoreButtons = () =>
@@ -264,5 +264,28 @@ describe('ArchivesDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(remove));
+  });
+
+  it('clears a filled search with Escape, the archives staying open', () => {
+    renderIntl(drawer(three));
+    fireEvent.change(search(), { target: { value: 'page' } });
+    fireEvent.keyDown(search(), { key: 'Escape' });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(search().value).toBe('');
+  });
+
+  it('closes with Escape in an empty search', () => {
+    renderIntl(drawer(three));
+    fireEvent.keyDown(search(), { key: 'Escape' });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('wraps a long search in its « No results » message', () => {
+    renderIntl(drawer(three));
+    fireEvent.change(search(), { target: { value: 'x'.repeat(80) } });
+    const message = within(panel()).getByText(
+      /Aucune carte archivée ne contient/,
+    );
+    expect(message.className).toContain('wrap-anywhere');
   });
 });
