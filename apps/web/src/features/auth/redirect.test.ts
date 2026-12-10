@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api';
-import { protectedRedirect, safeNext, sessionLostRedirect } from './redirect';
+import {
+  homeRedirect,
+  protectedRedirect,
+  safeNext,
+  sessionLostRedirect,
+} from './redirect';
 
 describe('safeNext', () => {
   it('keeps a path of this site', () => {
@@ -48,6 +53,17 @@ describe('protectedRedirect', () => {
     expect(protectedRedirect('/login', '', false)).toBeNull();
     expect(protectedRedirect('/signup', '', false)).toBeNull();
     expect(protectedRedirect('/boardsx', '', false)).toBeNull();
+  });
+});
+
+describe('homeRedirect', () => {
+  it('sends a signed-in visitor of the landing page to the boards', () => {
+    expect(homeRedirect('/', true)).toBe('/boards');
+  });
+
+  it('shows the landing page to everyone else, and leaves other pages alone', () => {
+    expect(homeRedirect('/', false)).toBeNull();
+    expect(homeRedirect('/login', true)).toBeNull();
   });
 });
 

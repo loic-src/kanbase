@@ -207,6 +207,9 @@ test('the fields to add a card and a list sit 8 px from their button', async ({
     .getByRole('region', { name: 'À faire' })
     .getByRole('button', { name: 'Ajouter une carte' })
     .click();
+  // The pointer rests on the field: it must not lift like a card.
+  await page.getByRole('textbox', { name: 'Titre de la carte' }).hover();
+  await page.waitForTimeout(200);
   const card = await gap();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Ajouter une liste' }).click();

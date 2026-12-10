@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { openAccountMenu, signUp } from './support';
 
-const FRENCH = 'Kanbase arrive bientôt.';
-const ENGLISH = 'Kanbase is coming soon.';
+// The landing page's title, in each language.
+const FRENCH = 'Vos projets, une carte à la fois.';
+const ENGLISH = 'Your projects, one card at a time.';
 
 test.describe('with a French browser', () => {
   test.use({ locale: 'fr-FR' });

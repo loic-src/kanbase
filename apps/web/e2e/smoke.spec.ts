@@ -1,9 +1,33 @@
 import { expect, test } from '@playwright/test';
+import { signUp } from './support';
 
-test('shows the temporary home page', async ({ page }) => {
+test('shows the landing page, with its board, to a visitor', async ({
+  page,
+}) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Kanbase');
-  await expect(page.getByText('Kanbase arrive bientôt.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Vos projets, une carte à la fois.',
+    }),
+  ).toBeVisible();
+  const shot = page.getByRole('img', { name: /^Un tableau Kanbase/ }).first();
+  await expect(shot).toBeVisible();
+  // Loaded, not a broken picture.
+  expect(
+    await shot.evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(0);
+  await page.getByRole('link', { name: 'Créer un compte' }).click();
+  await expect(page).toHaveURL('/signup');
+});
+
+test('sends a signed-in visitor of the landing page to the boards', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/');
+  await expect(page).toHaveURL('/boards');
 });
 
 test('hydrates without console errors', async ({ page }) => {
@@ -33,8 +57,9 @@ test('loads and uses Plus Jakarta Sans', async ({ page }) => {
   expect(loaded).toBe(true);
 });
 
-const lightLogo = 'img[src="/lockup-light.svg"]';
-const darkLogo = 'img[src="/lockup-dark.svg"]';
+// The mark in the landing page's bar, one drawing per theme.
+const lightLogo = 'header img[src="/logo-light.svg"]';
+const darkLogo = 'header img[src="/logo-dark.svg"]';
 
 test('shows the light logo only in the light theme', async ({ page }) => {
   await page.goto('/');
@@ -42,8 +67,8 @@ test('shows the light logo only in the light theme', async ({ page }) => {
   await expect(page.locator(darkLogo)).toBeHidden();
 });
 
-test('paints the dot grid behind the home page', async ({ page }) => {
-  await page.goto('/');
+test('paints the dot grid behind the sign-in page', async ({ page }) => {
+  await page.goto('/login');
   const image = await page
     .locator('main')
     .evaluate((main) => getComputedStyle(main).backgroundImage);
@@ -114,4 +139,21 @@ test('relays a POST, its session cookie and the next request', async ({
   const me = await request.get('/api/auth/me');
   expect(me.status()).toBe(200);
   expect(await me.json()).toMatchObject({ email, firstName: 'Ada' });
+});
+
+test('on a phone, the landing page fits the screen, its board still legible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  const signUpLink = (await page
+    .getByRole('link', { name: 'Créer un compte' })
+    .boundingBox())!;
+  expect(signUpLink.x + signUpLink.width).toBeLessThanOrEqual(390);
+  // Shown at least at 640 px wide (cropped), not shrunk to the screen.
+  const shot = page.getByRole('img', { name: /^Un tableau Kanbase/ }).first();
+  expect((await shot.boundingBox())!.width).toBeGreaterThanOrEqual(640);
 });

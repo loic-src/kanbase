@@ -90,6 +90,8 @@
   --shadow-drawer: -16px 0 48px var(--drawer-shade);
   /* Toasts (design system kb-toast). */
   --shadow-toast: 0 8px 24px rgb(0 0 0 / 0.24);
+  /* The landing page's picture of the app (design system kb-shot). */
+  --shadow-shot: 0 1px 2px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.08);
 
   /* shadcn/ui names, mapped to the design system */
   --color-background: var(--paper);
@@ -126,6 +128,54 @@
 [data-theme='dark'] {
   --scrim: rgb(0 0 0 / 0.6);
   --drawer-shade: rgb(0 0 0 / 0.4);
+}
+
+/*
+ * The landing page's stage (design system kb-lp__stage): a halo of the
+ * logo's three colours under the picture of the app, softer in dark.
+ */
+@utility landing-halo {
+  background:
+    radial-gradient(
+      42% 55% at 18% 38%,
+      color-mix(in srgb, var(--list-1) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 50% at 82% 30%,
+      color-mix(in srgb, var(--list-3) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      36% 45% at 50% 72%,
+      color-mix(in srgb, var(--list-2) 12%, transparent),
+      transparent 70%
+    ),
+    var(--paper);
+  &:where([data-theme='dark'] *) {
+    background:
+      radial-gradient(
+        42% 55% at 18% 38%,
+        color-mix(in srgb, var(--list-1) 16%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        40% 50% at 82% 30%,
+        color-mix(in srgb, var(--list-3) 13%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        36% 45% at 50% 72%,
+        color-mix(in srgb, var(--list-2) 10%, transparent),
+        transparent 70%
+      ),
+      var(--paper);
+  }
+}
+
+/* The picture of the app fades out at its bottom (design system kb-shot). */
+@utility landing-fade {
+  mask-image: linear-gradient(to bottom, #000 78%, transparent);
 }
 
 /* Background dot grid (design system kb-grid). */
@@ -210,6 +260,14 @@
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 11'%3E%3Cpath d='M1 4.5 8 8v2L1 6.5z' fill-opacity='.22'/%3E%3Cpath d='M8 8l7-3.5v2L8 10z' fill-opacity='.36'/%3E%3C/svg%3E")
       center / 100% 100% no-repeat;
   }
+}
+
+/*
+ * The field that adds a card (design system kb-composer__card): a card's
+ * side, but it does not lift: it is typed in, not opened.
+ */
+@utility card-edge {
+  box-shadow: 0 3px 0 0 var(--card-side);
 }
 
 /* A card set on its list (design system kb-card): a neutral side, a soft shadow. */
