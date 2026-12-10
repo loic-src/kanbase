@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
@@ -11,6 +12,39 @@ import {
   getBoard,
   UNKNOWN_ID,
 } from './support/fixtures.js';
+
+/** A rich text of one paragraph, as the editor writes it. */
+const doc = (...texts: object[]) => ({
+  type: 'doc',
+  content: [{ type: 'paragraph', content: texts }],
+});
+const CONTEXT = {
+  type: 'doc',
+  content: [
+    {
+      type: 'heading',
+      attrs: { level: 3 },
+      content: [{ type: 'text', text: 'Contexte' }],
+    },
+    {
+      type: 'bulletList',
+      content: [
+        {
+          type: 'listItem',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'point ' },
+                { type: 'text', text: 'important', marks: [{ type: 'bold' }] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
 
 describe('Cards (e2e)', () => {
   let app: INestApplication<App>;
@@ -114,7 +148,7 @@ describe('Cards (e2e)', () => {
         .patch(`/cards/${card.id}`)
         .send({
           title: 'Rédiger les specs',
-          description: '## Contexte\n- point **important**',
+          description: CONTEXT,
           priority: 'HIGH',
           dueDate: '2026-12-24T00:00:00.000Z',
         })
@@ -123,10 +157,13 @@ describe('Cards (e2e)', () => {
       expect(res.body).toMatchObject({
         id: card.id,
         title: 'Rédiger les specs',
-        description: '## Contexte\n- point **important**',
+        description: CONTEXT,
         priority: 'HIGH',
         dueDate: '2026-12-24T00:00:00.000Z',
       });
+      const detail = await getBoard(ada, board.id);
+      expect(detail.lists[0].cards[0]).toMatchObject({ description: CONTEXT });
+      expect(detail.lists[0].cards[0]).not.toHaveProperty('legacyDescription');
     });
 
     it('clears the priority with null', async () => {
@@ -163,7 +200,10 @@ describe('Cards (e2e)', () => {
       const card = await createCard(todoId, 'Carte');
       await ada
         .patch(`/cards/${card.id}`)
-        .send({ description: 'texte', dueDate: '2026-12-24T00:00:00.000Z' })
+        .send({
+          description: doc({ type: 'text', text: 'texte' }),
+          dueDate: '2026-12-24T00:00:00.000Z',
+        })
         .expect(200);
 
       const res = await ada
@@ -172,6 +212,11 @@ describe('Cards (e2e)', () => {
         .expect(200);
 
       expect(res.body).toMatchObject({ description: null, dueDate: null });
+      // A SQL NULL, not the JSON value null.
+      const [row] = await app.get(PrismaService).$queryRaw<
+        { cleared: boolean }[]
+      >`SELECT "description_doc" IS NULL AS cleared FROM "Card" WHERE "id" = ${card.id}::uuid`;
+      expect(row.cleared).toBe(true);
     });
 
     it('reorders a card within its list', async () => {
@@ -266,7 +311,28 @@ describe('Cards (e2e)', () => {
       ['a non-boolean archived flag', { archived: 'yes' }],
       [
         'a description over 10000 characters',
-        { description: 'x'.repeat(10001) },
+        { description: doc({ type: 'text', text: 'x'.repeat(10001) }) },
+      ],
+      ['a description in Markdown', { description: '## Contexte' }],
+      ['an empty description', { description: { type: 'doc', content: [] } }],
+      [
+        'an image in the description',
+        {
+          description: {
+            type: 'doc',
+            content: [{ type: 'image', attrs: { src: 'https://x.fr/a.png' } }],
+          },
+        },
+      ],
+      [
+        'a javascript: link in the description',
+        {
+          description: doc({
+            type: 'text',
+            text: 'clic',
+            marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+          }),
+        },
       ],
     ])('returns 400 for %s', async (_label, body) => {
       const card = await createCard(todoId, 'Carte');

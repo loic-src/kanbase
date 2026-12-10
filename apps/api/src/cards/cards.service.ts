@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { positionAfter } from '../common/position.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { ListsService } from '../lists/lists.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateCardDto, UpdateCardDto } from './dto/card.dto.js';
@@ -25,7 +26,7 @@ export class CardsService {
   async update(
     userId: string,
     id: string,
-    { dueDate, ...data }: UpdateCardDto,
+    { dueDate, description, ...data }: UpdateCardDto,
   ) {
     const card = await this.findOwned(userId, id);
 
@@ -42,6 +43,13 @@ export class CardsService {
         ...data,
         ...(dueDate !== undefined && {
           dueDate: dueDate === null ? null : new Date(dueDate),
+        }),
+        // null clears the column (SQL NULL), not a JSON null.
+        ...(description !== undefined && {
+          description:
+            description === null
+              ? Prisma.DbNull
+              : (description as unknown as Prisma.InputJsonObject),
         }),
       },
     });

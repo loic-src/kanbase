@@ -1,6 +1,6 @@
 'use client';
 
-import type { Priority } from '@kanbase/shared';
+import { richTextPlainText, type Priority } from '@kanbase/shared';
 import { AlignLeft, CalendarDays, Clock, SquareCheck } from 'lucide-react';
 import { useFormatter, useNow, useTimeZone, useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -41,7 +41,7 @@ export function BoardCardItem({
   const timeZone = useTimeZone() ?? 'UTC';
   const done = card.checklist.filter((item) => item.done).length;
   const total = card.checklist.length;
-  const described = Boolean(card.description?.trim());
+  const described = richTextPlainText(card.description).trim() !== '';
 
   let due = null;
   if (card.dueDate !== null) {

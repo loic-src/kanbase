@@ -1,4 +1,4 @@
-import type { BoardDetail } from '@kanbase/shared';
+import { richTextPlainText, type BoardDetail } from '@kanbase/shared';
 import { matches } from '../../lib/fold';
 
 /** A card as GET /boards/:id returns it, with its checklist. */
@@ -27,6 +27,6 @@ export function visibleCards(
       !card.archived &&
       (keep.has(card.id) ||
         ((priority === 'ALL' || card.priority === priority) &&
-          matches(query, card.title, card.description))),
+          matches(query, card.title, richTextPlainText(card.description)))),
   );
 }

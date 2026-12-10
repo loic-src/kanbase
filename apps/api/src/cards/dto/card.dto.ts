@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   Priority,
   type CreateCardRequest,
+  type RichTextDoc,
   type UpdateCardRequest,
 } from '@kanbase/shared';
 import {
@@ -9,12 +10,11 @@ import {
   IsIn,
   IsISO8601,
   IsOptional,
-  IsString,
   IsUUID,
-  MaxLength,
 } from 'class-validator';
 import { Omittable } from '../../common/omittable.decorator.js';
 import { PositionField } from '../../common/position-field.decorator.js';
+import { RichTextField } from '../../common/rich-text-field.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
 
 const PRIORITIES = Object.values(Priority);
@@ -44,15 +44,8 @@ export class UpdateCardDto implements UpdateCardRequest {
   @TextField(200, 'Rédiger les specs')
   title?: string;
 
-  @ApiPropertyOptional({
-    nullable: true,
-    maxLength: 10000,
-    description: 'Markdown; null clears it.',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(10000)
-  description?: string | null;
+  @RichTextField()
+  description?: RichTextDoc | null;
 
   @ApiPropertyOptional({
     enum: PRIORITIES,

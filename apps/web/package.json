@@ -18,6 +18,10 @@
   "dependencies": {
     "@kanbase/shared": "*",
     "@tanstack/react-query": "^5.108.6",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "@tiptap/static-renderer": "3.35.2",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.88.0",
@@ -27,8 +31,6 @@
     "react": "^19.3.1",
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
     "sonner": "^2.0.8"
   },
   "devDependencies": {

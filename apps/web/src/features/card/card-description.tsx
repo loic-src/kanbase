@@ -1,23 +1,33 @@
 'use client';
 
-import type { Card } from '@kanbase/shared';
+import {
+  DESCRIPTION_MAX,
+  richTextLength,
+  type Card,
+  type RichTextDoc,
+} from '@kanbase/shared';
 import { AlignLeft, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
-import { Markdown } from '../../components/ui/markdown';
+import { RichText } from '../../components/ui/rich-text/rich-text';
+import {
+  RichTextEditor,
+  type RichTextHandle,
+} from '../../components/ui/rich-text/rich-text-editor';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
+import { RequestAlert } from '../auth/form-errors';
 import { useUpdateCard } from '../board/queries';
 import { CardSection } from './card-section';
 
-export const DESCRIPTION_MAX = 10000;
-
 /**
- * The card's description (design system Description), in Markdown: shown
- * rendered, with Edit; without one, « Ajouter une description… ». Editing
- * is in the Markdown source (the visual « Texte » mode comes later): Save
- * or Ctrl + Enter sends it (trimmed; emptied: null; unchanged: nothing),
+ * The card's description (design system Description), a rich text: shown
+ * as is, with Edit; without one, « Ajouter une description… ». Edited in
+ * the rich text editor: Save or Ctrl + Enter sends the document (emptied:
+ * null; untouched: nothing; over 10 000 characters or refused by the API:
+ * an error in the form),
  * Cancel or Escape puts it back without closing the modal.
  */
 export function CardDescription({
@@ -31,36 +41,49 @@ export function CardDescription({
   const update = useUpdateCard(boardId);
   const { fail, clear } = useFailureToast();
   const titleId = useId();
-  // The text being edited (null: not editing).
-  const [draft, setDraft] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
-  // Where the focus goes next: into the editor, or back to what opened it.
-  // A new object per request, so asking twice for the same place still runs.
-  const [focus, setFocus] = useState<{ to: 'editor' | 'opener' } | null>(null);
-  const editor = useRef<HTMLTextAreaElement>(null);
+  const [tooLong, setTooLong] = useState<number | null>(null);
+  // A text the API refused (not a technical failure): said in the form.
+  const [refused, setRefused] = useState<unknown>(null);
+  const editor = useRef<RichTextHandle | null>(null);
+  // The document as the editor first gave it: what « untouched » means.
+  const start = useRef<string | null>(null);
+  // Back to what opened the editor once it closes. A new object per
+  // request, so asking twice still runs.
+  const [focusOpener, setFocusOpener] = useState<object | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (focus?.to === 'editor') editor.current?.focus();
-    if (focus?.to === 'opener') opener.current?.focus();
-  }, [focus]);
+    if (focusOpener) opener.current?.focus();
+  }, [focusOpener]);
 
   const open = () => {
-    setDraft(card.description ?? '');
-    setFocus({ to: 'editor' });
+    editor.current = null;
+    setTooLong(null);
+    setRefused(null);
+    setEditing(true);
   };
   const close = () => {
-    setDraft(null);
-    setFocus({ to: 'opener' });
+    setEditing(false);
+    setTooLong(null);
+    setRefused(null);
+    setFocusOpener({});
   };
 
-  const save = (typed: string) => {
-    const description = typed.trim() || null;
-    if (description === card.description) {
+  const save = (description: RichTextDoc | null) => {
+    if (JSON.stringify(description) === start.current) {
       clear('cardDescription');
       close();
       return;
     }
+    const length = richTextLength(description);
+    if (length > DESCRIPTION_MAX) {
+      setTooLong(length);
+      return;
+    }
+    setTooLong(null);
+    setRefused(null);
     setSending(true);
     update
       .mutateAsync({ id: card.id, description })
@@ -71,22 +94,30 @@ export function CardDescription({
         },
         (reason: unknown) => {
           if (isTechnicalError(reason))
-            fail('cardDescription', () => save(typed));
+            fail('cardDescription', () => save(description));
+          else setRefused(reason);
         },
       )
       .finally(() => setSending(false));
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      if (!sending && draft !== null) save(draft);
-    } else if (event.key === 'Escape' && !sending) {
-      close();
-    }
+  const saveTyped = () => {
+    if (!sending && editor.current) save(editor.current.getDoc());
   };
 
-  const editing = draft !== null;
+  /** Ctrl/Cmd + Enter saves, Escape cancels; true when handled. */
+  const onKeyDown = (event: KeyboardEvent): boolean => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      saveTyped();
+      return true;
+    }
+    if (event.key === 'Escape' && !sending) {
+      close();
+      return true;
+    }
+    return false;
+  };
 
   return (
     <CardSection
@@ -105,31 +136,27 @@ export function CardDescription({
     >
       {editing ? (
         <>
-          <div className="flex flex-col rounded-md border border-line-strong bg-card focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-brand">
-            <div className="flex min-h-11 items-center border-b border-line px-2.5 py-1">
-              <span className="font-mono text-xs/4 text-ink-muted">
-                {t('descriptionHint')}
-              </span>
-            </div>
-            <textarea
-              ref={editor}
-              aria-labelledby={titleId}
-              maxLength={DESCRIPTION_MAX}
-              readOnly={sending}
-              value={draft}
-              // Escape here cancels the editing, not the modal.
-              data-own-escape=""
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={onKeyDown}
-              className="m-0 block min-h-45 w-full resize-y rounded-b-md border-0 bg-transparent px-3.5 py-3 font-mono text-[13px]/[22px] whitespace-pre-wrap text-ink outline-hidden"
-            />
-          </div>
+          <RichTextEditor
+            initialDoc={card.description}
+            labelledBy={titleId}
+            readOnly={sending}
+            onReady={(handle) => {
+              editor.current = handle;
+              start.current = JSON.stringify(handle.getDoc());
+              handle.focus();
+            }}
+            onKeyDown={onKeyDown}
+          />
+          {tooLong !== null && (
+            <Alert>{t('descriptionTooLong', { count: tooLong })}</Alert>
+          )}
+          {refused !== null && <RequestAlert error={refused} />}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="primary"
               size="sm"
               busy={sending}
-              onClick={() => save(draft)}
+              onClick={saveTyped}
             >
               {t('save')}
             </Button>
@@ -156,7 +183,7 @@ export function CardDescription({
           {t('addDescription')}
         </button>
       ) : (
-        <Markdown source={card.description} />
+        <RichText doc={card.description} />
       )}
     </CardSection>
   );

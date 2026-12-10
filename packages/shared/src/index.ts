@@ -1,3 +1,7 @@
+import type { RichTextDoc } from './rich-text.js';
+
+export * from './rich-text.js';
+
 /**
  * Types shared between the web app and the API.
  * Dates are ISO 8601 strings: this is what goes over the wire as JSON.
@@ -68,7 +72,8 @@ export interface Card {
   id: string;
   listId: string;
   title: string;
-  description: string | null;
+  /** Null when the card has none. */
+  description: RichTextDoc | null;
   /** Optional: null when the card has none. */
   priority: Priority | null;
   dueDate: string | null;

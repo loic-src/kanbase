@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { richDoc } from '../../test/rich-text';
 import { visibleCards, type BoardCard } from './card-filter';
 
 const card = (overrides: Partial<BoardCard>): BoardCard => ({
@@ -29,7 +30,11 @@ describe('visibleCards', () => {
 
   it('finds the query in the description too, case and accents ignored', () => {
     const cards = [
-      card({ id: 'a', title: 'Envoyer', description: 'Le DÉVIS signé' }),
+      card({
+        id: 'a',
+        title: 'Envoyer',
+        description: richDoc('Le DÉVIS', 'signé'),
+      }),
       card({ id: 'b', title: 'Autre' }),
     ];
     expect(ids(visibleCards(cards, { ...all, query: 'devis' }))).toEqual(['a']);
