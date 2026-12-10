@@ -242,6 +242,8 @@
     "itemText": "Item text",
     "renameItem": "Rename",
     "deleteItem": "Delete “{text}”",
+    "moveItem": "Move “{text}”",
+    "itemMoved": "{text}: position {position} of {total}",
     "descriptionTooLong": "The description is over 10,000 characters ({count, number})."
   },
   "RichText": {

@@ -339,3 +339,51 @@ test('a link to a card that no longer exists opens the board', async ({
     page.getByRole('heading', { level: 1, name: 'Lancement' }),
   ).toBeVisible();
 });
+
+test('reorders the checklist by the handles; the order survives a reload', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { cardId } = await boardWithCard(page);
+  for (const text of ['Devis', 'Plan', 'Traiteur']) {
+    const response = await page.request.post(`/api/cards/${cardId}/checklist`, {
+      data: { text },
+    });
+    expect(response.ok()).toBe(true);
+  }
+  await page.reload();
+  await page.getByRole('link', { name: 'Réserver la salle' }).click();
+  await expect(modal(page)).toBeFocused();
+  const items = modal(page).getByRole('listitem');
+  const handle = (text: string) =>
+    modal(page).getByRole('button', { name: `Déplacer « ${text} »` });
+
+  // By the pointer: Devis below Traiteur.
+  await items.filter({ hasText: 'Devis' }).hover();
+  const from = (await handle('Devis').boundingBox())!;
+  const to = (await items.filter({ hasText: 'Traiteur' }).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, from.y + 20, { steps: 3 });
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height * 0.8, {
+    steps: 10,
+  });
+  await page.mouse.up();
+  await expect(items).toHaveText(['Plan', 'Traiteur', 'Devis']);
+
+  // From the keyboard: Plan down one place, the focus kept on its handle.
+  await handle('Plan').focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(items).toHaveText(['Traiteur', 'Plan', 'Devis']);
+  await expect(handle('Plan')).toBeFocused();
+
+  await page.reload();
+  await expect(modal(page)).toBeVisible();
+  await expect(modal(page).getByRole('listitem')).toHaveText([
+    'Traiteur',
+    'Plan',
+    'Devis',
+  ]);
+  // The drop opened nothing else, and the modal stays.
+  await expect(page).toHaveURL(/card=/);
+});
