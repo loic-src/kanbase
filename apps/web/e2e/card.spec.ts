@@ -60,6 +60,9 @@ test('saves a changed title when the modal is closed with a click outside', asyn
   await signUp(page);
   await boardWithCard(page);
   await page.getByRole('link', { name: 'Réserver la salle' }).click();
+  // Ready, as a person would find it (the modal takes the focus); a click
+  // outside in its first milliseconds is not heard yet.
+  await expect(modal(page)).toBeFocused();
   const title = modal(page).getByRole('textbox', { name: 'Titre de la carte' });
   await title.fill('Réserver la grande salle');
   await page.mouse.click(10, 600);
