@@ -35,6 +35,8 @@ const column = (shown = cards, shownList = list) => (
     onCompose={() => {}}
     onCloseComposer={() => {}}
     onCardAdded={() => {}}
+    cardHref={(id) => `/boards/b1?card=${id}`}
+    onOpenCard={() => {}}
   />
 );
 

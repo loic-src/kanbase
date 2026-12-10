@@ -32,19 +32,41 @@ import { useBoard, useDeleteList, useUpdateList } from './queries';
 import { boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
+import { CardModal } from '../card/card-modal';
+import { findCard } from '../card/find-card';
+import { useOpenCard } from '../card/use-open-card';
+import { useNotice } from '../../lib/use-notice';
+
+/**
+ * After a card's modal, the focus goes back to the card, or to its list's
+ * « Ajouter une carte » when the card is no longer shown (filtered out,
+ * archived, moved or deleted).
+ */
+function focusCard(cardId: string, listId: string) {
+  const target =
+    document.querySelector<HTMLElement>(`[data-card-id="${cardId}"]`) ??
+    document.querySelector<HTMLElement>(`[data-add-card="${listId}"]`);
+  target?.focus();
+}
 
 /**
  * A board's page: its title, « … » menu (Modifier…, Supprimer) and
  * description (plain text, edited in « Modifier… » only), the card filter
  * (text, priority; not kept), then its lists as columns, where cards and
- * lists are added in place (one field open at a time). Cards cannot be
- * opened yet.
+ * lists are added in place (one field open at a time). A card opens in a
+ * modal at its own address (`?card=<id>`).
  */
 export function BoardPage({ id }: { id: string }) {
   const t = useTranslations('Board');
   const router = useRouter();
   const { data: user, error: meError } = useMe();
   const board = useBoard(id);
+  const { cardId, open: openCard, close: closeCard } = useOpenCard();
+  const notice = useNotice();
+  const tn = useTranslations('Notices');
+  // The card the modal itself deleted or sent to another board: no
+  // « Cette carte n'existe plus. » when it disappears.
+  const leaving = useRef<string | null>(null);
   const [query, setQuery] = useState('');
   const [priority, setPriority] = useState<PriorityFilter>('ALL');
   // The one field open on the board: 'list', or the id of a list.
@@ -105,6 +127,18 @@ export function BoardPage({ id }: { id: string }) {
     }
     shownTitle.current = title;
   }, [title, router]);
+
+  // A card in the address that is not on the board (deleted, another
+  // board's, garbage, or deleted elsewhere while open): the board stays,
+  // the address is cleaned. Not on a board from the cache being loaded
+  // again: the card may be newer than it.
+  const loaded = board.isFetching ? undefined : board.data;
+  useEffect(() => {
+    if (!loaded || !cardId || findCard(loaded, cardId)) return;
+    if (leaving.current !== cardId) notice(tn('cardMissing'));
+    leaving.current = null;
+    closeCard();
+  }, [loaded, cardId, closeCard, notice, tn]);
 
   if (!user) {
     // A 401 is on its way to the sign-in page (providers.tsx): show nothing.
@@ -217,6 +251,7 @@ export function BoardPage({ id }: { id: string }) {
   const movedIndex = lists.findIndex((list) => list.id === moved);
 
   const filter = { query, priority };
+  const opened = cardId ? findCard(data, cardId) : null;
   const returnFocus = () =>
     opener.current?.isConnected ? opener.current : addListButton.current;
 
@@ -303,6 +338,8 @@ export function BoardPage({ id }: { id: string }) {
             onCardAdded={(card) =>
               setAdded((current) => new Set(current).add(card.id))
             }
+            cardHref={(card) => `/boards/${id}?card=${card}`}
+            onOpenCard={openCard}
             actions={
               <ListActionsMenu
                 title={list.title}
@@ -353,6 +390,25 @@ export function BoardPage({ id }: { id: string }) {
           open={removeOpen}
           onOpenChange={setRemoveOpen}
           returnFocus={returnFocus}
+        />
+      )}
+      {opened && (
+        <CardModal
+          board={data}
+          card={opened.card}
+          list={opened.list}
+          onClose={closeCard}
+          onLeaving={() => {
+            const id = opened.card.id;
+            leaving.current = id;
+            return () => {
+              if (leaving.current === id) leaving.current = null;
+            };
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            focusCard(opened.card.id, opened.list.id);
+          }}
         />
       )}
       <DeleteBoardDialog

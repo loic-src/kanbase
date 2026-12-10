@@ -9,7 +9,10 @@ import {
   useBoard,
   useCreateCard,
   useCreateList,
+  useDeleteCard,
   useDeleteList,
+  useMoveCardToBoard,
+  useUpdateCard,
   useUpdateList,
 } from './queries';
 
@@ -206,6 +209,78 @@ describe('list and card requests', () => {
       await result.current.mutateAsync('l2');
     });
     expect(api).toHaveBeenCalledWith('/lists/l2', { method: 'DELETE' });
+    expect(paths().at(-1)).toBe('/boards/b1');
+  });
+});
+
+describe('card requests', () => {
+  it('changes a card, resolving once the board is loaded again', async () => {
+    answering(() => Promise.resolve({ id: 'c1' }));
+    const { result } = withBoard(() => useUpdateCard('b1'));
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await result.current.mutateAsync({ id: 'c1', priority: null });
+    });
+    expect(api).toHaveBeenCalledWith('/cards/c1', {
+      method: 'PATCH',
+      body: { priority: null },
+    });
+    expect(paths()).toEqual(['/boards/b1', '/cards/c1', '/boards/b1']);
+  });
+
+  it('loads the board again when the card is gone (404), then fails', async () => {
+    answering(() => Promise.reject(new ApiError(404, undefined)));
+    const { result } = withBoard(() => useUpdateCard('b1'));
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    let failed: unknown;
+    await act(async () => {
+      await result.current
+        .mutateAsync({ id: 'c1', title: 'X' })
+        .catch((error: unknown) => (failed = error));
+    });
+    expect(failed).toBeInstanceOf(ApiError);
+    await waitFor(() =>
+      expect(paths()).toEqual(['/boards/b1', '/cards/c1', '/boards/b1']),
+    );
+  });
+
+  it('moves a card to another board, loading both boards again', async () => {
+    api.mockImplementation((path) =>
+      path === '/cards/c1'
+        ? Promise.resolve({ id: 'c1' })
+        : Promise.resolve({ ...detail, id: path.slice('/boards/'.length) }),
+    );
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => {
+        useBoard('b1');
+        useBoard('b2');
+        return useMoveCardToBoard('b1');
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await result.current.mutateAsync({
+        id: 'c1',
+        listId: 'l9',
+        toBoardId: 'b2',
+      });
+    });
+    expect(api).toHaveBeenCalledWith('/cards/c1', {
+      method: 'PATCH',
+      body: { listId: 'l9' },
+    });
+    expect(paths().slice(3).sort()).toEqual(['/boards/b1', '/boards/b2']);
+  });
+
+  it('deletes a card; one already gone counts as deleted', async () => {
+    answering(() => Promise.reject(new ApiError(404, undefined)));
+    const { result } = withBoard(() => useDeleteCard('b1'));
+    await act(async () => {
+      await result.current.mutateAsync('c1');
+    });
+    expect(api).toHaveBeenCalledWith('/cards/c1', { method: 'DELETE' });
     expect(paths().at(-1)).toBe('/boards/b1');
   });
 });

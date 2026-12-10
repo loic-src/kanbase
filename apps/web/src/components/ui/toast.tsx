@@ -65,3 +65,15 @@ export function FailureToast({
     </div>
   );
 }
+
+/**
+ * Something that happened elsewhere than in view, without error (design
+ * system kb-toast--plain): inverted colours, no button, announced politely.
+ */
+export function InfoToast({ message }: { message: string }) {
+  return (
+    <output className="inline-flex min-h-11 w-max max-w-[min(520px,calc(100vw-32px))] items-center rounded-md bg-ink px-3.5 py-2 text-sm/5 font-medium text-paper shadow-toast">
+      {message}
+    </output>
+  );
+}

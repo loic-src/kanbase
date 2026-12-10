@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
 import { BoardCardItem } from './board-card-item';
@@ -26,10 +26,16 @@ const items = (done: number, total: number) =>
     position: i,
   }));
 
+const onOpen = vi.fn();
+
 function show(overrides: Partial<BoardCard> = {}, locale: 'fr' | 'en' = 'fr') {
   return renderIntl(
     <ul>
-      <BoardCardItem card={card(overrides)} />
+      <BoardCardItem
+        card={card(overrides)}
+        href="/boards/b1?card=c1"
+        onOpen={onOpen}
+      />
     </ul>,
     locale,
   );
@@ -38,6 +44,7 @@ function show(overrides: Partial<BoardCard> = {}, locale: 'fr' | 'en' = 'fr') {
 const text = () => screen.getByRole('listitem').textContent ?? '';
 
 beforeEach(() => {
+  onOpen.mockReset();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
 });
@@ -130,5 +137,27 @@ describe('BoardCardItem', () => {
     show({ priority: 'HIGH', dueDate: '2026-12-02T10:00:00.000Z' }, 'en');
     expect(screen.getByText('High')).toBeTruthy();
     expect(text()).toContain('Overdue · Dec 2');
+  });
+});
+
+describe('BoardCardItem, opening', () => {
+  it('is a link to the card, named by its title', () => {
+    show({ priority: 'HIGH' });
+    const link = screen.getByRole('link', { name: 'Envoyer le devis' });
+    expect(link.getAttribute('href')).toBe('/boards/b1?card=c1');
+  });
+
+  it('opens the card in place on a click', () => {
+    show();
+    fireEvent.click(screen.getByRole('link', { name: 'Envoyer le devis' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Ctrl+click to the browser (a new tab)', () => {
+    show();
+    fireEvent.click(screen.getByRole('link', { name: 'Envoyer le devis' }), {
+      ctrlKey: true,
+    });
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });

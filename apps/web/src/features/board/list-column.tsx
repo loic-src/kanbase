@@ -31,6 +31,8 @@ export function ListColumn({
   onCompose,
   onCloseComposer,
   onCardAdded,
+  cardHref,
+  onOpenCard,
   actions,
 }: {
   boardId: string;
@@ -40,6 +42,9 @@ export function ListColumn({
   onCompose: () => void;
   onCloseComposer: () => void;
   onCardAdded: (card: Card) => void;
+  /** A card's address, which opens it. */
+  cardHref: (cardId: string) => string;
+  onOpenCard: (cardId: string) => void;
   /** The list's « … » menu, at the end of its header. */
   actions?: ReactNode;
 }) {
@@ -84,7 +89,12 @@ export function ListColumn({
       {cards.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {cards.map((card) => (
-            <BoardCardItem key={card.id} card={card} />
+            <BoardCardItem
+              key={card.id}
+              card={card}
+              href={cardHref(card.id)}
+              onOpen={() => onOpenCard(card.id)}
+            />
           ))}
         </ul>
       )}
@@ -101,6 +111,7 @@ export function ListColumn({
       ) : (
         <Button
           ref={addButton}
+          data-add-card={list.id}
           variant="ghost"
           onClick={onCompose}
           className="w-full justify-start rounded-lg px-2 not-disabled:hover:bg-card not-disabled:hover:text-ink"

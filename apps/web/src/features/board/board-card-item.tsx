@@ -3,6 +3,8 @@
 import type { Priority } from '@kanbase/shared';
 import { AlignLeft, CalendarDays, Clock, SquareCheck } from 'lucide-react';
 import { useFormatter, useNow, useTimeZone, useTranslations } from 'next-intl';
+import Link from 'next/link';
+import type { MouseEvent } from 'react';
 import { Badge } from '../../components/ui/badge';
 import { cn } from '../../lib/utils';
 import type { BoardCard } from './card-filter';
@@ -19,10 +21,19 @@ const icon = 'size-3.5 shrink-0';
 /**
  * A card in its list (design system kb-card): its title, then the details
  * it has (no line without any): priority (optional), due date, checklist
- * progress and a sign of a description. Not clickable yet: the card modal
- * comes later.
+ * progress and a sign of a description. Its title is a link to the card's
+ * address that covers the whole card: a click opens the modal in place
+ * (`onOpen`), a middle click or Ctrl+click a new tab.
  */
-export function BoardCardItem({ card }: { card: BoardCard }) {
+export function BoardCardItem({
+  card,
+  href,
+  onOpen,
+}: {
+  card: BoardCard;
+  href: string;
+  onOpen: () => void;
+}) {
   const t = useTranslations('Board');
   const format = useFormatter();
   // Every minute: « En retard » appears at midnight on a page left open.
@@ -56,10 +67,20 @@ export function BoardCardItem({ card }: { card: BoardCard }) {
   }
 
   return (
-    <li className="card-relief mb-[3px] flex flex-col gap-2 rounded-lg border border-edge bg-card px-3 py-2.5 text-ink">
-      <span className="text-sm/5 font-semibold wrap-anywhere">
+    <li className="card-relief relative mb-[3px] flex flex-col gap-2 rounded-lg border border-edge bg-card px-3 py-2.5 text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+      <Link
+        href={href}
+        scroll={false}
+        data-card-id={card.id}
+        onClick={(event: MouseEvent) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          onOpen();
+        }}
+        className="text-sm/5 font-semibold text-ink no-underline wrap-anywhere outline-hidden after:absolute after:inset-0 after:rounded-lg"
+      >
         {card.title}
-      </span>
+      </Link>
       {(card.priority !== null || due || total > 0 || described) && (
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
           {card.priority !== null && (

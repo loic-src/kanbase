@@ -164,7 +164,14 @@
     "signup": "Le compte n’a pas pu être créé.",
     "retry": "Réessayer",
     "close": "Fermer",
-    "listColor": "La couleur de la liste n’a pas pu être changée."
+    "listColor": "La couleur de la liste n’a pas pu être changée.",
+    "cardTitle": "Le titre de la carte n’a pas pu être enregistré.",
+    "cardPriority": "La priorité de la carte n’a pas pu être changée.",
+    "cardDueDate": "L’échéance de la carte n’a pas pu être changée.",
+    "cardMove": "La carte n’a pas pu être déplacée.",
+    "cardArchive": "La carte n’a pas pu être archivée.",
+    "cardRestore": "La carte n’a pas pu être restaurée.",
+    "cardDelete": "La carte n’a pas pu être supprimée."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -175,5 +182,37 @@
     "GREEN": "Vert",
     "PINK": "Rose",
     "GRAY": "Gris"
+  },
+  "Notices": {
+    "cardMissing": "Cette carte n’existe plus.",
+    "cardMoved": "Carte déplacée vers {board} · {list}"
+  },
+  "Card": {
+    "inList": "Dans la liste <strong>{list}</strong>",
+    "close": "Fermer",
+    "archived": "Cette carte est archivée.",
+    "restore": "Restaurer",
+    "titleLabel": "Titre de la carte",
+    "priority": "Priorité",
+    "noPriority": "Aucune priorité",
+    "priorityNone": "Aucune",
+    "list": "Liste",
+    "otherBoard": "Autre tableau…",
+    "otherBoardTitle": "Autre tableau",
+    "backToLists": "Retour aux listes du tableau",
+    "searchBoard": "Rechercher un tableau",
+    "backToBoards": "Retour aux tableaux",
+    "listsRetry": "Impossible de charger les listes. Réessayer",
+    "loading": "Chargement…",
+    "archive": "Archiver",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer la carte ?",
+    "deleteText": "« {title} » et sa checklist seront supprimées définitivement. Pour la retirer du tableau sans la perdre, archivez-la.",
+    "deleteConfirm": "Supprimer la carte",
+    "cancel": "Annuler",
+    "dueDate": "Échéance",
+    "noDueDate": "Aucune échéance",
+    "clearDueDate": "Effacer l’échéance",
+    "pickDueDate": "Choisir l’échéance"
   }
 }

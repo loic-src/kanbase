@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOverdue } from './due-date';
+import { dueDateFromDay, dueDayOf, isOverdue } from './due-date';
 
 const PARIS = 'Europe/Paris';
 
@@ -44,4 +44,21 @@ describe('isOverdue', () => {
       ),
     ).toBe(false);
   });
+});
+
+describe('dueDateFromDay', () => {
+  it('stores the day at noon UTC', () => {
+    expect(dueDateFromDay('2026-12-18')).toBe('2026-12-18T12:00:00.000Z');
+  });
+});
+
+describe('dueDayOf', () => {
+  it.each(['Europe/Paris', 'UTC', 'Pacific/Honolulu', 'Pacific/Noumea'])(
+    'reads the same day back in %s',
+    (timeZone) => {
+      expect(dueDayOf(dueDateFromDay('2026-12-18'), timeZone)).toBe(
+        '2026-12-18',
+      );
+    },
+  );
 });

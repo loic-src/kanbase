@@ -7,7 +7,15 @@ import {
 } from '@testing-library/react';
 import type { Priority } from '@kanbase/shared';
 import { onlineManager } from '@tanstack/react-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { ME_KEY } from '../auth/session';
@@ -21,10 +29,17 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 vi.mock('../../i18n/locale-provider', () => ({ useChangeLocale: vi.fn() }));
 const replace = vi.fn();
 const refresh = vi.fn();
+let search = '';
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, refresh }),
+  usePathname: () => '/boards/b1',
+  useSearchParams: () => new URLSearchParams(search),
 }));
 const api = vi.mocked(apiFetch);
+// The card's address goes through the native History API (useOpenCard).
+let push: MockInstance;
+let replaceState: MockInstance;
+let back: MockInstance;
 
 const user = {
   id: 'u1',
@@ -106,6 +121,12 @@ beforeEach(() => {
   api.mockReset();
   replace.mockReset();
   refresh.mockReset();
+  push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
+  replaceState = vi
+    .spyOn(window.history, 'replaceState')
+    .mockImplementation(() => {});
+  back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+  search = '';
   stubMatchMedia(false);
 });
 
@@ -795,5 +816,311 @@ describe('BoardPage', () => {
         }),
       );
     });
+  });
+});
+
+describe('BoardPage, the card modal', () => {
+  const cardLink = (name: string) => screen.getByRole('link', { name });
+
+  it('opens a card in a modal at its own address', async () => {
+    await showBoard();
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog', {
+      name: 'Envoyer le devis',
+    });
+    expect(modal.textContent).toContain('Dans la liste À faire');
+    expect(
+      within(modal)
+        .getAllByRole('button')
+        .map((button) =>
+          button.getAttribute('aria-labelledby') ? button.textContent : null,
+        )
+        .filter(Boolean),
+    ).toEqual(['Haute', 'Aucune échéance', 'À faire']);
+    expect(push).toHaveBeenCalledWith(null, '', '/boards/b1?card=c1');
+  });
+
+  it('closes with Escape, going back, and gives the focus back to the card', async () => {
+    await showBoard();
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.keyDown(modal, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(cardLink('Envoyer le devis')),
+    );
+  });
+
+  it('opens an archived card from its link, saying it is archived', async () => {
+    search = 'card=c3';
+    answer({ '/auth/me': user, '/boards/b1': board });
+    renderIntl(<BoardPage id="b1" />);
+    const modal = await screen.findByRole('dialog', { name: 'Ancienne idée' });
+    expect(modal.textContent).toContain('Cette carte est archivée.');
+  });
+
+  it('cleans a link to a card that does not exist, and says so', async () => {
+    search = 'card=inconnue';
+    await showBoard();
+    await screen.findByText('Cette carte n’existe plus.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/boards/b1');
+  });
+
+  it('waits for a fresh board before saying a linked card is gone', async () => {
+    search = 'card=c99';
+    const fresh = {
+      ...board,
+      lists: board.lists.map((l) =>
+        l.id === 'l3'
+          ? { ...l, cards: [{ ...card('l3', 'Carte toute neuve'), id: 'c99' }] }
+          : l,
+      ),
+    };
+    answer({ '/auth/me': user, '/boards/b1': fresh });
+    renderIntl(<BoardPage id="b1" />, 'fr', {}, (queryClient) => {
+      queryClient.setQueryData(ME_KEY, user);
+      queryClient.setQueryData(['boards', 'b1'], board);
+    });
+    await screen.findByRole('dialog', { name: 'Carte toute neuve' });
+    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('closes when the card is deleted elsewhere while open', async () => {
+    search = 'card=c4';
+    answer({ '/auth/me': user, '/boards/b1': board });
+    const { queryClient } = renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('dialog', { name: 'Maquette de la galerie' });
+    act(() => {
+      queryClient.setQueryData(['boards', 'b1'], {
+        ...board,
+        lists: board.lists.map((l) => ({
+          ...l,
+          cards: l.cards.filter((c) => (c as { id: string }).id !== 'c4'),
+        })),
+      });
+    });
+    await screen.findByText('Cette carte n’existe plus.');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('puts the focus on the modal itself, not in the title', async () => {
+    await showBoard();
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    await waitFor(() => expect(document.activeElement).toBe(modal));
+  });
+
+  it('keeps the modal open on Escape in a changed title, which it undoes', async () => {
+    await showBoard();
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const title = await screen.findByRole('textbox', {
+      name: 'Titre de la carte',
+    });
+    title.focus();
+    fireEvent.change(title, { target: { value: 'Autre' } });
+    fireEvent.keyDown(title, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeDefined();
+    expect((title as HTMLTextAreaElement).value).toBe('Envoyer le devis');
+    fireEvent.keyDown(title, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('keeps the modal open when a new priority takes the card out of the filter', async () => {
+    await showBoard();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Priorité' })).getByRole(
+        'button',
+        { name: 'Haute' },
+      ),
+    );
+    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('dialog', { name: 'Envoyer le devis' });
+    const lowered = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.map((c) =>
+          (c as { id: string }).id === 'c1'
+            ? { ...(c as object), priority: 'LOW' }
+            : c,
+        ),
+      })),
+    };
+    answer({
+      '/auth/me': user,
+      '/boards/b1': lowered,
+      'PATCH /cards/c1': {},
+    });
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Priorité/ }), {
+      key: 'Enter',
+    });
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Basse' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /^Priorité/ }).textContent,
+      ).toContain('Basse'),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Envoyer le devis' }),
+    ).toBeDefined();
+  });
+
+  it('closes quietly once the card is sent to another board', async () => {
+    const without = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.filter((c) => (c as { id: string }).id !== 'c1'),
+      })),
+    };
+    const other = {
+      id: 'b2',
+      title: 'Comptabilité 2026',
+      description: null,
+      createdAt: '2026-12-03T10:00:00.000Z',
+      lists: [list('l9', 'À traiter', [])],
+    };
+    let moved = false;
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (path === '/boards') return Promise.resolve([board, other]);
+      if (path === '/boards/b2') return Promise.resolve(other);
+      if (init?.method === 'PATCH') {
+        moved = true;
+        return Promise.resolve({});
+      }
+      return Promise.resolve(moved ? without : board);
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('dialog');
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Liste/ }), {
+      key: 'Enter',
+    });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Autre tableau…' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Comptabilité 2026' }),
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'À traiter' }));
+    await screen.findByText(
+      'Carte déplacée vers Comptabilité 2026 · À traiter',
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+  });
+
+  it('archives the card, which stays open and editable, then restores it', async () => {
+    const archived = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.map((c) =>
+          (c as { id: string }).id === 'c1'
+            ? { ...(c as object), archived: true }
+            : c,
+        ),
+      })),
+    };
+    let state = board;
+    api.mockImplementation(
+      (path: string, init?: { method?: string; body?: unknown }) => {
+        if (path === '/auth/me') return Promise.resolve(user);
+        if (init?.method === 'PATCH') {
+          state = (init.body as { archived: boolean }).archived
+            ? archived
+            : board;
+          return Promise.resolve({});
+        }
+        return Promise.resolve(state);
+      },
+    );
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Archiver' }));
+    await within(modal).findByText('Cette carte est archivée.');
+    expect(api).toHaveBeenCalledWith('/cards/c1', {
+      method: 'PATCH',
+      body: { archived: true },
+    });
+    expect(
+      within(modal).queryByRole('button', { name: 'Archiver' }),
+    ).toBeNull();
+    fireEvent.click(
+      within(modal).getAllByRole('button', { name: 'Restaurer' })[0]!,
+    );
+    await waitFor(() =>
+      expect(within(modal).queryByText('Cette carte est archivée.')).toBeNull(),
+    );
+    expect(api).toHaveBeenCalledWith('/cards/c1', {
+      method: 'PATCH',
+      body: { archived: false },
+    });
+  });
+
+  it('still says a card is gone once its own deletion has failed', async () => {
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'DELETE')
+        return Promise.reject(new TypeError('Failed to fetch'));
+      return Promise.resolve(board);
+    });
+    const { queryClient } = renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Supprimer' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Supprimer la carte' }),
+    );
+    await screen.findByText('La carte n’a pas pu être supprimée.');
+    act(() => {
+      queryClient.setQueryData(['boards', 'b1'], {
+        ...board,
+        lists: board.lists.map((l) => ({
+          ...l,
+          cards: l.cards.filter((c) => (c as { id: string }).id !== 'c1'),
+        })),
+      });
+    });
+    await screen.findByText('Cette carte n’existe plus.');
+  });
+
+  it('deletes the card after asking, then gives the focus to its list', async () => {
+    const without = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.filter((c) => (c as { id: string }).id !== 'c1'),
+      })),
+    };
+    let gone = false;
+    api.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path === '/auth/me') return Promise.resolve(user);
+      if (init?.method === 'DELETE') {
+        gone = true;
+        return Promise.resolve(undefined);
+      }
+      return Promise.resolve(gone ? without : board);
+    });
+    renderIntl(<BoardPage id="b1" />);
+    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(cardLink('Envoyer le devis'));
+    const modal = await screen.findByRole('dialog');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Supprimer' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Supprimer la carte' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute('data-add-card')).toBe('l1'),
+    );
   });
 });
