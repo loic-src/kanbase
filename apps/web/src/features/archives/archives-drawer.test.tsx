@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
+import { richDoc } from '../../test/rich-text';
 import type { BoardCard } from '../card/find-card';
 import { ArchivesDrawer } from './archives-drawer';
 
@@ -334,5 +335,23 @@ describe('ArchivesDrawer', () => {
       expect(api).toHaveBeenCalledWith('/cards/b', { method: 'DELETE' }),
     );
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  it('shows where the description of a card holds the text searched', () => {
+    renderIntl(
+      drawer(
+        makeBoard([
+          card({
+            id: 'e',
+            title: 'Envoyer le dossier',
+            description: richDoc('Joindre le devis signé'),
+          }),
+        ]),
+      ),
+    );
+    fireEvent.change(search(), { target: { value: 'devis' } });
+    expect(rows()).toEqual(['Envoyer le dossier']);
+    expect(panel().textContent).toContain('Joindre le devis signé');
+    expect(panel().querySelector('mark')?.textContent).toBe('devis');
   });
 });

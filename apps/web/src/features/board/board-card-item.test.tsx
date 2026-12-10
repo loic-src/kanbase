@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
 import { richDoc } from '../../test/rich-text';
-import { BoardCardItem } from './board-card-item';
+import { BoardCardItem, CardQuery } from './board-card-item';
 import type { BoardCard } from './card-filter';
 
 const card = (overrides: Partial<BoardCard> = {}): BoardCard => ({
@@ -181,5 +181,31 @@ describe('BoardCardItem on a touch screen', () => {
     fireEvent.touchStart(link());
     fireEvent.mouseDown(link());
     expect(fireEvent.contextMenu(link())).toBe(true);
+  });
+
+  it('shows where its description holds the text searched', () => {
+    renderIntl(
+      <CardQuery value="devis">
+        <ul>
+          <BoardCardItem
+            card={card({
+              title: 'Envoyer le dossier',
+              description: richDoc('Joindre le devis signé'),
+            })}
+            href="/boards/b1?card=c1"
+            onOpen={onOpen}
+          />
+        </ul>
+      </CardQuery>,
+    );
+    expect(text()).toContain('Joindre le devis signé');
+    expect(
+      screen.getByRole('listitem').querySelector('mark')?.textContent,
+    ).toBe('devis');
+  });
+
+  it('does not show its description without a search', () => {
+    show({ description: richDoc('Joindre le devis signé') });
+    expect(text()).not.toContain('Joindre le devis signé');
   });
 });
