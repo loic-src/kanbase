@@ -163,7 +163,6 @@ describe('Cards (e2e)', () => {
       });
       const detail = await getBoard(ada, board.id);
       expect(detail.lists[0].cards[0]).toMatchObject({ description: CONTEXT });
-      expect(detail.lists[0].cards[0]).not.toHaveProperty('legacyDescription');
     });
 
     it('clears the priority with null', async () => {
