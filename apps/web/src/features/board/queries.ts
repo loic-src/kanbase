@@ -243,7 +243,10 @@ export function useToggleChecklistItem(boardId: string) {
 const byPosition = <T extends { position: number }>(items: T[]) =>
   items.toSorted((a, b) => a.position - b.position);
 
-/** The board with a card at `position` in `listId` (taken from its list). */
+/**
+ * The board with a card at `position` in `listId` (taken from its list);
+ * unchanged when that list is not on the board.
+ */
 function withCardAt(
   board: BoardDetail,
   id: string,
@@ -253,7 +256,8 @@ function withCardAt(
   const moved = board.lists
     .flatMap((list) => list.cards)
     .find((card) => card.id === id);
-  if (!moved) return board;
+  // A list gone meanwhile (deleted): the card stays where it is.
+  if (!moved || !board.lists.some((list) => list.id === listId)) return board;
   return {
     ...board,
     lists: board.lists.map((list) => {

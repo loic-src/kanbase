@@ -556,6 +556,38 @@ describe('moves', () => {
     expect(cached().lists[1]!.cards[0]!.title).toBe('Renommée');
   });
 
+  it('keeps the card where it is when its old list is gone by the failure', async () => {
+    const later = failLater();
+    const { client, result, cached, ids } = moving(
+      () => useMoveCard('b1'),
+      later.answer,
+    );
+    await loaded(client);
+    let move: Promise<unknown> = Promise.resolve();
+    act(() => {
+      move = result.current.mutateAsync({
+        id: 'c1',
+        listId: 'l2',
+        position: 0,
+      });
+    });
+    await waitFor(() =>
+      expect(ids(cached().lists[1]!.cards)).toEqual(['c1', 'c3']),
+    );
+    // Its old list deleted meanwhile.
+    act(() => {
+      client.setQueryData<Board>(['boards', 'b1'], (now) => ({
+        ...now!,
+        lists: now!.lists.filter((l) => l.id !== 'l1'),
+      }));
+    });
+    await act(async () => {
+      later.fail();
+      await move.catch(() => undefined);
+    });
+    expect(ids(cached().lists[0]!.cards)).toEqual(['c1', 'c3']);
+  });
+
   it('moves a list at once, and puts it back when the API fails', async () => {
     const later = failLater();
     const { client, result, cached, ids } = moving(
