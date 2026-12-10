@@ -184,3 +184,32 @@ test('on a phone, the menu and the board follow a list moved from its menu', asy
       .toBe('by its button');
   }
 });
+
+test('the fields to add a card and a list sit 8 px from their button', async ({
+  page,
+}) => {
+  await signUp(page);
+  await openNewBoard(page);
+  /** From the field's focus ring (it has the focus) to its Add button. */
+  const gap = () =>
+    page.locator('form').evaluate((form) => {
+      const field = form.querySelector('textarea, input')!;
+      const ringed = field.tagName === 'INPUT' ? field.parentElement! : field;
+      const style = getComputedStyle(ringed);
+      const ring =
+        parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      const button = form
+        .querySelector('button[type="submit"]')!
+        .getBoundingClientRect();
+      return button.top - ringed.getBoundingClientRect().bottom - ring;
+    });
+  await page
+    .getByRole('region', { name: 'À faire' })
+    .getByRole('button', { name: 'Ajouter une carte' })
+    .click();
+  const card = await gap();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Ajouter une liste' }).click();
+  expect(await gap()).toBe(card);
+  expect(card).toBe(8);
+});
