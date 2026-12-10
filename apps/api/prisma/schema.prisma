@@ -58,20 +58,17 @@ model List {
 }
 
 model Card {
-  id                String          @id @default(uuid()) @db.Uuid
-  listId            String          @db.Uuid
-  title             String
-  /// The rich text (Tiptap JSON); see src/common/rich-text.ts.
-  description       Json?           @map("description_doc")
-  /// The Markdown of before the rich text: read by the API of before only,
-  /// omitted by PrismaService. To drop once that API is gone.
-  legacyDescription String?         @map("description")
-  priority          Priority?
-  dueDate           DateTime?
-  position          Float
-  archived          Boolean         @default(false)
-  list              List            @relation(fields: [listId], references: [id], onDelete: Cascade)
-  checklist         ChecklistItem[]
+  id          String          @id @default(uuid()) @db.Uuid
+  listId      String          @db.Uuid
+  title       String
+  /// The rich text (Tiptap JSON); see packages/shared/src/rich-text.ts.
+  description Json?           @map("description_doc")
+  priority    Priority?
+  dueDate     DateTime?
+  position    Float
+  archived    Boolean         @default(false)
+  list        List            @relation(fields: [listId], references: [id], onDelete: Cascade)
+  checklist   ChecklistItem[]
 
   @@index([listId, position])
 }
