@@ -13,7 +13,7 @@ export function Highlighted({ text, query }: { text: string; query: string }) {
       {places.map(([start, end], i) => (
         <Fragment key={start}>
           {text.slice(places[i - 1]?.[1] ?? 0, start)}
-          <mark className="rounded-xs bg-brand/25 text-inherit dark:bg-brand/55">
+          <mark className="rounded-xs bg-accent-orange text-on-accent">
             {text.slice(start, end)}
           </mark>
         </Fragment>
