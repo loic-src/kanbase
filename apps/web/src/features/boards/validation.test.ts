@@ -29,4 +29,10 @@ describe('validateBoard', () => {
       },
     );
   });
+
+  it('counts the description without its surrounding spaces, as the API', () => {
+    expect(
+      validateBoard({ title: 'T', description: ` ${'d'.repeat(280)}\n ` }),
+    ).toEqual({});
+  });
 });

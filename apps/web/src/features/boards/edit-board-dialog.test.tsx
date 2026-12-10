@@ -49,6 +49,12 @@ describe('EditBoardDialog', () => {
     expect(document.activeElement).toBe(title());
   });
 
+  it('counts the description without its surrounding spaces', () => {
+    setup();
+    fireEvent.change(description(), { target: { value: '  Factures \n' } });
+    expect(screen.getByText('8 / 280')).toBeTruthy();
+  });
+
   it('starts empty when the board has no description', () => {
     setup({ ...compta, description: null });
     expect(description().value).toBe('');

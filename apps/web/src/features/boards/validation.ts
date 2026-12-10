@@ -10,7 +10,7 @@ export type BoardErrors = {
   description?: BoardFieldError;
 };
 
-/** The API trims the title; the description is counted as typed. */
+/** The API trims the title and the description before counting them. */
 export function validateBoard(values: {
   title: string;
   description: string;
@@ -21,7 +21,7 @@ export function validateBoard(values: {
   else if (title.length > TITLE_MAX) {
     errors.title = { key: 'tooLong', values: { max: TITLE_MAX } };
   }
-  if (values.description.length > DESCRIPTION_MAX) {
+  if (values.description.trim().length > DESCRIPTION_MAX) {
     errors.description = { key: 'tooLong', values: { max: DESCRIPTION_MAX } };
   }
   return errors;
