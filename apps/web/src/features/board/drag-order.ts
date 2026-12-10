@@ -97,3 +97,19 @@ export function keyboardTarget(
   const others = order.cards[beside]!.filter((id) => id !== cardId);
   return others[Math.min(index, others.length - 1)] ?? beside;
 }
+
+/**
+ * The order if the card were dropped now, over `overId`. Right after it
+ * entered another list by the card it is over (`entered`), it already shows
+ * where it lands; otherwise, it takes that card's place (or a list's end).
+ */
+export function landing(
+  order: Order,
+  cardId: string,
+  overId: string,
+  overIsList: boolean,
+  entered: string | null,
+): Order {
+  if (entered === overId) return order;
+  return moveCardOver(order, cardId, overId, overIsList);
+}

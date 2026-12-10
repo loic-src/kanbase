@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   keyboardTarget,
+  landing,
   moveCardOver,
   moveList,
   orderOf,
@@ -111,5 +112,26 @@ describe('keyboardTarget', () => {
 
   it('ignores other keys', () => {
     expect(keyboardTarget(order, 'a', 'a', 'KeyA')).toBeNull();
+  });
+});
+
+describe('landing', () => {
+  it('is where the card shows once it entered a list by this card', () => {
+    // b entered l2 below d: it shows after d, and lands there.
+    const entered = moveCardOver(order, 'b', 'd', false, true);
+    expect(landing(entered, 'b', 'd', false, 'd').cards.l2).toEqual(['d', 'b']);
+  });
+
+  it('within its list, takes the place of the card it is over', () => {
+    expect(landing(order, 'a', 'c', false, null).cards.l1).toEqual([
+      'b',
+      'c',
+      'a',
+    ]);
+    const entered = moveCardOver(order, 'b', 'd', false, true);
+    expect(landing(entered, 'b', 'd', false, null).cards.l2).toEqual([
+      'b',
+      'd',
+    ]);
   });
 });

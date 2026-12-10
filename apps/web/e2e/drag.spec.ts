@@ -95,6 +95,27 @@ test('moves a card to another list', async ({ page }) => {
   await expect(cardsOf(page, 'En cours')).toHaveText([/^Deux/, /^Quatre/]);
 });
 
+test('below a card of another list, a card is said and dropped after it', async ({
+  page,
+}) => {
+  await signUp(page);
+  await openBoard(page);
+  const live = page.locator('[id^="DndLiveRegion"]');
+  const a = (await card(page, 'Un').boundingBox())!;
+  const b = (await card(page, 'Quatre').boundingBox())!;
+  await page.mouse.move(a.x + 20, a.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 20, a.y + 30, { steps: 3 });
+  // Straight to below Quatre's middle (the card's top under it).
+  await page.mouse.move(b.x + 20, b.y + 50);
+  await page.mouse.move(b.x + 22, b.y + 51);
+  await expect(live).toHaveText('Carte Un : En cours, position 2 sur 2.');
+  await page.mouse.up();
+  await expect(cardsOf(page, 'En cours')).toHaveText([/^Quatre/, /^Un/]);
+  await page.reload();
+  await expect(cardsOf(page, 'En cours')).toHaveText([/^Quatre/, /^Un/]);
+});
+
 test('moves a card to an empty list', async ({ page }) => {
   await signUp(page);
   await openBoard(page);

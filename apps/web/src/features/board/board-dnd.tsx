@@ -44,6 +44,7 @@ import { CardPreview } from './board-card-item';
 import type { BoardCard } from './card-filter';
 import {
   keyboardTarget,
+  landing,
   moveCardOver,
   moveList,
   orderOf,
@@ -91,6 +92,7 @@ export function BoardDnd({
   const startOrder = useRef<Order | null>(null);
   // The drag's order for dnd-kit's callbacks (collisions, announcements).
   const orderNow = useRef<Order | null>(null);
+  const entered = useRef<string | null>(null);
   useLayoutEffect(() => {
     orderNow.current = order;
   }, [order]);
@@ -209,33 +211,40 @@ export function BoardDnd({
     startOrder.current = start;
     // At once: an arrow key may come before the next render.
     orderNow.current = start;
+    entered.current = null;
     setOrder(start);
     setActive({ id: String(active.id), type });
   };
 
   // Across lists, the card changes list as it goes (its new list makes
   // room for it); within a list, the sortable strategy does.
+  // `entered` is the card it entered another list by: right then, the card
+  // shows where it lands (see `landing`).
   const onDragOver = ({ active, over }: DragOverEvent) => {
     if (!over || typeOf(active.data) !== 'card') return;
-    setOrder((current) => {
-      if (!current) return current;
-      const overIsList = typeOf(over.data) === 'list';
-      const from = listOf(current, active.id);
-      const to = overIsList ? String(over.id) : listOf(current, over.id);
-      if (!from || !to || from === to) return current;
-      const translated = active.rect.current.translated;
-      const after =
-        !overIsList &&
-        !!translated &&
-        translated.top > over.rect.top + over.rect.height / 2;
-      return moveCardOver(
-        current,
-        String(active.id),
-        String(over.id),
-        overIsList,
-        after,
-      );
-    });
+    entered.current = null;
+    const current = orderNow.current;
+    if (!current) return;
+    const overIsList = typeOf(over.data) === 'list';
+    const from = listOf(current, active.id);
+    const to = overIsList ? String(over.id) : listOf(current, over.id);
+    if (!from || !to || from === to) return;
+    const translated = active.rect.current.translated;
+    const after =
+      !overIsList &&
+      !!translated &&
+      translated.top > over.rect.top + over.rect.height / 2;
+    const next = moveCardOver(
+      current,
+      String(active.id),
+      String(over.id),
+      overIsList,
+      after,
+    );
+    if (!overIsList) entered.current = String(over.id);
+    // At once: the announcement that follows reads it.
+    orderNow.current = next;
+    setOrder(next);
   };
 
   const sendCard = (move: { id: string; listId: string; position: number }) =>
@@ -263,18 +272,24 @@ export function BoardDnd({
     const id = String(active.id);
     if (typeOf(active.data) === 'list') {
       const final = moveList(current, id, String(over.id));
-      const position = droppedPosition(lists, id, final.lists.indexOf(id));
+      // The lists in the drag's order (the board may have reloaded since).
+      const position = droppedPosition(
+        start.lists.flatMap((listId) => listsById.get(listId) ?? []),
+        id,
+        final.lists.indexOf(id),
+      );
       if (position === null) return reset();
       setOrder(final);
       settling.current = true;
       sendList({ id, position });
       return;
     }
-    const final = moveCardOver(
+    const final = landing(
       current,
       id,
       String(over.id),
       typeOf(over.data) === 'list',
+      entered.current,
     );
     const listId = listOf(final, id);
     const list = listId && listsById.get(listId);
@@ -302,11 +317,12 @@ export function BoardDnd({
     const now = orderNow.current;
     const current =
       now &&
-      moveCardOver(
+      landing(
         now,
         String(id),
         String(over.id),
         typeOf(over.data) === 'list',
+        entered.current,
       );
     const listId = current && listOf(current, id);
     if (!current || !listId) return undefined;
