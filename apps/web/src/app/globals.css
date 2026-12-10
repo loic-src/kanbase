@@ -262,6 +262,14 @@
   }
 }
 
+/*
+ * The field that adds a card (design system kb-composer__card): a card's
+ * side, but it does not lift: it is typed in, not opened.
+ */
+@utility card-edge {
+  box-shadow: 0 3px 0 0 var(--card-side);
+}
+
 /* A card set on its list (design system kb-card): a neutral side, a soft shadow. */
 @utility card-relief {
   box-shadow:
