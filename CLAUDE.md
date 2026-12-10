@@ -25,7 +25,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 
 - **TDD** sur tout comportement : test rouge d'abord, pour la bonne raison, puis code minimal. La config (compose, Dockerfile, CI) se vérifie en lançant les commandes.
 - Tests e2e : routes sur un vrai Postgres, jamais de mock de Prisma ; app via `createTestApp` (`test/support/app.ts`, applique `configureApp()`). Base `kanbase_test`, créée et migrée par `test/support/global-setup.ts`, qui refuse toute base dont le nom ne finit pas par `_test`. Fichiers e2e en série.
-- Helpers e2e : `signUp(app, email?)` (agent avec cookie), `resetDb(app)` dans `beforeEach`, `createBoard` / `getBoard` (`test/support/fixtures.ts`). Rate limit : une app neuve par test (`login-rate-limit.e2e-spec.ts`) ; ailleurs, moins de 5 connexions par email et par fichier.
+- Helpers e2e : `signUp(app, email?)` (agent avec cookie), `resetDb(app)` dans `beforeEach`, `createBoard` / `getBoard` (`test/support/fixtures.ts`). Rate limit : une app neuve par test (`login-rate-limit.e2e-spec.ts`) ; ailleurs, moins de 5 connexions ratées par email et par fichier (les réussies ne comptent pas).
 - Chaque route métier a un test d'isolation : un 2e utilisateur reçoit 404 et la ressource reste intacte.
 - Imports relatifs ESM avec `.js`. Config globale (pipes, CORS, middlewares) dans `src/app.setup.ts`. Variables d'environnement validées dans `src/config/env.ts`, documentées dans `.env.example`, lues via `ConfigService<Env, true>`.
 - Vitest utilise `unplugin-swc` (métadonnées de décorateurs) ; hors de Nest, un fichier avec des décorateurs class-validator importe `reflect-metadata`.
@@ -80,7 +80,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 
 - Swagger sur `/docs` (le front relaie `/api/*`).
 - `GET /health` vérifie la base (`SELECT 1`, 2 s) : utilisé par le healthcheck de Railway et du compose.
-- Limite de connexion par couple IP + email (ni IP seule, le front relaie tout ; ni email seul, n'importe qui bloquerait un compte). Compteurs en mémoire : une seule instance de l'API.
+- Limite de connexion par couple IP + email (ni IP seule, le front relaie tout ; ni email seul, n'importe qui bloquerait un compte), sur les seuls échecs : une connexion réussie remet le compteur à zéro (`login-attempts.ts`). Compteurs en mémoire : une seule instance de l'API.
 - `trust proxy` = 1 (Railway), jamais plus : un client pourrait falsifier `X-Forwarded-For`. Derrière Vercel, l'API voit les serveurs de Vercel : le relais `proxy.ts` envoie l'IP du client avec `RELAY_SECRET` (même valeur des deux côtés), et l'API ne croit cette IP qu'avec le secret (`relayed-client-ip.middleware.ts`). Le relais n'est fiable que derrière Vercel.
 - Vercel déploie dès le push sur `main` (`apps/web/vercel.json` : installation à la racine, build sauté si ni le front, ni `shared`, ni le lockfile ne changent), avant la migration de la CI : une migration de données doit en tenir compte.
 - `RichText` dessine la description sans Tiptap (rendu maison des nœuds et marques acceptés par l'API) ; seul l'éditeur charge Tiptap, via `next/dynamic`. Un nœud ou une marque ajouté à l'éditeur doit l'être aussi à `RichText` et à `richTextProblem()`.

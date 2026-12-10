@@ -70,6 +70,27 @@ describe('Login rate limit (e2e)', () => {
     await login(EMAIL, PASSWORD, '198.51.100.7').expect(200);
   });
 
+  it('does not count successful sign-ins', async () => {
+    for (let i = 0; i < LIMIT + 2; i++) {
+      await login(EMAIL, PASSWORD).expect(200);
+    }
+  });
+
+  it('starts counting again after a successful sign-in', async () => {
+    await failLogins(LIMIT - 1);
+    await login(EMAIL, PASSWORD).expect(200);
+    await failLogins(LIMIT - 1);
+
+    await login(EMAIL, PASSWORD).expect(200);
+  });
+
+  it('does not count a request refused for its form (400)', async () => {
+    for (let i = 0; i < LIMIT + 1; i++) {
+      await login('not-an-email', PASSWORD).expect(400);
+    }
+    await login(EMAIL, PASSWORD).expect(200);
+  });
+
   it('does not limit registration', async () => {
     for (let i = 0; i < LIMIT + 1; i++) {
       await request(app.getHttpServer())
