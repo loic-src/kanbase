@@ -147,15 +147,18 @@ export function CardModal({
             <CardDescription boardId={board.id} card={card} />
             <Checklist boardId={board.id} card={card} />
           </div>
-          <div className="flex flex-[1_1_208px] flex-col gap-4">
+          <div className="@container flex flex-[1_1_208px] flex-col gap-4">
             <PrioritySelect boardId={board.id} card={card} />
             <DueDateField boardId={board.id} card={card} />
             <ListPicker board={board} card={card} onLeaving={onLeaving} />
-            <div className="flex flex-col gap-2 border-t border-line pt-4">
+            {/* Stacked in the side column; side by side and well apart
+                once the column takes the modal's width (a phone), so a
+                thumb aimed at one does not land on the other. */}
+            <div className="grid gap-2 border-t border-line pt-4 @[16rem]:grid-cols-2 @[16rem]:gap-4">
               {card.archived ? (
                 <Button
                   onClick={() => setArchived(false)}
-                  className="justify-start"
+                  className="justify-start @[16rem]:justify-center"
                 >
                   <ArchiveRestore aria-hidden strokeWidth={1.75} />
                   {t('restore')}
@@ -163,7 +166,7 @@ export function CardModal({
               ) : (
                 <Button
                   onClick={() => setArchived(true)}
-                  className="justify-start"
+                  className="justify-start @[16rem]:justify-center"
                 >
                   <Archive aria-hidden strokeWidth={1.75} />
                   {t('archive')}
@@ -172,7 +175,7 @@ export function CardModal({
               <Button
                 variant="danger"
                 onClick={() => setDeleting(true)}
-                className="justify-start"
+                className="justify-start @[16rem]:justify-center"
               >
                 <Trash2 aria-hidden strokeWidth={1.75} />
                 {t('delete')}
