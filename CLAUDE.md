@@ -29,7 +29,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - Chaque route métier a un test d'isolation : un 2e utilisateur reçoit 404 et la ressource reste intacte.
 - Imports relatifs ESM avec `.js`. Config globale (pipes, CORS, middlewares) dans `src/app.setup.ts`. Variables d'environnement validées dans `src/config/env.ts`, documentées dans `.env.example`, lues via `ConfigService<Env, true>`.
 - Vitest utilise `unplugin-swc` (métadonnées de décorateurs) ; hors de Nest, un fichier avec des décorateurs class-validator importe `reflect-metadata`.
-- Prisma 7 : `prisma.config.ts`, client dans `src/generated/prisma` (importer `../generated/prisma/client.js`), adaptateur `@prisma/adapter-pg`, accès via `PrismaService`.
+- Prisma 7 : `prisma.config.ts`, client dans `src/generated/prisma` (importer `../generated/prisma/client.js`), adaptateur `@prisma/adapter-pg`, accès via `PrismaService`. Sur une colonne `Json?`, `null` écrit le JSON `null` : effacer avec `Prisma.DbNull`.
 - **Auth** : `AuthGuard` global, `@Public()` pour les exceptions, `@CurrentUser()`. Jamais d'entité `User` brute : `UserResponseDto.from()`.
 - **Propriété** : toute requête filtre par l'utilisateur (directement ou via le tableau). Ressource d'un autre : 404, jamais 403. `:id` validés par `ParseUUIDPipe`.
 - **DTO** (`whitelist` + `forbidNonWhitelisted`) : `@TextField(max)` (trim, non vide), `@PositionField()` (sans position : `positionAfter(max)`), `@ColorField()`, `@Omittable()` pour un champ optionnel non nullable. `@IsOptional()` laisse passer `null` : seulement pour les champs effaçables (`description`, `priority`, `dueDate`). Pas de `PartialType()`.
@@ -56,6 +56,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - Échap dans un champ d'une modale Radix : `data-own-escape` sur le champ ou un ancêtre, lu par `onEscapeKeyDown`.
 - Une zone qui contient des `sr-only` doit être `relative`, sinon ils élargissent la page sur téléphone.
 - Radix pose l'écouteur de clic extérieur après un `setTimeout(0)` : en Playwright, attendre que la modale ait le focus.
+- Tiptap rend le focus au texte une frame plus tard (`focus()`) : dans un test, attendre que l'éditeur ait le focus avant d'ouvrir un popover Radix, sinon ce focus tardif le referme.
 
 ## Docker et CI
 

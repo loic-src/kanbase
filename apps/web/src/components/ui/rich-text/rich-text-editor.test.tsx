@@ -187,6 +187,9 @@ describe('RichTextEditor', () => {
     for (const name of ['Gras', 'Italique', 'Barré']) {
       fireEvent.click(tool(name));
     }
+    // Tiptap gives the focus back to the text a frame later: before that,
+    // it would land outside the link box, which would close.
+    await waitFor(() => expect(document.activeElement).toBe(box));
     fireEvent.click(tool('Lien'));
     const url = await screen.findByRole('textbox', { name: 'Adresse du lien' });
     fireEvent.change(url, { target: { value: 'kanbase.fr' } });
