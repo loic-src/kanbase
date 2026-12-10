@@ -153,7 +153,7 @@ export function BoardForm({
         value={description}
         onChange={(event) => setDescription(event.target.value)}
         error={message(errors.description)}
-        counter={`${description.length} / ${DESCRIPTION_MAX}`}
+        counter={`${description.trim().length} / ${DESCRIPTION_MAX}`}
       />
       <ColorSwatches
         className="mt-4 mb-4"
