@@ -344,7 +344,7 @@ test('reorders the checklist by the handles; the order survives a reload', async
   page,
 }) => {
   await signUp(page);
-  const { cardId } = await boardWithCard(page);
+  const { board, cardId } = await boardWithCard(page);
   for (const text of ['Devis', 'Plan', 'Traiteur']) {
     const response = await page.request.post(`/api/cards/${cardId}/checklist`, {
       data: { text },
@@ -376,6 +376,16 @@ test('reorders the checklist by the handles; the order survives a reload', async
   await page.keyboard.press('Alt+ArrowDown');
   await expect(items).toHaveText(['Traiteur', 'Plan', 'Devis']);
   await expect(handle('Plan')).toBeFocused();
+  // Moves are saved one after the other: wait until both are.
+  await expect
+    .poll(async () => {
+      const response = await page.request.get(`/api/boards/${board.id}`);
+      const saved = (await response.json()) as {
+        lists: { cards: { checklist: { text: string }[] }[] }[];
+      };
+      return saved.lists[0]!.cards[0]!.checklist.map((item) => item.text);
+    })
+    .toEqual(['Traiteur', 'Plan', 'Devis']);
 
   await page.reload();
   await expect(modal(page)).toBeVisible();

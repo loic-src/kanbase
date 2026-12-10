@@ -315,7 +315,7 @@ function withItemAt(
  * A move shown at once (drag and drop: the item stays where it is dropped).
  * `place` writes the move into the board, `before` reads where the item was;
  * a failure puts that one item back in the board as it is then (other
- * changes stay). The board is loaded again either way.
+ * changes stay). The board is loaded again after the last move.
  */
 function useOptimisticMove<V extends { id: string }, R>(
   boardId: string,
@@ -325,8 +325,13 @@ function useOptimisticMove<V extends { id: string }, R>(
 ) {
   const queryClient = useQueryClient();
   const key = boardKey(boardId);
+  const mutationKey = ['moves', boardId];
   return useMutation({
     mutationFn: send,
+    // One request at a time, in order (each still shows at once): quick
+    // moves (a key held down) are saved as made.
+    mutationKey,
+    scope: { id: `moves-${boardId}` },
     onMutate: async (variables: V) => {
       await queryClient.cancelQueries({ queryKey: key, exact: true });
       const board = queryClient.getQueryData<BoardDetail>(key);
@@ -339,8 +344,12 @@ function useOptimisticMove<V extends { id: string }, R>(
       const board = queryClient.getQueryData<BoardDetail>(key);
       if (board && old) queryClient.setQueryData(key, place(board, old));
     },
+    // Reloaded after the last move only: a reload between two would show
+    // the first one alone for a moment.
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: key, exact: true }),
+      queryClient.isMutating({ mutationKey }) === 1
+        ? queryClient.invalidateQueries({ queryKey: key, exact: true })
+        : undefined,
   });
 }
 

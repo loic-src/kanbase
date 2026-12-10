@@ -604,6 +604,51 @@ describe('moves', () => {
     expect(ids(items())).toEqual(['i1', 'i2']);
   });
 
+  it('sends quick moves one after the other, loading the board once at the end', async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    api.mockImplementation((path) =>
+      path === '/boards/b1'
+        ? Promise.resolve(board)
+        : new Promise((resolve) => answers.push(resolve)),
+    );
+    const { client, wrapper } = setup();
+    const { result } = renderHook(
+      () => {
+        useBoard('b1');
+        return useMoveChecklistItem('b1');
+      },
+      { wrapper },
+    );
+    await loaded(client);
+    const items = () =>
+      client
+        .getQueryData<Board>(['boards', 'b1'])!
+        .lists[0]!.cards[0]!.checklist.map((item) => item.id);
+    act(() => {
+      result.current.mutate({ id: 'i1', position: 3 });
+      result.current.mutate({ id: 'i1', position: 0 });
+    });
+    // Both shown at once, but the second waits for the first's answer.
+    await waitFor(() => expect(items()).toEqual(['i1', 'i2']));
+    expect(paths().filter((path) => path === '/checklist/i1')).toHaveLength(1);
+    await act(async () => {
+      answers[0]!({});
+    });
+    await waitFor(() =>
+      expect(paths().filter((path) => path === '/checklist/i1')).toHaveLength(
+        2,
+      ),
+    );
+    // No reload in between: it would show the first move only.
+    expect(paths().filter((path) => path === '/boards/b1')).toHaveLength(1);
+    await act(async () => {
+      answers[1]!({});
+    });
+    await waitFor(() =>
+      expect(paths().filter((path) => path === '/boards/b1')).toHaveLength(2),
+    );
+  });
+
   it('loads the board again once a move is saved', async () => {
     api.mockImplementation((path) =>
       path === '/boards/b1' ? Promise.resolve(board) : Promise.resolve({}),
