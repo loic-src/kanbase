@@ -72,7 +72,10 @@ test('opens a board from its tile and shows its lists and cards', async ({
   await signUp(page);
   await seedBoard(page);
   await page.reload();
-  await page.getByRole('link', { name: 'Site du studio' }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Site du studio' })
+    .click();
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Site du studio' }),
@@ -105,8 +108,12 @@ test('names the tab after the board, back and forth', async ({ page }) => {
   await signUp(page);
   await seedBoard(page);
   await page.reload();
-  const tile = page.getByRole('link', { name: 'Site du studio' });
-  const back = page.getByRole('link', { name: 'Mes tableaux' });
+  const tile = page
+    .getByRole('main')
+    .getByRole('link', { name: 'Site du studio' });
+  const back = page
+    .getByRole('navigation')
+    .getByRole('link', { name: /^Mes tableaux/ });
 
   await tile.click();
   await expect(page).toHaveTitle('Site du studio · Kanbase');

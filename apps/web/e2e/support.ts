@@ -17,7 +17,13 @@ export async function signUp(page: Page, email = uniqueEmail()) {
   await expect(page).toHaveURL('/boards');
 }
 
-/** Opens the account menu of the header. */
+/**
+ * The page beside the sidebar: its links and buttons can share their
+ * names with the sidebar's (a board, « Nouveau tableau »).
+ */
+export const appPage = (page: Page) => page.locator('[data-slot="app-page"]');
+
+/** Opens the account menu, at the sidebar's foot. */
 export async function openAccountMenu(page: Page) {
   await page.getByRole('button', { name: /^(Compte de|Account of) / }).click();
   return page.getByRole('menu');

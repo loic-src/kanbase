@@ -298,5 +298,18 @@
     "crashText": "This page couldn’t be shown. Try again, or go back to your boards.",
     "retry": "Try again",
     "back": "My boards"
+  },
+  "Sidebar": {
+    "navigation": "Navigation",
+    "collapse": "Collapse the sidebar",
+    "expand": "Expand the sidebar",
+    "openMenu": "Open the menu",
+    "closeMenu": "Close the menu",
+    "menu": "Menu",
+    "boards": "Boards",
+    "search": "Search for a board",
+    "clearSearch": "Clear the search",
+    "newBoard": "New board",
+    "noMatch": "No board"
   }
 }

@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test';
+import { appPage, signUp } from './support';
+
+async function createBoard(page: Page, title: string): Promise<string> {
+  const response = await page.request.post('/api/boards', {
+    data: { title, locale: 'fr' },
+  });
+  expect(response.ok()).toBe(true);
+  return ((await response.json()) as { id: string }).id;
+}
+
+const sidebar = (page: Page) =>
+  page.getByRole('navigation', { name: 'Navigation' });
+
+test('goes from board to board, the open one marked', async ({ page }) => {
+  await signUp(page);
+  await createBoard(page, 'Comptabilité 2026');
+  await createBoard(page, 'Site du studio photo');
+  await page.reload();
+
+  const nav = sidebar(page);
+  const home = nav.getByRole('link', { name: /^Mes tableaux/ });
+  await expect(home).toHaveAttribute('aria-current', 'page');
+  await expect(home).toContainText('2');
+  // In the order of « Mes tableaux »: newest first.
+  await expect(nav.getByRole('list').getByRole('link')).toHaveText([
+    'Site du studio photo',
+    'Comptabilité 2026',
+  ]);
+
+  await nav.getByRole('link', { name: 'Comptabilité 2026' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Comptabilité 2026' }),
+  ).toBeVisible();
+  await expect(
+    nav.getByRole('link', { name: 'Comptabilité 2026' }),
+  ).toHaveAttribute('aria-current', 'page');
+  await expect(home).not.toHaveAttribute('aria-current', 'page');
+
+  // A board created from the sidebar shows up there.
+  await nav.getByRole('button', { name: 'Nouveau tableau' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nouveau tableau' });
+  await dialog.getByLabel('Titre').fill('Prospection T1');
+  await dialog.getByRole('button', { name: 'Créer le tableau' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'Prospection T1' })).toBeVisible();
+  await expect(
+    nav.getByRole('button', { name: 'Nouveau tableau' }),
+  ).toBeFocused();
+});
+
+test('searches the boards by title', async ({ page }) => {
+  await signUp(page);
+  await createBoard(page, 'Comptabilité 2026');
+  await createBoard(page, 'Site du studio photo');
+  await page.reload();
+
+  const nav = sidebar(page);
+  await nav.getByRole('button', { name: 'Rechercher un tableau' }).click();
+  const field = nav.getByRole('searchbox', { name: 'Rechercher un tableau' });
+  await expect(field).toBeFocused();
+  await field.fill('compta');
+  await expect(nav.getByRole('list').getByRole('link')).toHaveText([
+    'Comptabilité 2026',
+  ]);
+  await field.fill('zzz');
+  await expect(nav.getByText('Aucun tableau')).toBeVisible();
+  await field.press('Escape');
+  await expect(field).toBeHidden();
+  await expect(nav.getByRole('list').getByRole('link')).toHaveCount(2);
+});
+
+test('collapses out of sight, and stays so after a reload', async ({
+  page,
+}) => {
+  await signUp(page);
+  const id = await createBoard(page, 'Site du studio photo');
+  await page.goto(`/boards/${id}`);
+
+  await sidebar(page)
+    .getByRole('button', { name: 'Replier la barre latérale' })
+    .click();
+  await expect(sidebar(page)).toHaveCount(0);
+  const expand = page.getByRole('button', {
+    name: 'Déplier la barre latérale',
+  });
+  await expect(expand).toBeFocused();
+  // The board takes the whole width.
+  const header = appPage(page);
+  expect((await header.boundingBox())?.x).toBe(0);
+
+  await page.reload();
+  await expect(expand).toBeVisible();
+  await expect(sidebar(page)).toHaveCount(0);
+  await expand.click();
+  await expect(sidebar(page)).toBeVisible();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('opens the sidebar as a menu, closed once a board is chosen', async ({
+    page,
+  }) => {
+    await signUp(page);
+    await createBoard(page, 'Site du studio photo');
+    await page.reload();
+
+    await expect(sidebar(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await expect(menu).toBeVisible();
+    await menu.getByRole('link', { name: 'Site du studio photo' }).click();
+    await expect(menu).toBeHidden();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Site du studio photo' }),
+    ).toBeVisible();
+    // Nothing wider than the phone.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+  });
+});

@@ -71,9 +71,6 @@ describe('BoardsPage', () => {
     expect(
       screen.getByRole('button', { name: 'Nouveau tableau' }),
     ).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Compte de Camille Martin' }),
-    ).toBeTruthy();
   });
 
   it('invites to create a first board', async () => {
