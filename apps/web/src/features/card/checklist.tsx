@@ -78,9 +78,9 @@ export function Checklist({
   const total = card.checklist.length;
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 5 },
-    }),
+    // Only the handle starts a drag, and it never scrolls the page
+    // (touch-none): a finger drags it at once, without a long press.
+    useSensor(TouchSensor, { activationConstraint: { distance: 5 } }),
   );
 
   const items = dropped?.on === card.checklist ? dropped.items : card.checklist;
@@ -407,17 +407,18 @@ function ChecklistRow({
           {item.text}
         </button>
       )}
-      <span className="flex gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+      {/* Always shown, 36 px: a phone has no hover to reveal them. */}
+      <span className="flex gap-0.5">
         <Button
           ref={(node) => {
             handle.current = node;
             setActivatorNodeRef(node);
           }}
           variant="ghost"
-          size="sm"
           icon
           aria-label={t('moveItem', { text: item.text })}
-          className="cursor-grab touch-manipulation"
+          // Held by a finger, it drags at once: the page scrolls elsewhere.
+          className="cursor-grab touch-none"
           {...listeners}
           onKeyDown={(event) => {
             if (!event.altKey) return;
@@ -430,7 +431,6 @@ function ChecklistRow({
         </Button>
         <Button
           variant="ghost"
-          size="sm"
           icon
           aria-label={t('deleteItem', { text: item.text })}
           onClick={destroy}
