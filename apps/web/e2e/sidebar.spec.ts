@@ -319,6 +319,31 @@ for (const { width, titles, rows } of [
     expect(await rowCount()).toBe(rows);
   });
 
+test('keeps the page headers as they are while it slides', async ({ page }) => {
+  // Between 1088 and 1280 px, the page is narrower than 1024 px beside the
+  // panel and wider beside the rail.
+  await page.setViewportSize({ width: 1152, height: 800 });
+  await signUp(page);
+  const id = await createBoard(page, 'Site du studio photo');
+  const nav = sidebar(page);
+  const header = appPage(page).locator('h1').locator('xpath=../..');
+  for (const path of ['/boards', `/boards/${id}`]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const open = (await header.boundingBox())!.height;
+    await nav
+      .getByRole('button', { name: 'Replier la barre latérale' })
+      .click();
+    await settled(nav);
+    expect((await header.boundingBox())!.height, path).toBe(open);
+    await nav
+      .getByRole('button', { name: 'Déplier la barre latérale' })
+      .click();
+    await settled(nav);
+    expect((await header.boundingBox())!.height, path).toBe(open);
+  }
+});
+
 test('switches at once when less motion is asked', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await signUp(page);
