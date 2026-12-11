@@ -54,10 +54,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     toggled.current = false;
     (collapsed ? expandButton : collapseButton).current?.focus();
   }, [collapsed]);
+  // It slides only once toggled here: not as the stored state is read on load.
+  const [sliding, setSliding] = useState(false);
   const toggle = (next: SidebarState) => {
     toggled.current = true;
+    setSliding(true);
     setState(next);
   };
+  // The content that comes in fades in as the sidebar slides; its width
+  // stays that of the sidebar at rest (less its border) while it does.
+  const content = (width: string) =>
+    cn(
+      'flex min-h-0 flex-1 shrink-0 flex-col',
+      width,
+      sliding && 'animate-in duration-200 fade-in-0 motion-reduce:animate-none',
+    );
 
   // A window widened past a phone's (a tablet turned): the menu, hidden
   // there, would leave its scrim's hold on the page.
@@ -79,43 +90,52 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav
           aria-label={t('navigation')}
           className={cn(
-            'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-card md:flex',
-            collapsed ? 'w-16 items-center' : 'w-64',
+            'sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-line bg-card md:flex',
+            collapsed ? 'w-16' : 'w-64',
+            sliding &&
+              'transition-[width] duration-200 ease-out motion-reduce:transition-none',
           )}
         >
           {collapsed ? (
-            <SidebarRail
-              user={user}
-              expandButton={
-                <Button
-                  ref={expandButton}
-                  variant="ghost"
-                  icon
-                  aria-label={t('expand')}
-                  aria-expanded={false}
-                  onClick={() => toggle('open')}
-                >
-                  <PanelLeftOpen aria-hidden strokeWidth={1.75} />
-                </Button>
-              }
-            />
+            <div
+              key="rail"
+              className={content('w-[calc(--spacing(16)-1px)] items-center')}
+            >
+              <SidebarRail
+                user={user}
+                expandButton={
+                  <Button
+                    ref={expandButton}
+                    variant="ghost"
+                    icon
+                    aria-label={t('expand')}
+                    aria-expanded={false}
+                    onClick={() => toggle('open')}
+                  >
+                    <PanelLeftOpen aria-hidden strokeWidth={1.75} />
+                  </Button>
+                }
+              />
+            </div>
           ) : (
-            <SidebarPanel
-              user={user}
-              closeButton={
-                <Button
-                  ref={collapseButton}
-                  variant="ghost"
-                  size="sm"
-                  icon
-                  aria-label={t('collapse')}
-                  aria-expanded
-                  onClick={() => toggle('collapsed')}
-                >
-                  <PanelLeftClose aria-hidden strokeWidth={1.75} />
-                </Button>
-              }
-            />
+            <div key="panel" className={content('w-[calc(--spacing(64)-1px)]')}>
+              <SidebarPanel
+                user={user}
+                closeButton={
+                  <Button
+                    ref={collapseButton}
+                    variant="ghost"
+                    size="sm"
+                    icon
+                    aria-label={t('collapse')}
+                    aria-expanded
+                    onClick={() => toggle('collapsed')}
+                  >
+                    <PanelLeftClose aria-hidden strokeWidth={1.75} />
+                  </Button>
+                }
+              />
+            </div>
           )}
         </nav>
         <div data-slot="app-page" className="flex min-w-0 flex-1 flex-col">

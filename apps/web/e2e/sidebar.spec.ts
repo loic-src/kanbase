@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appPage, signUp } from './support';
 
 async function createBoard(page: Page, title: string): Promise<string> {
@@ -11,6 +11,40 @@ async function createBoard(page: Page, title: string): Promise<string> {
 
 const sidebar = (page: Page) =>
   page.getByRole('navigation', { name: 'Navigation' });
+
+/** Its slide (and its content's fade) over. */
+const settled = (nav: Locator) =>
+  nav.evaluate((element) =>
+    Promise.all(
+      element.getAnimations({ subtree: true }).map((a) => a.finished),
+    ),
+  );
+
+/** The sidebar's width, read while it changes. */
+const widthNow = (nav: Locator) =>
+  nav.evaluate((element) => element.getBoundingClientRect().width);
+
+/** The sidebar's widths, frame by frame, while `act` runs and it settles. */
+async function widthsDuring(nav: Locator, act: () => Promise<void>) {
+  await nav.evaluate((element) => {
+    const widths: number[] = [];
+    (window as unknown as { widths: number[] }).widths = widths;
+    const start = performance.now();
+    const tick = () => {
+      widths.push(Math.round(element.getBoundingClientRect().width));
+      if (performance.now() - start < 1000) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await act();
+  await settled(nav);
+  return nav.evaluate(() =>
+    (window as unknown as { widths: number[] }).widths.slice(),
+  );
+}
+
+const between = (widths: number[]) =>
+  widths.some((width) => width > 64 && width < 256);
 
 test('goes from board to board, the open one marked', async ({ page }) => {
   await signUp(page);
@@ -87,7 +121,8 @@ test('collapses into a rail of badges, and stays so after a reload', async ({
     name: 'Déplier la barre latérale',
   });
   await expect(expand).toBeFocused();
-  // A 64 px rail; the page takes the rest.
+  // A 64 px rail once it has slid in; the page takes the rest.
+  await settled(sidebar(page));
   expect((await sidebar(page).boundingBox())?.width).toBe(64);
   expect((await appPage(page).boundingBox())?.x).toBe(64);
   const badges = sidebar(page).getByRole('list').getByRole('link');
@@ -114,6 +149,7 @@ test('collapses into a rail of badges, and stays so after a reload', async ({
   await expect(
     sidebar(page).getByRole('link', { name: /^Mes tableaux/ }),
   ).toBeVisible();
+  await settled(sidebar(page));
   expect((await sidebar(page).boundingBox())?.width).toBe(256);
 });
 
@@ -142,6 +178,53 @@ test('keeps the account in sight in a rail of many boards', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Tableau 1' }),
   ).toBeVisible();
+});
+
+test('slides between the panel and the rail, not on load', async ({ page }) => {
+  await signUp(page);
+  await createBoard(page, 'Site du studio photo');
+  await page.reload();
+  const nav = sidebar(page);
+  // Shown as it was left, without sliding.
+  expect(await nav.evaluate((element) => element.getAnimations().length)).toBe(
+    0,
+  );
+
+  const collapsing = await widthsDuring(nav, () =>
+    nav.getByRole('button', { name: 'Replier la barre latérale' }).click(),
+  );
+  expect(between(collapsing)).toBe(true);
+  expect(await widthNow(nav)).toBe(64);
+
+  const expanding = await widthsDuring(nav, () =>
+    nav.getByRole('button', { name: 'Déplier la barre latérale' }).click(),
+  );
+  expect(between(expanding)).toBe(true);
+  expect(await widthNow(nav)).toBe(256);
+
+  // Collapsed and reloaded: the rail at once.
+  await page.reload();
+  await nav.getByRole('button', { name: 'Replier la barre latérale' }).click();
+  await settled(nav);
+  await page.reload();
+  await expect(
+    nav.getByRole('button', { name: 'Déplier la barre latérale' }),
+  ).toBeVisible();
+  expect(await nav.evaluate((element) => element.getAnimations().length)).toBe(
+    0,
+  );
+});
+
+test('switches at once when less motion is asked', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signUp(page);
+  await page.reload();
+  const nav = sidebar(page);
+  const widths = await widthsDuring(nav, () =>
+    nav.getByRole('button', { name: 'Replier la barre latérale' }).click(),
+  );
+  expect(between(widths)).toBe(false);
+  expect(await widthNow(nav)).toBe(64);
 });
 
 test.describe('on a phone', () => {
