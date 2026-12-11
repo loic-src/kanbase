@@ -85,4 +85,4 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - Vercel déploie dès le push sur `main` (`apps/web/vercel.json` : installation à la racine, build sauté si ni le front, ni `shared`, ni le lockfile ne changent), avant la migration de la CI : une migration de données doit en tenir compte.
 - `RichText` dessine la description sans Tiptap (rendu maison des nœuds et marques acceptés par l'API) ; seul l'éditeur charge Tiptap, via `next/dynamic`. Un nœud ou une marque ajouté à l'éditeur doit l'être aussi à `RichText` et à `richTextProblem()`.
 - Filtre des cartes côté front ; `GET /boards/:id` renvoie tout, archivées comprises.
-- Pas d'icône de tableau (abandonnée le 2026-12-08) ; description de tableau en texte simple, modifiée seulement par « Modifier… ».
+- Pas d'icône de tableau (abandonnée le 2026-12-08) ; la pastille du rail (couleur + initiales, `boardInitials()`, nom complet en infobulle) n'en est pas une. Description de tableau en texte simple, modifiée seulement par « Modifier… ».
