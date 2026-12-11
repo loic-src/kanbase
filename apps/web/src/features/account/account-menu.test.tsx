@@ -5,6 +5,7 @@ import { useChangeLocale } from '../../i18n/locale-provider';
 import { apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { stubMatchMedia } from '../../test/match-media';
+import { TooltipProvider } from '../../components/ui/tooltip';
 import { AccountMenu } from './account-menu';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -43,6 +44,20 @@ describe('AccountMenu', () => {
       name: 'Compte de Camille Martin',
     });
     expect(button.textContent).toContain('CM');
+  });
+
+  it('shows the avatar alone when compact, opening the same menu', async () => {
+    renderIntl(
+      <TooltipProvider>
+        <AccountMenu user={camille} compact />
+      </TooltipProvider>,
+    );
+    const button = screen.getByRole('button', {
+      name: 'Compte de Camille Martin',
+    });
+    expect(button.textContent).toBe('CM');
+    open();
+    expect(await screen.findByText('camille.martin@exemple.fr')).toBeTruthy();
   });
 
   it('uses the email for an account without names', () => {

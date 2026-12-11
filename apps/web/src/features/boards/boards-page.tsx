@@ -9,9 +9,9 @@ import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
 import { SearchField } from '../../components/ui/search-field';
 import { ApiError } from '../../lib/api';
+import { useGridGlide } from '../../lib/grid-glide';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
-import { SidebarOpenButton } from '../navigation/app-shell';
 import { filterBoards, sortBoards } from './board-list';
 import { BoardSortMenu } from './board-sort-menu';
 import { BoardTile } from './board-tile';
@@ -26,6 +26,8 @@ import { useBoardSort } from './use-board-sort';
  * default), each with its « … » menu; or the first-run invitation.
  */
 export function BoardsPage() {
+  // The sidebar sliding changes the columns: the tiles glide to their place.
+  const glide = useGridGlide();
   const t = useTranslations('Boards');
   const locale = useLocale();
   const { data: user, error: meError } = useMe();
@@ -79,11 +81,11 @@ export function BoardsPage() {
   );
 
   return (
-    // The header follows the page's width (beside the sidebar), not the window's.
-    <div className="@container flex flex-1 flex-col">
+    // The header follows the window (xl: 1280 px, a 1024 px page beside the
+    // open sidebar), not the page: collapsing the sidebar leaves it as it is.
+    <div className="flex flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3 border-b border-line bg-paper px-6 py-5">
         <div className="flex flex-auto items-center gap-2.5">
-          <SidebarOpenButton />
           <h1 className="m-0 text-2xl/[30px] font-extrabold tracking-tight whitespace-nowrap">
             {t('title')}
           </h1>
@@ -97,16 +99,16 @@ export function BoardsPage() {
           )}
         </div>
         {all.length > 0 && (
-          // All on one line from 1024 px of page; narrower, under the title
+          // All on one line from a 1280 px window; narrower, under the title
           // and the button, the whole width (never the button alone on a line).
-          <search className="order-last flex w-full gap-3 @5xl:order-none @5xl:w-auto">
+          <search className="order-last flex w-full gap-3 xl:order-none xl:w-auto">
             <SearchField
               ref={searchInput}
               label={t('search')}
               clearLabel={t('clearSearch')}
               value={query}
               onValueChange={setQuery}
-              className="min-w-0 flex-1 @5xl:w-70 @5xl:flex-none"
+              className="min-w-0 flex-1 xl:w-70 xl:flex-none"
             />
             <BoardSortMenu sort={sort} onSortChange={setSort} />
           </search>
@@ -145,7 +147,10 @@ export function BoardsPage() {
           </div>
         )}
         {shown.length > 0 && (
-          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(256px,1fr))] gap-4 p-0">
+          <ul
+            ref={glide}
+            className="relative m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(256px,1fr))] gap-4 p-0"
+          >
             {shown.map((board) => (
               <BoardTile
                 key={board.id}

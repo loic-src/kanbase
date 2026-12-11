@@ -15,7 +15,6 @@ import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
-import { SidebarOpenButton } from '../navigation/app-shell';
 import { BoardActionsMenu } from '../boards/board-actions-menu';
 import { DeleteBoardDialog } from '../boards/delete-board-dialog';
 import { EditBoardDialog } from '../boards/edit-board-dialog';
@@ -281,13 +280,13 @@ export function BoardPage({ id }: { id: string }) {
     opener.current?.isConnected ? opener.current : addListButton.current;
 
   return (
-    // The header follows the page's width (beside the sidebar), not the window's.
-    <div className="@container flex flex-1 flex-col">
-      {/* From 1024 px of page the filters sit beside the title line, however
+    // The header follows the window (xl: 1280 px, a 1024 px page beside the
+    // open sidebar), not the page: collapsing the sidebar leaves it as it is.
+    <div className="flex flex-1 flex-col">
+      {/* From a 1280 px window the filters sit beside the title line, however
           long the description below; narrower, they come under it. */}
-      <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 py-5 @5xl:grid-cols-[minmax(0,1fr)_auto] @5xl:gap-x-4">
-        <div className="flex min-w-0 items-center gap-1 @5xl:col-start-1">
-          <SidebarOpenButton />
+      <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 py-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:gap-x-4">
+        <div className="flex min-w-0 items-center gap-1 xl:col-start-1">
           <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
             {data.title}
           </h1>
@@ -305,11 +304,11 @@ export function BoardPage({ id }: { id: string }) {
           />
         </div>
         {data.description && (
-          <p className="m-0 max-w-160 text-sm/5 text-ink-muted wrap-anywhere @5xl:col-start-1 @5xl:row-start-2">
+          <p className="m-0 max-w-160 text-sm/5 text-ink-muted wrap-anywhere xl:col-start-1 xl:row-start-2">
             {data.description}
           </p>
         )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 @5xl:col-start-2 @5xl:row-start-1 @5xl:mt-0 @5xl:self-center">
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 xl:col-start-2 xl:row-start-1 xl:mt-0 xl:self-center">
           <SearchField
             label={t('filter')}
             clearLabel={t('clearFilter')}

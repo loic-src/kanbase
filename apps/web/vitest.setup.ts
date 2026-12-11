@@ -27,3 +27,11 @@ const emptyRects = () =>
   Object.assign([], { item: () => null }) as unknown as DOMRectList;
 Range.prototype.getClientRects = emptyRects;
 Range.prototype.getBoundingClientRect = () => new DOMRect();
+
+// Nor does it resize anything: a ResizeObserver that never fires (the
+// grid of « Mes tableaux » watches its width to glide its tiles).
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
