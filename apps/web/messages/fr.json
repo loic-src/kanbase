@@ -2,7 +2,7 @@
   "Landing": {
     "signIn": "Se connecter",
     "signUp": "Créer un compte",
-    "title": "Vos projets, <em>une carte à la fois.</em>",
+    "title": "Voyez la suite, <em>d’un coup d’œil.</em>",
     "lead": "Kanbase est un kanban simple pour organiser vos projets : un tableau par projet, une liste par étape, des cartes que vous faites avancer. Rien à configurer, vous démarrez en une minute.",
     "shotAlt": "Un tableau Kanbase : les listes À faire, En cours et Terminé avec leurs cartes",
     "copyright": "© 2026 Kanbase",
@@ -34,7 +34,7 @@
     },
     "signup": {
       "title": "Créer un compte",
-      "subtitle": "Organisez vos projets, une carte à la fois.",
+      "subtitle": "Voyez la suite, d’un coup d’œil.",
       "submit": "Créer mon compte",
       "busy": "Création…",
       "haveAccount": "Déjà un compte ?",

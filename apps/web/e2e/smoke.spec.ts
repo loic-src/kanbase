@@ -9,7 +9,7 @@ test('shows the landing page, with its board, to a visitor', async ({
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Vos projets, une carte à la fois.',
+      name: 'Voyez la suite, d’un coup d’œil.',
     }),
   ).toBeVisible();
   const shot = page.getByRole('img', { name: /^Un tableau Kanbase/ }).first();
