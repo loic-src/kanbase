@@ -5,6 +5,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../components/ui/avatar';
+import { WithTooltip } from '../../components/ui/tooltip';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,9 +39,16 @@ const segOption =
  * The account menu (design system Menu), opened upwards from the
  * sidebar's foot (kb-sidebar__account: avatar, name, chevron): who is
  * signed in, the theme, the language (a step of its own that replaces the
- * menu), signing out.
+ * menu), signing out. `compact` (the sidebar rail): the avatar alone,
+ * named in a tooltip, the menu opening to its right.
  */
-export function AccountMenu({ user }: { user: User }) {
+export function AccountMenu({
+  user,
+  compact = false,
+}: {
+  user: User;
+  compact?: boolean;
+}) {
   const t = useTranslations('Account');
   const locale = useLocale() as Locale;
   const changeLocale = useChangeLocale();
@@ -71,22 +79,38 @@ export function AccountMenu({ user }: { user: User }) {
   }, [step]);
   const name = displayName(user);
   const hasName = name !== user.email;
+  const label = t('menuLabel', { name });
 
   return (
     <DropdownMenu onOpenChange={(open) => open || setStep('main')}>
-      <DropdownMenuTrigger
-        aria-label={t('menuLabel', { name })}
-        className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left text-sm/5 font-semibold text-ink hover:bg-column focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand data-[state=open]:bg-column"
+      {compact ? (
+        <WithTooltip label={label}>
+          <DropdownMenuTrigger
+            aria-label={label}
+            className="flex cursor-pointer rounded-full border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            <Avatar initials={initials(user)} className="size-9" />
+          </DropdownMenuTrigger>
+        </WithTooltip>
+      ) : (
+        <DropdownMenuTrigger
+          aria-label={label}
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left text-sm/5 font-semibold text-ink hover:bg-column focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand data-[state=open]:bg-column"
+        >
+          <Avatar initials={initials(user)} />
+          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <ChevronDown
+            aria-hidden
+            strokeWidth={1.75}
+            className="size-4 shrink-0 text-ink-muted"
+          />
+        </DropdownMenuTrigger>
+      )}
+      <DropdownMenuContent
+        side={compact ? 'right' : 'top'}
+        align={compact ? 'end' : 'start'}
+        className="w-58"
       >
-        <Avatar initials={initials(user)} />
-        <span className="min-w-0 flex-1 truncate">{name}</span>
-        <ChevronDown
-          aria-hidden
-          strokeWidth={1.75}
-          className="size-4 shrink-0 text-ink-muted"
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-58">
         {step === 'main' ? (
           <>
             <div className="flex items-center gap-3 p-2">
