@@ -71,6 +71,18 @@ describe('BoardTile', () => {
     expect(container.querySelector('p')).toBeNull();
   });
 
+  it('writes its title in its colour band, the date and description below', () => {
+    const { container } = inList(compta);
+    const band = container.querySelector('[data-slot="board-cover"]');
+    const link = screen.getByRole('link', { name: 'Comptabilité 2026' });
+    expect(band?.contains(link)).toBe(true);
+    expect(band?.getAttribute('aria-hidden')).toBeNull();
+    expect(band?.textContent).toBe('Comptabilité 2026');
+    expect(band?.nextElementSibling?.textContent).toBe(
+      'Créé le 12 nov. 2026Factures et notes de frais.',
+    );
+  });
+
   it('has no icon, only its colour band', () => {
     const { container } = inList(compta);
     expect(container.querySelector('li > :not(button) svg')).toBeNull();
