@@ -146,6 +146,23 @@ describe('SidebarPanel', () => {
     expect(screen.getByText('Aucun tableau')).toBeTruthy();
   });
 
+  it('marks the text searched in the titles found, as « Mes tableaux » does', async () => {
+    render();
+    await boardLinks();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Rechercher un tableau' }),
+    );
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'compta' },
+    });
+    const [found] = await boardLinks();
+    expect(found!.querySelector('mark')?.textContent).toBe('Compta');
+    expect(found!.textContent).toBe('Comptabilité 2026');
+
+    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+    await waitFor(() => expect(document.querySelector('mark')).toBeNull());
+  });
+
   it('closes the search with Escape, the boards all back', async () => {
     render();
     await boardLinks();

@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { BrandMark } from '../../components/brand-mark';
 import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
+import { Highlighted } from '../../components/ui/highlighted';
 import { SearchField } from '../../components/ui/search-field';
 import { colorHue } from '../../lib/colors';
 import { matches } from '../../lib/fold';
@@ -25,8 +26,8 @@ const rowClass =
 /**
  * What the sidebar holds (design system Sidebar), on a computer as on a
  * phone's menu: the brand and `closeButton`, « Mes tableaux », the boards
- * in the order of « Mes tableaux » (searched by title, one created with
- * « + »), the account menu at the foot. `onNavigate`: a link was followed.
+ * in the order of « Mes tableaux » (searched by title, the text searched
+ * marked, one created with « + »), the account menu at the foot. `onNavigate`: a link was followed.
  */
 export function SidebarPanel({
   user,
@@ -171,7 +172,9 @@ export function SidebarPanel({
                 }}
                 className={`${rowClass} min-h-8 rounded-r-md border-l-3 pr-2.5 pl-3 text-sm/5 font-medium text-ink-muted`}
               >
-                <span className="min-w-0 flex-1 truncate">{board.title}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  <Highlighted text={board.title} query={query} />
+                </span>
               </Link>
             </li>
           ))}

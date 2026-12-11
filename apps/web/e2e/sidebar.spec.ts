@@ -63,6 +63,8 @@ test('searches the boards by title', async ({ page }) => {
   await expect(nav.getByRole('list').getByRole('link')).toHaveText([
     'Comptabilité 2026',
   ]);
+  // The text searched is marked, as on « Mes tableaux ».
+  await expect(nav.locator('mark')).toHaveText('Compta');
   await field.fill('zzz');
   await expect(nav.getByText('Aucun tableau')).toBeVisible();
   await field.press('Escape');
