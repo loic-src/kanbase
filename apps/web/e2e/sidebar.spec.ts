@@ -215,6 +215,56 @@ test('slides between the panel and the rail, not on load', async ({ page }) => {
   );
 });
 
+test('glides the tiles of « Mes tableaux » to their new row as it slides', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signUp(page);
+  for (const title of ['Un', 'Deux', 'Trois', 'Quatre'])
+    await createBoard(page, title);
+  await page.reload();
+  const tiles = appPage(page).getByRole('list').getByRole('listitem');
+  // Three columns beside the panel, four beside the rail.
+  const first = tiles.first();
+  const last = tiles.last();
+  expect((await last.boundingBox())!.y).toBeGreaterThan(
+    (await first.boundingBox())!.y,
+  );
+
+  // Where the last tile is drawn, frame by frame: it never jumps.
+  await last.evaluate((tile) => {
+    const steps: { x: number; y: number }[] = [];
+    (window as unknown as { steps: typeof steps }).steps = steps;
+    const start = performance.now();
+    // Read once the frame is drawn: a ResizeObserver, which starts the
+    // glide, runs after requestAnimationFrame in the same frame.
+    const tick = () =>
+      setTimeout(() => {
+        const { x, y } = tile.getBoundingClientRect();
+        steps.push({ x, y });
+        if (performance.now() - start < 1000) requestAnimationFrame(tick);
+      });
+    requestAnimationFrame(tick);
+  });
+  await sidebar(page)
+    .getByRole('button', { name: 'Replier la barre latérale' })
+    .click();
+  await settled(sidebar(page));
+  await page.waitForTimeout(400);
+  const steps = await page.evaluate(
+    () => (window as unknown as { steps: { x: number; y: number }[] }).steps,
+  );
+  expect((await last.boundingBox())!.y).toBe((await first.boundingBox())!.y);
+  const jumps = steps
+    .slice(1)
+    .map((step, index) =>
+      Math.hypot(step.x - steps[index]!.x, step.y - steps[index]!.y),
+    );
+  // A row is about 130 px high and a column 270 px wide: a glide of 200 ms
+  // moves less than either in one frame.
+  expect(Math.max(...jumps)).toBeLessThan(120);
+});
+
 test('switches at once when less motion is asked', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await signUp(page);

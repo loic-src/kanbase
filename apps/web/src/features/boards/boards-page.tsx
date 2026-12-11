@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
 import { SearchField } from '../../components/ui/search-field';
 import { ApiError } from '../../lib/api';
+import { useGridGlide } from '../../lib/grid-glide';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
 import { filterBoards, sortBoards } from './board-list';
@@ -25,6 +26,8 @@ import { useBoardSort } from './use-board-sort';
  * default), each with its « … » menu; or the first-run invitation.
  */
 export function BoardsPage() {
+  // The sidebar sliding changes the columns: the tiles glide to their place.
+  const glide = useGridGlide();
   const t = useTranslations('Boards');
   const locale = useLocale();
   const { data: user, error: meError } = useMe();
@@ -143,7 +146,10 @@ export function BoardsPage() {
           </div>
         )}
         {shown.length > 0 && (
-          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(256px,1fr))] gap-4 p-0">
+          <ul
+            ref={glide}
+            className="relative m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(256px,1fr))] gap-4 p-0"
+          >
             {shown.map((board) => (
               <BoardTile
                 key={board.id}
