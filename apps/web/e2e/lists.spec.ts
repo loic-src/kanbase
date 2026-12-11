@@ -216,3 +216,21 @@ test('the fields to add a card and a list sit 8 px from their button', async ({
   expect(await gap()).toBe(card);
   expect(card).toBe(8);
 });
+
+test('draws each list’s slab 16 × 12, open or collapsed', async ({ page }) => {
+  await signUp(page);
+  await openNewBoard(page);
+  const size = async () => {
+    const box = (await list(page, 'À faire')
+      .locator('.list-slab')
+      .first()
+      .boundingBox())!;
+    return [box.width, box.height];
+  };
+  expect(await size()).toEqual([16, 12]);
+  await page.getByRole('button', { name: 'Replier la liste À faire' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Déplier la liste À faire' }),
+  ).toBeVisible();
+  expect(await size()).toEqual([16, 12]);
+});

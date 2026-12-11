@@ -74,3 +74,13 @@ describe('components', () => {
     }
   });
 });
+
+describe('list-slab', () => {
+  it("draws the logo's middle slab: isometric, rounded, 16 × 12", () => {
+    const slab = block(globals, '@utility list-slab');
+    expect(slab).toContain('width: 16px;');
+    expect(slab).toContain('height: 12px;');
+    expect(slab).toContain('matrix(.866 .5 -.866 .5 0 0)');
+    expect(slab).toContain("rx='6'");
+  });
+});
