@@ -6,9 +6,9 @@ function renderTip() {
   return render(
     <TooltipProvider>
       <WithTooltip label="Comptabilité 2026">
-        <a href="/boards/b1" aria-label="Comptabilité 2026">
+        <button type="button" aria-label="Comptabilité 2026">
           CO
-        </a>
+        </button>
       </WithTooltip>
     </TooltipProvider>,
   );
@@ -19,7 +19,7 @@ describe('WithTooltip', () => {
     renderTip();
     expect(screen.queryByText('Comptabilité 2026')).toBeNull();
     act(() => {
-      screen.getByRole('link').focus();
+      screen.getByRole('button').focus();
     });
     expect((await screen.findAllByText('Comptabilité 2026'))[0]).toBeTruthy();
   });
@@ -27,14 +27,14 @@ describe('WithTooltip', () => {
   it('keeps the trigger named by its own label', () => {
     renderTip();
     expect(
-      screen.getByRole('link', { name: 'Comptabilité 2026' }),
+      screen.getByRole('button', { name: 'Comptabilité 2026' }),
     ).toBeTruthy();
   });
 
   it('hides its label again on Escape', async () => {
     renderTip();
     act(() => {
-      screen.getByRole('link').focus();
+      screen.getByRole('button').focus();
     });
     await screen.findAllByText('Comptabilité 2026');
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
