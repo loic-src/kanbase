@@ -1,9 +1,24 @@
+import type { Locale } from '@kanbase/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
 import { BrandMark } from '../../components/brand-mark';
 import { buttonVariants } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
+import enDark from './shots/board-en-dark.png';
+import enLight from './shots/board-en-light.png';
+import frDark from './shots/board-fr-dark.png';
+import frLight from './shots/board-fr-light.png';
+
+/*
+ * Imported, not served from public/: each picture's address holds a hash
+ * of its content, so a new one (`npm run screenshots`) is never hidden by
+ * the old one in a cache.
+ */
+const SHOTS: Record<Locale, Record<'light' | 'dark', StaticImageData>> = {
+  en: { light: enLight, dark: enDark },
+  fr: { light: frLight, dark: frDark },
+};
 
 const SOURCE_CODE = 'https://github.com/loicnhz/kanbase';
 
@@ -35,11 +50,12 @@ function GitHubMark() {
  */
 export function LandingPage() {
   const t = useTranslations('Landing');
-  const locale = useLocale();
+  const locale = useLocale() as Locale;
   const shot = (theme: 'light' | 'dark') => (
     <Image
-      src={`/landing/board-${locale}-${theme}.png`}
+      src={SHOTS[locale][theme]}
       alt={t('shotAlt')}
+      // Given too: the unit tests load a picture as its address alone.
       width={2160}
       height={1350}
       priority
@@ -93,7 +109,8 @@ export function LandingPage() {
         </div>
       </main>
 
-      <footer className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 bg-card px-5 py-8 text-sm/5 text-ink-muted min-[960px]:px-14">
+      {/* Low: 16 px above and below, 8 px between lines once it wraps. */}
+      <footer className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 bg-card px-5 py-4 text-sm/5 text-ink-muted min-[960px]:px-14">
         <span className="flex items-center gap-2 font-extrabold tracking-[-0.03em] text-ink">
           <BrandMark className="size-6" />
           Kanbase

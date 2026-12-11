@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 /**
  * Takes the board shown on the landing page, in both languages and both
- * themes, into public/landing/board-<locale>-<theme>.png: the « Site du
+ * themes, into src/features/landing/shots/board-<locale>-<theme>.png: the « Site du
  * studio photo » board of the mockups, made through the API, its due
  * dates counted from today, with the mockups' other boards in the sidebar.
  * Run again whenever the board page or the sidebar changes.
@@ -304,7 +304,7 @@ for (const locale of ['fr', 'en'] as const) {
         (document.activeElement as HTMLElement | null)?.blur(),
       );
       await page.screenshot({
-        path: `public/landing/board-${locale}-${theme}.png`,
+        path: `src/features/landing/shots/board-${locale}-${theme}.png`,
       });
     }
     await context.close();
