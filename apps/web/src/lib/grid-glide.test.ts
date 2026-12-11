@@ -1,35 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { gridGlides } from './grid-glide';
+import { gridGlides, trackCount } from './grid-glide';
 
-// Tiles 100 wide and 50 high, 10 apart.
-const at = (column: number, row: number, width = 100) => ({
-  x: column * (width + 10),
-  y: row * 60,
+// Tiles 50 high, 10 apart, in `columns` columns of `width`.
+const layout = (columns: number, count: number, width: number) => ({
+  columns,
+  tiles: Array.from({ length: count }, (_, index) => ({
+    x: (index % columns) * (width + 10),
+    y: Math.floor(index / columns) * 60,
+    width,
+  })),
 });
 
 describe('gridGlides', () => {
-  it('moves each tile back to where it was when the columns change', () => {
-    const three = [at(0, 0), at(1, 0), at(2, 0), at(0, 1)];
-    const four = [at(0, 0, 80), at(1, 0, 80), at(2, 0, 80), at(3, 0, 80)];
-    expect(gridGlides(three, four)).toEqual([
-      { x: 0, y: 0 },
-      { x: 20, y: 0 },
-      { x: 40, y: 0 },
-      { x: -270, y: 60 },
+  it('takes each tile back to its place and width when the columns change', () => {
+    expect(gridGlides(layout(3, 4, 100), layout(4, 4, 80))).toEqual([
+      { x: 0, y: 0, width: 100 },
+      { x: 20, y: 0, width: 100 },
+      { x: 40, y: 0, width: 100 },
+      { x: -270, y: 60, width: 100 },
+    ]);
+  });
+
+  it('does so even when every tile stays in the first row', () => {
+    expect(gridGlides(layout(4, 2, 100), layout(5, 2, 80))).toEqual([
+      { x: 0, y: 0, width: 100 },
+      { x: 20, y: 0, width: 100 },
     ]);
   });
 
   it('leaves tiles that only stretch in their columns alone', () => {
-    const narrow = [at(0, 0, 100), at(1, 0, 100), at(0, 1, 100)];
-    const wide = [at(0, 0, 120), at(1, 0, 120), at(0, 1, 120)];
-    expect(gridGlides(narrow, wide)).toBeNull();
+    expect(gridGlides(layout(2, 3, 100), layout(2, 3, 120))).toBeNull();
   });
 
   it('leaves alone a grid whose tiles came or went', () => {
-    expect(gridGlides([at(0, 0), at(1, 0)], [at(0, 0)])).toBeNull();
+    expect(gridGlides(layout(2, 2, 100), layout(3, 1, 80))).toBeNull();
   });
 
-  it('leaves alone a grid without tiles, or a first layout', () => {
-    expect(gridGlides([], [])).toBeNull();
+  it('leaves alone a grid without tiles', () => {
+    expect(gridGlides(layout(2, 0, 100), layout(3, 0, 80))).toBeNull();
+  });
+});
+
+describe('trackCount', () => {
+  it('counts the columns of a computed grid template', () => {
+    expect(trackCount('256px 256px 256px')).toBe(3);
+    expect(trackCount('290.5px 290.5px')).toBe(2);
+    expect(trackCount('none')).toBe(0);
   });
 });

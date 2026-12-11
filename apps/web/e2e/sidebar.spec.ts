@@ -215,55 +215,109 @@ test('slides between the panel and the rail, not on load', async ({ page }) => {
   );
 });
 
-test('glides the tiles of « Mes tableaux » to their new row as it slides', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await signUp(page);
-  for (const title of ['Un', 'Deux', 'Trois', 'Quatre'])
-    await createBoard(page, title);
-  await page.reload();
-  const tiles = appPage(page).getByRole('list').getByRole('listitem');
-  // Three columns beside the panel, four beside the rail.
-  const first = tiles.first();
-  const last = tiles.last();
-  expect((await last.boundingBox())!.y).toBeGreaterThan(
-    (await first.boundingBox())!.y,
-  );
-
-  // Where the last tile is drawn, frame by frame: it never jumps.
-  await last.evaluate((tile) => {
-    const steps: { x: number; y: number }[] = [];
-    (window as unknown as { steps: typeof steps }).steps = steps;
+/**
+ * The longest move (place or width) a tile of `grid` makes from one drawn
+ * frame to the next while `act` runs and the sidebar settles.
+ */
+async function longestTileStep(
+  page: Page,
+  grid: Locator,
+  act: () => Promise<void>,
+) {
+  await grid.evaluate((list) => {
+    const frames: { x: number; y: number; width: number }[][] = [];
+    (window as unknown as { frames: typeof frames }).frames = frames;
     const start = performance.now();
     // Read once the frame is drawn: a ResizeObserver, which starts the
     // glide, runs after requestAnimationFrame in the same frame.
     const tick = () =>
       setTimeout(() => {
-        const { x, y } = tile.getBoundingClientRect();
-        steps.push({ x, y });
+        frames.push(
+          [...list.children].map((tile) => {
+            const { x, y, width } = tile.getBoundingClientRect();
+            return { x, y, width };
+          }),
+        );
         if (performance.now() - start < 1000) requestAnimationFrame(tick);
       });
     requestAnimationFrame(tick);
   });
-  await sidebar(page)
-    .getByRole('button', { name: 'Replier la barre latérale' })
-    .click();
+  await act();
   await settled(sidebar(page));
-  await page.waitForTimeout(400);
-  const steps = await page.evaluate(
-    () => (window as unknown as { steps: { x: number; y: number }[] }).steps,
+  await page.waitForTimeout(800);
+  const frames = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          frames: { x: number; y: number; width: number }[][];
+        }
+      ).frames,
   );
-  expect((await last.boundingBox())!.y).toBe((await first.boundingBox())!.y);
-  const jumps = steps
-    .slice(1)
-    .map((step, index) =>
-      Math.hypot(step.x - steps[index]!.x, step.y - steps[index]!.y),
-    );
-  // A row is about 130 px high and a column 270 px wide: a glide of 200 ms
-  // moves less than either in one frame.
-  expect(Math.max(...jumps)).toBeLessThan(120);
-});
+  return {
+    place: Math.max(
+      ...frames
+        .slice(1)
+        .flatMap((tiles, index) =>
+          tiles.map((tile, n) =>
+            Math.hypot(
+              tile.x - frames[index]![n]!.x,
+              tile.y - frames[index]![n]!.y,
+            ),
+          ),
+        ),
+    ),
+    width: Math.max(
+      ...frames
+        .slice(1)
+        .flatMap((tiles, index) =>
+          tiles.map((tile, n) =>
+            Math.abs(tile.width - frames[index]![n]!.width),
+          ),
+        ),
+    ),
+  };
+}
+
+for (const { width, titles, rows } of [
+  // Three columns beside the panel, four beside the rail: two rows each.
+  { width: 1280, titles: ['Un', 'Deux', 'Trois', 'Quatre', 'Cinq'], rows: 2 },
+  // Four columns, then five: one row, the tiles narrower.
+  { width: 1512, titles: ['Un', 'Deux', 'Trois', 'Quatre'], rows: 1 },
+])
+  test(`glides the tiles of « Mes tableaux » to their new place as it slides (${width} px, ${titles.length} boards)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await signUp(page);
+    for (const title of titles) await createBoard(page, title);
+    await page.reload();
+    const grid = appPage(page).getByRole('list');
+    const tiles = grid.getByRole('listitem');
+    await expect(tiles).toHaveCount(titles.length);
+    const rowCount = async () =>
+      new Set(
+        await tiles.evaluateAll((all) =>
+          all.map((tile) => tile.getBoundingClientRect().y),
+        ),
+      ).size;
+    expect(await rowCount()).toBe(rows);
+    const nav = sidebar(page);
+
+    // A column is about 270 px wide and a row 130 px high: a glide of
+    // 200 ms moves less than either in one frame, and the sidebar, sliding
+    // 192 px, stretches a tile by less than 30 px a frame.
+    for (const button of [
+      'Replier la barre latérale',
+      'Déplier la barre latérale',
+    ]) {
+      const step = await longestTileStep(page, grid, () =>
+        nav.getByRole('button', { name: button }).click(),
+      );
+      expect(step.place, button).toBeLessThan(120);
+      expect(step.width, button).toBeLessThan(30);
+    }
+    expect(await rowCount()).toBe(rows);
+  });
 
 test('switches at once when less motion is asked', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
