@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { openAccountMenu, signUp } from './support';
 
 // The landing page's title, in each language.
-const FRENCH = 'Vos projets, une carte à la fois.';
+const FRENCH = 'Voyez la suite, d’un coup d’œil.';
 const ENGLISH = "Know what's next, at a glance.";
 
 test.describe('with a French browser', () => {

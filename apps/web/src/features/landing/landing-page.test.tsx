@@ -7,8 +7,8 @@ describe('LandingPage', () => {
   it('says what Kanbase is, the end of its title set apart', () => {
     renderIntl(<LandingPage />);
     const title = screen.getByRole('heading', { level: 1 });
-    expect(title.textContent).toBe('Vos projets, une carte à la fois.');
-    expect(title.querySelector('em')?.textContent).toBe('une carte à la fois.');
+    expect(title.textContent).toBe('Voyez la suite, d’un coup d’œil.');
+    expect(title.querySelector('em')?.textContent).toBe('d’un coup d’œil.');
     expect(
       screen.getByText(/un tableau par projet, une liste par étape/),
     ).toBeTruthy();
