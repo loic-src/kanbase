@@ -465,3 +465,68 @@ test('Archive and Delete sit well apart: side by side on a phone, stacked in the
     computer.remove.y - (computer.archive.y + computer.archive.height),
   ).toBeGreaterThanOrEqual(16);
 });
+
+test.describe('on a touch phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('moves a checklist item by its handle and deletes one, no hover needed', async ({
+    page,
+  }) => {
+    await signUp(page);
+    const { board, cardId } = await boardWithCard(page);
+    for (const text of ['Devis', 'Plan', 'Traiteur']) {
+      const response = await page.request.post(
+        `/api/cards/${cardId}/checklist`,
+        { data: { text } },
+      );
+      expect(response.ok()).toBe(true);
+    }
+    await page.goto(`/boards/${board.id}?card=${cardId}`);
+    await expect(modal(page)).toBeFocused();
+    const items = modal(page).getByRole('listitem');
+    const handle = modal(page).getByRole('button', {
+      name: 'Déplacer « Devis »',
+    });
+    const bin = modal(page).getByRole('button', {
+      name: 'Supprimer « Plan »',
+    });
+    // Shown without hover, big enough for a finger.
+    const opacity = () =>
+      bin.evaluate((button) => {
+        let shown = 1;
+        for (let at: Element | null = button; at; at = at.parentElement)
+          shown *= Number(getComputedStyle(at).opacity);
+        return shown;
+      });
+    // (Measured once the modal's opening fade and zoom are over.)
+    await expect.poll(opacity).toBe(1);
+    await expect
+      .poll(async () => (await bin.boundingBox())!.height)
+      .toBeGreaterThanOrEqual(36);
+
+    // A finger drags the handle at once (no long press): Devis below Traiteur.
+    const from = (await handle.boundingBox())!;
+    const to = (await items.filter({ hasText: 'Traiteur' }).boundingBox())!;
+    const x = from.x + from.width / 2;
+    const touch = await page.context().newCDPSession(page);
+    const at = (y: number) => [{ x, y }];
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: at(from.y + from.height / 2),
+    });
+    for (const y of [from.y + 20, to.y + to.height / 2, to.y + to.height * 0.8])
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: at(y),
+      });
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await expect(items).toHaveText(['Plan', 'Traiteur', 'Devis']);
+
+    await page.waitForTimeout(100);
+    await bin.tap();
+    await expect(items).toHaveText(['Traiteur', 'Devis']);
+  });
+});

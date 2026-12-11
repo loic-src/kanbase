@@ -55,6 +55,17 @@ describe('Checklist', () => {
     expect(box('Maquette').checked).toBe(false);
   });
 
+  it('always shows each item’s handle and bin, big enough for a finger', () => {
+    // A phone has no hover: what shows only on hover is out of sight there.
+    show();
+    for (const name of ['Déplacer « Maquette »', 'Supprimer « Maquette »']) {
+      const button = screen.getByRole('button', { name });
+      expect(button.closest('[class*="opacity-0"]')).toBeNull();
+      expect(button.className).toMatch(/\bh-9\b/);
+      expect(button.className).toMatch(/\bw-9\b/);
+    }
+  });
+
   it('shows no count and only « Ajouter un élément » without items', () => {
     show([]);
     const section = screen.getByRole('region', { name: 'Checklist' });
