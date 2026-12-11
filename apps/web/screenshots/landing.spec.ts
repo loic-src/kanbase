@@ -1,10 +1,12 @@
+import { COLORS } from '@kanbase/shared';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 /**
  * Takes the board shown on the landing page, in both languages and both
  * themes, into public/landing/board-<locale>-<theme>.png: the « Site du
  * studio photo » board of the mockups, made through the API, its due
- * dates counted from today. Run again whenever the board page changes.
+ * dates counted from today, with the mockups' other boards in the sidebar.
+ * Run again whenever the board page or the sidebar changes.
  */
 
 type Locale = 'fr' | 'en';
@@ -197,6 +199,31 @@ async function ok<T>(
   return (await answer.json()) as T;
 }
 
+/**
+ * The sidebar's other boards, each with its design system hue, made after
+ * the board shown: newest first, it closes the list, as in the mockups.
+ */
+const OTHER_BOARDS: Record<Locale, [title: string, hue: number][]> = {
+  fr: [
+    ['Comptabilité 2026', 5],
+    ['Refonte du portfolio', 4],
+    ['Appli de réservation', 3],
+    ['Prospection T1', 6],
+    ['Boutique Maison Fleur', 7],
+    ['Veille et formation', 8],
+    ['Lancement de la newsletter', 2],
+  ],
+  en: [
+    ['Accounts 2026', 5],
+    ['Portfolio redesign', 4],
+    ['Booking app', 3],
+    ['Q1 prospecting', 6],
+    ['Maison Fleur shop', 7],
+    ['Research and training', 8],
+    ['Newsletter launch', 2],
+  ],
+};
+
 /** Makes the board through the API (signed in on `request`); its id. */
 async function makeBoard(request: APIRequestContext, locale: Locale) {
   const data = BOARD[locale];
@@ -259,6 +286,12 @@ for (const locale of ['fr', 'en'] as const) {
       }),
     );
     const id = await makeBoard(page.request, locale);
+    for (const [title, hue] of OTHER_BOARDS[locale])
+      await ok(
+        page.request.post('/api/boards', {
+          data: { title, locale, color: COLORS[hue - 1] },
+        }),
+      );
     for (const theme of ['light', 'dark'] as Theme[]) {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(`/boards/${id}`);

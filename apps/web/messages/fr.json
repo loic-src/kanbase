@@ -298,5 +298,18 @@
     "crashText": "Cette page n’a pas pu s’afficher. Réessayez, ou revenez à vos tableaux.",
     "retry": "Réessayer",
     "back": "Mes tableaux"
+  },
+  "Sidebar": {
+    "navigation": "Navigation",
+    "collapse": "Replier la barre latérale",
+    "expand": "Déplier la barre latérale",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "menu": "Menu",
+    "boards": "Tableaux",
+    "search": "Rechercher un tableau",
+    "clearSearch": "Effacer la recherche",
+    "newBoard": "Nouveau tableau",
+    "noMatch": "Aucun tableau"
   }
 }

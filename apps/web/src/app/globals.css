@@ -34,6 +34,8 @@
   /* Design system colours */
   --color-paper: var(--paper);
   --color-column: var(--column);
+  /* Sidebar hover: halfway to column, never mistaken for the page shown. */
+  --color-column-soft: color-mix(in srgb, var(--column) 50%, var(--card));
   --color-card: var(--card);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
@@ -88,6 +90,8 @@
   --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.24);
   /* Side panels (design system kb-drawer): stronger in dark. */
   --shadow-drawer: -16px 0 48px var(--drawer-shade);
+  /* The phone's menu, from the left over a scrim (design system kb-sidebar--drawer). */
+  --shadow-drawer-left: 16px 0 48px var(--menu-shade);
   /* Toasts (design system kb-toast). */
   --shadow-toast: 0 8px 24px rgb(0 0 0 / 0.24);
   /* The landing page's picture of the app (design system kb-shot). */
@@ -122,12 +126,14 @@
   --card-side: color-mix(in srgb, var(--ink) 20%, var(--column));
   --scrim: color-mix(in srgb, var(--ink) 50%, transparent);
   --drawer-shade: rgb(0 0 0 / 0.12);
+  --menu-shade: rgb(0 0 0 / 0.16);
 }
 
 /* In dark, ink is light: the scrim darkens instead (design system kb-scrim). */
 [data-theme='dark'] {
   --scrim: rgb(0 0 0 / 0.6);
   --drawer-shade: rgb(0 0 0 / 0.4);
+  --menu-shade: rgb(0 0 0 / 0.45);
 }
 
 /*

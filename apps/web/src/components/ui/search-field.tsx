@@ -7,12 +7,14 @@ import { Button } from './button';
  * Design system Field with a search icon, no visible label (its label is
  * its placeholder and accessible name), and a button that clears it while
  * it holds text (the focus stays in the field). Escape clears it too.
+ * With `onClear`, the button is always there and does that instead.
  */
 export function SearchField({
   label,
   clearLabel,
   value,
   onValueChange,
+  onClear,
   ref,
   onKeyDown,
   className,
@@ -21,6 +23,7 @@ export function SearchField({
   clearLabel: string;
   value: string;
   onValueChange: (value: string) => void;
+  onClear?: () => void;
   ref?: Ref<HTMLInputElement>;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   className?: string;
@@ -58,7 +61,7 @@ export function SearchField({
         }}
         className="min-w-0 flex-1 border-0 bg-transparent text-sm/5 text-ink outline-0 placeholder:text-ink-muted [&::-webkit-search-cancel-button]:appearance-none"
       />
-      {value && (
+      {(value || onClear) && (
         <Button
           variant="ghost"
           size="sm"
@@ -66,6 +69,7 @@ export function SearchField({
           className="-mr-1.5"
           aria-label={clearLabel}
           onClick={() => {
+            if (onClear) return onClear();
             onValueChange('');
             input.current?.focus();
           }}

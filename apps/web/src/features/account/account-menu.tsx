@@ -5,7 +5,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../components/ui/avatar';
-import { Button } from '../../components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,8 +35,10 @@ const segOption =
   'h-7 flex-1 cursor-pointer justify-center rounded-sm border border-transparent px-2.5 text-[13px] font-semibold text-ink-muted outline-hidden select-none focus-visible:outline-2 focus-visible:outline-brand data-[state=checked]:border-line data-[state=checked]:bg-card data-[state=checked]:text-ink data-[state=checked]:shadow-[0_2px_0_var(--edge)] focus:text-ink';
 
 /**
- * The account menu (design system Menu): who is signed in, the theme, the
- * language (a step of its own that replaces the menu), signing out.
+ * The account menu (design system Menu), opened upwards from the
+ * sidebar's foot (kb-sidebar__account: avatar, name, chevron): who is
+ * signed in, the theme, the language (a step of its own that replaces the
+ * menu), signing out.
  */
 export function AccountMenu({ user }: { user: User }) {
   const t = useTranslations('Account');
@@ -73,17 +74,19 @@ export function AccountMenu({ user }: { user: User }) {
 
   return (
     <DropdownMenu onOpenChange={(open) => open || setStep('main')}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          className="px-1.5"
-          aria-label={t('menuLabel', { name })}
-        >
-          <Avatar initials={initials(user)} />
-          <ChevronDown aria-hidden strokeWidth={1.75} />
-        </Button>
+      <DropdownMenuTrigger
+        aria-label={t('menuLabel', { name })}
+        className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left text-sm/5 font-semibold text-ink hover:bg-column focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand data-[state=open]:bg-column"
+      >
+        <Avatar initials={initials(user)} />
+        <span className="min-w-0 flex-1 truncate">{name}</span>
+        <ChevronDown
+          aria-hidden
+          strokeWidth={1.75}
+          className="size-4 shrink-0 text-ink-muted"
+        />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-65">
+      <DropdownMenuContent side="top" align="start" className="w-58">
         {step === 'main' ? (
           <>
             <div className="flex items-center gap-3 p-2">

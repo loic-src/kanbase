@@ -1,10 +1,9 @@
 'use client';
 
-import { Archive, ChevronLeft } from 'lucide-react';
+import { Archive } from 'lucide-react';
 import type { BoardDetail, Color } from '@kanbase/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/button';
@@ -14,9 +13,9 @@ import { Segmented } from '../../components/ui/segmented';
 import { ApiError } from '../../lib/api';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
-import { AppHeader } from '../account/app-header';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
+import { SidebarOpenButton } from '../navigation/app-shell';
 import { BoardActionsMenu } from '../boards/board-actions-menu';
 import { DeleteBoardDialog } from '../boards/delete-board-dialog';
 import { EditBoardDialog } from '../boards/edit-board-dialog';
@@ -200,8 +199,7 @@ export function BoardPage({ id }: { id: string }) {
           ? board.failureReason
           : null);
     return (
-      <div className="flex min-h-screen flex-col">
-        <AppHeader user={user} />
+      <div className="flex flex-1 flex-col">
         {failure ? (
           <BoardError
             error={failure}
@@ -283,19 +281,13 @@ export function BoardPage({ id }: { id: string }) {
     opener.current?.isConnected ? opener.current : addListButton.current;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <AppHeader user={user} />
-      {/* From 1024 px the filters sit beside the title line, however long
-          the description below; narrower, they come under it. */}
-      <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 pt-4 pb-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-4">
-        <Link
-          href="/boards"
-          className="mb-1 inline-flex items-center gap-0.5 self-start justify-self-start text-[13px]/[18px] font-semibold text-ink-muted no-underline hover:text-ink lg:col-start-1"
-        >
-          <ChevronLeft aria-hidden strokeWidth={1.75} className="size-4" />
-          {t('back')}
-        </Link>
-        <div className="flex min-w-0 items-center gap-1 lg:col-start-1 lg:row-start-2">
+    // The header follows the page's width (beside the sidebar), not the window's.
+    <div className="@container flex flex-1 flex-col">
+      {/* From 1024 px of page the filters sit beside the title line, however
+          long the description below; narrower, they come under it. */}
+      <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 py-5 @5xl:grid-cols-[minmax(0,1fr)_auto] @5xl:gap-x-4">
+        <div className="flex min-w-0 items-center gap-1 @5xl:col-start-1">
+          <SidebarOpenButton />
           <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
             {data.title}
           </h1>
@@ -313,11 +305,11 @@ export function BoardPage({ id }: { id: string }) {
           />
         </div>
         {data.description && (
-          <p className="m-0 max-w-160 text-sm/5 text-ink-muted wrap-anywhere lg:col-start-1 lg:row-start-3">
+          <p className="m-0 max-w-160 text-sm/5 text-ink-muted wrap-anywhere @5xl:col-start-1 @5xl:row-start-2">
             {data.description}
           </p>
         )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 lg:col-start-2 lg:row-start-2 lg:mt-0 lg:self-center">
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 @5xl:col-start-2 @5xl:row-start-1 @5xl:mt-0 @5xl:self-center">
           <SearchField
             label={t('filter')}
             clearLabel={t('clearFilter')}
@@ -326,7 +318,7 @@ export function BoardPage({ id }: { id: string }) {
               setQuery(value);
               setAdded(new Set());
             }}
-            className="w-60 max-sm:w-full"
+            className="w-60 @max-[40rem]:w-full"
           />
           <Segmented
             label={t('priority')}

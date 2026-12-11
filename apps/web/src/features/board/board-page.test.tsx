@@ -141,11 +141,10 @@ describe('BoardPage', () => {
     expect(screen.queryByRole('heading')).toBeNull();
   });
 
-  it('shows the board: back link, title, description, lists in order', async () => {
+  it('shows the board: title, description, lists in order', async () => {
     await showBoard();
-    expect(
-      screen.getByRole('link', { name: 'Mes tableaux' }).getAttribute('href'),
-    ).toBe('/boards');
+    // « Mes tableaux » is in the sidebar (AppShell), no more above the title.
+    expect(screen.queryByRole('link', { name: 'Mes tableaux' })).toBeNull();
     // Plain text: it is edited with « Modifier… » only.
     expect(screen.getByText('Galerie, tarifs, contact.').tagName).toBe('P');
     expect(
