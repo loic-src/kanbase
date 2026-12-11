@@ -11,7 +11,6 @@ import { SearchField } from '../../components/ui/search-field';
 import { ApiError } from '../../lib/api';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
-import { SidebarOpenButton } from '../navigation/app-shell';
 import { filterBoards, sortBoards } from './board-list';
 import { BoardSortMenu } from './board-sort-menu';
 import { BoardTile } from './board-tile';
@@ -83,7 +82,6 @@ export function BoardsPage() {
     <div className="@container flex flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3 border-b border-line bg-paper px-6 py-5">
         <div className="flex flex-auto items-center gap-2.5">
-          <SidebarOpenButton />
           <h1 className="m-0 text-2xl/[30px] font-extrabold tracking-tight whitespace-nowrap">
             {t('title')}
           </h1>

@@ -97,7 +97,7 @@ export function SidebarRail({
                   aria-label={board.title}
                   aria-current={page(`/boards/${board.id}`)}
                   style={{ '--badge': color } as CSSProperties}
-                  className="flex size-9 items-center justify-center rounded-md bg-(--badge) text-[13px]/none font-bold tracking-[0.02em] text-primary-foreground no-underline shadow-[0_2px_0_color-mix(in_srgb,var(--badge)_64%,#000)] transition-transform duration-120 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand aria-[current=page]:shadow-[0_0_0_2px_var(--card),0_0_0_4px_var(--ink)]"
+                  className="flex size-9 items-center justify-center rounded-md bg-(--badge) text-[13px]/none font-bold tracking-[0.02em] text-primary-foreground no-underline shadow-badge transition-transform duration-120 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand aria-[current=page]:shadow-badge-current"
                 >
                   {boardInitials(board.title)}
                 </Link>

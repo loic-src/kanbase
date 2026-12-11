@@ -72,30 +72,76 @@ test('searches the boards by title', async ({ page }) => {
   await expect(nav.getByRole('list').getByRole('link')).toHaveCount(2);
 });
 
-test('collapses out of sight, and stays so after a reload', async ({
+test('collapses into a rail of badges, and stays so after a reload', async ({
   page,
 }) => {
   await signUp(page);
+  await createBoard(page, 'Comptabilité 2026');
   const id = await createBoard(page, 'Site du studio photo');
   await page.goto(`/boards/${id}`);
 
   await sidebar(page)
     .getByRole('button', { name: 'Replier la barre latérale' })
     .click();
-  await expect(sidebar(page)).toHaveCount(0);
-  const expand = page.getByRole('button', {
+  const expand = sidebar(page).getByRole('button', {
     name: 'Déplier la barre latérale',
   });
   await expect(expand).toBeFocused();
-  // The board takes the whole width.
-  const header = appPage(page);
-  expect((await header.boundingBox())?.x).toBe(0);
+  // A 64 px rail; the page takes the rest.
+  expect((await sidebar(page).boundingBox())?.width).toBe(64);
+  expect((await appPage(page).boundingBox())?.x).toBe(64);
+  const badges = sidebar(page).getByRole('list').getByRole('link');
+  await expect(badges).toHaveText(['SS', 'CO']);
+  await expect(badges.first()).toHaveAttribute('aria-current', 'page');
+
+  // A badge's title shows on hover, and the badge opens its board.
+  const compta = sidebar(page).getByRole('link', {
+    name: 'Comptabilité 2026',
+  });
+  await compta.hover();
+  await expect(
+    page.getByRole('tooltip', { name: 'Comptabilité 2026' }),
+  ).toBeVisible();
+  await compta.click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Comptabilité 2026' }),
+  ).toBeVisible();
+  await expect(compta).toHaveAttribute('aria-current', 'page');
 
   await page.reload();
   await expect(expand).toBeVisible();
-  await expect(sidebar(page)).toHaveCount(0);
   await expand.click();
-  await expect(sidebar(page)).toBeVisible();
+  await expect(
+    sidebar(page).getByRole('link', { name: /^Mes tableaux/ }),
+  ).toBeVisible();
+  expect((await sidebar(page).boundingBox())?.width).toBe(256);
+});
+
+test('keeps the account in sight in a rail of many boards', async ({
+  page,
+}) => {
+  await signUp(page);
+  for (let n = 1; n <= 25; n++) await createBoard(page, `Tableau ${n}`);
+  await page.goto('/boards');
+  await sidebar(page)
+    .getByRole('button', { name: 'Replier la barre latérale' })
+    .click();
+
+  const list = sidebar(page).getByRole('list');
+  await expect(list.getByRole('link')).toHaveCount(25);
+  await expect(
+    sidebar(page).getByRole('button', { name: /^Compte de/ }),
+  ).toBeInViewport();
+  // The badges scroll inside the rail, not the page.
+  expect(
+    await list.evaluate(
+      (element) => element.scrollHeight > element.clientHeight,
+    ),
+  ).toBe(true);
+  await list.getByRole('link', { name: 'Tableau 1', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Tableau 1' }),
+  ).toBeVisible();
 });
 
 test.describe('on a phone', () => {

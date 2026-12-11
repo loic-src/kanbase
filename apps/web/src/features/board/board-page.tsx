@@ -15,7 +15,6 @@ import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
-import { SidebarOpenButton } from '../navigation/app-shell';
 import { BoardActionsMenu } from '../boards/board-actions-menu';
 import { DeleteBoardDialog } from '../boards/delete-board-dialog';
 import { EditBoardDialog } from '../boards/edit-board-dialog';
@@ -287,7 +286,6 @@ export function BoardPage({ id }: { id: string }) {
           long the description below; narrower, they come under it. */}
       <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 py-5 @5xl:grid-cols-[minmax(0,1fr)_auto] @5xl:gap-x-4">
         <div className="flex min-w-0 items-center gap-1 @5xl:col-start-1">
-          <SidebarOpenButton />
           <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
             {data.title}
           </h1>

@@ -3,16 +3,7 @@
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefCallback,
-} from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrandMark } from '../../components/brand-mark';
 import { Button } from '../../components/ui/button';
 import {
@@ -23,7 +14,9 @@ import {
 } from '../../components/ui/drawer';
 import { useStoredChoice } from '../../lib/use-stored-choice';
 import { useMe } from '../auth/session';
+import { cn } from '../../lib/utils';
 import { SidebarPanel } from './sidebar-panel';
+import { SidebarRail } from './sidebar-rail';
 
 /** Whether the sidebar is shown on a computer: a choice kept per device. */
 export const SIDEBAR_KEY = 'kanbase-sidebar';
@@ -34,16 +27,10 @@ const isSidebarState = (value: unknown): value is SidebarState =>
 /** From this width the sidebar sits beside the page (Tailwind's md). */
 const WIDE = '(min-width: 768px)';
 
-const SidebarContext = createContext<{
-  collapsed: boolean;
-  expand: () => void;
-  expandButton: RefCallback<HTMLButtonElement>;
-} | null>(null);
-
 /**
  * The signed-in pages' frame (design system Sidebar). On a computer, the
- * sidebar beside the page, collapsed out of sight by its button (the page
- * then shows SidebarOpenButton before its title). On a phone, a bar with a
+ * sidebar beside the page, collapsed by its button into a rail (64 px:
+ * icons and board badges, its own button to expand it). On a phone, a bar with a
  * menu button and the brand; the menu is the sidebar, from the left. Until
  * the user is known, the page alone (it shows its own waiting or error).
  */
@@ -59,11 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const collapseButton = useRef<HTMLButtonElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
-  const setExpandButton = useCallback((node: HTMLButtonElement | null) => {
-    expandButton.current = node;
-  }, []);
 
-  // The focus goes to the button that brings the sidebar back, or hides it.
+  // The focus goes to the button that appears: expand, or collapse.
   const toggled = useRef(false);
   useEffect(() => {
     if (!toggled.current) return;
@@ -90,19 +74,32 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!user) return children;
 
   return (
-    <SidebarContext
-      value={{
-        collapsed,
-        expand: () => toggle('open'),
-        expandButton: setExpandButton,
-      }}
-    >
+    <>
       <div className="flex min-h-screen">
-        {!collapsed && (
-          <nav
-            aria-label={t('navigation')}
-            className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-card md:flex"
-          >
+        <nav
+          aria-label={t('navigation')}
+          className={cn(
+            'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-card md:flex',
+            collapsed ? 'w-16 items-center' : 'w-64',
+          )}
+        >
+          {collapsed ? (
+            <SidebarRail
+              user={user}
+              expandButton={
+                <Button
+                  ref={expandButton}
+                  variant="ghost"
+                  icon
+                  aria-label={t('expand')}
+                  aria-expanded={false}
+                  onClick={() => toggle('open')}
+                >
+                  <PanelLeftOpen aria-hidden strokeWidth={1.75} />
+                </Button>
+              }
+            />
+          ) : (
             <SidebarPanel
               user={user}
               closeButton={
@@ -119,8 +116,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Button>
               }
             />
-          </nav>
-        )}
+          )}
+        </nav>
         <div data-slot="app-page" className="flex min-w-0 flex-1 flex-col">
           <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line bg-card px-3 md:hidden">
             <Button
@@ -175,30 +172,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
         </DrawerContent>
       </Drawer>
-    </SidebarContext>
-  );
-}
-
-/**
- * Brings the collapsed sidebar back, before a page's title (on a computer
- * only: a phone has its menu). Nothing while the sidebar is shown.
- */
-export function SidebarOpenButton() {
-  const t = useTranslations('Sidebar');
-  const { collapsed, expand, expandButton } = useContext(SidebarContext) ?? {};
-  if (!collapsed) return null;
-  return (
-    <Button
-      ref={expandButton}
-      variant="ghost"
-      size="sm"
-      icon
-      aria-label={t('expand')}
-      aria-expanded={false}
-      onClick={expand}
-      className="-ml-1.5 hidden md:inline-flex"
-    >
-      <PanelLeftOpen aria-hidden strokeWidth={1.75} />
-    </Button>
+    </>
   );
 }

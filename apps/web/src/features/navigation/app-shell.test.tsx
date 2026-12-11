@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { stubMatchMedia } from '../../test/match-media';
-import { AppShell, SIDEBAR_KEY, SidebarOpenButton } from './app-shell';
+import { AppShell, SIDEBAR_KEY } from './app-shell';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
@@ -40,10 +40,7 @@ function render({ signedIn = true } = {}) {
   });
   return renderIntl(
     <AppShell>
-      <h1>
-        <SidebarOpenButton />
-        Site du studio photo
-      </h1>
+      <h1>Site du studio photo</h1>
     </AppShell>,
   );
 }
@@ -83,16 +80,27 @@ describe('AppShell', () => {
     });
     expect(collapse.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(collapse);
-    expect(screen.queryByRole('navigation')).toBeNull();
+    const rail = await sidebar();
     expect(localStorage.getItem(SIDEBAR_KEY)).toBe('collapsed');
-    const expand = screen.getByRole('button', {
+    const expand = within(rail).getByRole('button', {
       name: 'Déplier la barre latérale',
     });
+    expect(
+      (await within(rail).findByRole('link', { name: 'Site du studio photo' }))
+        .textContent,
+    ).toBe('SS');
     expect(expand.getAttribute('aria-expanded')).toBe('false');
     await waitFor(() => expect(document.activeElement).toBe(expand));
 
     fireEvent.click(expand);
-    expect(await sidebar()).toBeTruthy();
+    expect(
+      await within(await sidebar()).findByRole('link', {
+        name: /^Mes tableaux/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Déplier la barre latérale' }),
+    ).toBeNull();
     expect(localStorage.getItem(SIDEBAR_KEY)).toBe('open');
     await waitFor(() =>
       expect(document.activeElement).toBe(
@@ -104,10 +112,13 @@ describe('AppShell', () => {
   it('starts collapsed when it was left so', async () => {
     localStorage.setItem(SIDEBAR_KEY, 'collapsed');
     render();
+    const rail = await sidebar();
     expect(
-      await screen.findByRole('button', { name: 'Déplier la barre latérale' }),
+      within(rail).getByRole('button', { name: 'Déplier la barre latérale' }),
     ).toBeTruthy();
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(
+      within(rail).queryByRole('button', { name: 'Replier la barre latérale' }),
+    ).toBeNull();
   });
 
   it('opens the menu on a phone, closed once a board is chosen', async () => {

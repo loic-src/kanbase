@@ -84,6 +84,10 @@
   --shadow-pressed: 0 1px 0 var(--edge);
   /* Avatar (design system kb-avatar): a 2 px brand side. */
   --shadow-avatar: 0 2px 0 color-mix(in srgb, var(--brand) 64%, #000);
+  /* Board badge in the sidebar rail (design system kb-sidebar__badge): a
+     2 px side in its colour (--badge); the open board ringed in ink. */
+  --shadow-badge: 0 2px 0 color-mix(in srgb, var(--badge) 64%, #000);
+  --shadow-badge-current: 0 0 0 2px var(--card), 0 0 0 4px var(--ink);
   /* Floating panels: menus (design system kb-menu). */
   --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
   /* Dialogs (design system kb-modal). */
