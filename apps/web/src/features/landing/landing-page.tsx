@@ -20,7 +20,7 @@ const SHOTS: Record<Locale, Record<'light' | 'dark', StaticImageData>> = {
   fr: { light: frLight, dark: frDark },
 };
 
-const SOURCE_CODE = 'https://github.com/loicnhz/kanbase';
+const SOURCE_CODE = 'https://github.com/loic-src/kanbase';
 
 /** GitHub's mark (Lucide has none): a stroke drawing, as the other icons. */
 function GitHubMark() {
