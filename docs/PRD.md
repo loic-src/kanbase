@@ -86,7 +86,7 @@ A card opens in a window over the board (a modal) with its own web address: the 
 - the **checklist**: add items, tick them, rename them, reorder them, delete them. Its progress shows as "2/4";
 - **Archive** or **Delete** (after confirmation).
 
-Each field saves on its own when you leave it or pick a value; there is no global Save button. Only the description, which is longer, has Save and Cancel.
+Each field saves on its own (see [saving in the design system](DESIGN.md#interaction-rules)).
 
 **I move cards by drag and drop, within a list or to another one, and the order is kept.**
 It works with a mouse, on a touch screen (press and hold) and from the keyboard. Under an active filter, a dropped card lands right after the card shown above it.
@@ -103,8 +103,8 @@ The text is searched in card titles and descriptions, ignoring case and accents,
 
 **When something goes wrong, the app says what happened, where it makes sense.**
 
-- **A problem with what I typed** (a field left empty, an email already used, a wrong password, too many attempts) is shown in the form, next to the field or at the top of the form.
-- **A technical problem** (no network, server down) is never blamed on the form. A message at the bottom of the screen names the action that failed ("The card couldn't be added.") with a Retry button, and the form or dialog stays open with what I typed.
+- **A problem with what I typed** (a field left empty, an email already used, a wrong password, too many attempts) is shown in the form.
+- **A technical problem** (no network, server down) is never blamed on the form: a message names the action that failed and offers Retry, and what I typed is kept. Where each kind of message appears is set in the [design system](DESIGN.md#interaction-rules).
 - **Changes made in one click** (moving, ticking a box, priority, due date, archive, restore, list colour, deleting a checklist item) show immediately. If the server refuses them, only that change is undone and a message offers Retry.
 - **Offline**, changes fail at once rather than waiting silently, and a notice at the top says the connection is lost, then "Back online" when it returns.
 - An address that leads nowhere shows a "Page not found" page; a page that cannot load offers to try again.
@@ -133,7 +133,7 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 **Failed sign-ins**: five failed attempts within 15 minutes, for the same email from the same connection, block signing in for 15 minutes, and the form says how long to wait. Only failures count: a successful sign-in resets the count, so someone who signs in and out often is never blocked.
 
-**Colours**: boards and lists take one of eight colours, always in this order: turquoise, red, orange, violet, blue, green, pink, grey. Free colours are not offered: these eight go together and stay readable in both themes. The colours carry no meaning (not priority, not lateness). Without a choice, a new board takes the colour after the last board created, and a new list the colour after the last list of its board; after grey comes turquoise again. A new board's three lists are turquoise, red and orange.
+**Colours**: boards and lists take one of eight colours, always in this order: turquoise, red, orange, violet, blue, green, pink, grey. Free colours are not offered: these eight go together and stay readable in both themes. The colours carry no meaning: not priority, not lateness. Without a choice, a new board takes the colour after the last board created, and a new list the colour after the last list of its board; after grey comes turquoise again. A new board's three lists are turquoise, red and orange.
 
 **Priority** is optional. A card has none by default, and then shows no badge. A priority is always written out ("High", "Medium", "Low"), never shown by colour alone.
 
@@ -143,11 +143,11 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 Kanbase is available in **French and English**.
 
-- **Which language**: on a first visit, and on the landing and sign-in pages, the browser's preferred language; English if it asks for neither. Afterwards, the language chosen in the account menu, remembered on that device. Web addresses stay the same in both languages.
+- **Which language**: until one is chosen in the account menu, the browser's preferred language (English if it asks for neither); afterwards the chosen one, remembered on that device, on every page. Web addresses stay the same in both languages.
 - **Switching** translates the whole app at once, without leaving the page.
 - **What is translated**: every text of the interface, error messages, dates and numbers ("2 déc." / "Dec 2"). Language names stay in their own language ("Français", "English").
 - **What is not**: what users type (titles, descriptions).
-- **Tone**: short sentences, concrete words, no superlatives. French uses the formal "vous" and actions in the infinitive ("Ajouter une carte"); English uses the imperative ("Add a card").
+- **Tone**: see [text in the interface](DESIGN.md#interaction-rules) in the design system.
 
 ## Roadmap
 
@@ -175,7 +175,7 @@ Kanbase is available in **French and English**.
 Without these, a forgotten or mistyped password locks the user out of their boards.
 
 - **Change my password** from the account menu, once signed in: current password, then the new one. Same attempt limit as signing in. No email needed.
-- **Reset a forgotten password**: a "Forgot password?" link on the sign-in page sends an email with a single-use link valid for one hour. The answer is the same whether the email has an account or not. This needs an email-sending service and a configured sending domain.
+- **Reset a forgotten password**: a "Forgot password?" link on the sign-in page sends an email with a single-use link valid for one hour. The answer is the same whether the email has an account or not. This needs an email-sending service and a configured sending domain. The technical decisions already taken are in the [technical design](TECHNICAL.md#planned-passwords).
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
 

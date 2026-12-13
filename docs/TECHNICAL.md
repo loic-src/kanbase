@@ -51,7 +51,7 @@ Five PostgreSQL tables, each a level of the hierarchy. Identifiers are UUIDs. De
 
 **Ordering without renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. Moving a card to another list changes its list and its position in the same request.
 
-**Rich text.** A card's description is stored as the editor's own document (Tiptap JSON, in a `jsonb` column), not as Markdown or HTML: what the user sees while writing is exactly what is stored, with no conversion back and forth. The API accepts only the formatting the editor offers (paragraphs, headings, lists, quotes, code, line breaks; bold, italic, strikethrough, code and links to `http`, `https` or `mailto` addresses) and refuses anything else. The same check lives in `packages/shared`, so the front end's tests verify the editor against the API's own rule.
+**Rich text.** A card's description is stored as the editor's own document (Tiptap JSON, in a `jsonb` column), not as Markdown or HTML: what the user sees while writing is exactly what is stored, with no conversion back and forth. The API accepts only the formatting the editor offers (paragraphs, headings, lists, quotes, code blocks, horizontal rules, line breaks; bold, italic, strikethrough, code and links to `http`, `https` or `mailto` addresses) and refuses anything else, as well as a description with no text (send `null` to clear it) or one over 10,000 characters of text or 100,000 characters of JSON. The same check lives in `packages/shared`, so the front end's tests verify the editor against the API's own rule.
 
 **Due dates** are stored at noon UTC, so a day stays the same day in every time zone from UTC−11 to UTC+11.
 
@@ -105,7 +105,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 **Sign-in limit.** Failed sign-ins are counted per pair of IP address and email: an IP alone would block everyone behind the same relay, and an email alone would let anyone lock someone else out. Only failures count, and a success resets the count. The counters live in memory, which is enough for the single API instance.
 
-**Knowing the client's IP.** On Vercel, every request reaches the API from Vercel's servers, so the API cannot see the visitor's address itself. The front end's relay therefore sends the visitor's IP in a header, signed with a secret shared by both sides (`RELAY_SECRET`); the API believes that IP only with the secret, and removes both headers before anything else reads them. The API also trusts exactly one proxy in front of it (Railway's), never more: trusting more would let a client forge its address in `X-Forwarded-For`.
+**Knowing the client's IP.** On Vercel, every request reaches the API from Vercel's servers, so the API cannot see the visitor's address itself. The front end's relay therefore sends the visitor's IP in a header, along with a secret shared by both sides (`RELAY_SECRET`) in another; the API believes that IP only when the secret matches (compared in constant time), and removes both headers before anything else reads them. The API also trusts exactly one proxy in front of it (Railway's), never more: trusting more would let a client forge its address in `X-Forwarded-For`.
 
 <p align="center">
   <img src="../.github/assets/diagrams/api-relay.svg" width="880" alt="Sign-in: the browser sends POST /api/auth/login to Next.js, which relays POST /auth/login with the client IP to the API; the API answers with the session cookie, which Next.js passes on as a first-party cookie. Every later request, such as GET /api/boards, goes the same way with the cookie.">
@@ -134,7 +134,7 @@ TanStack Query holds the data from the server. A request refused by the server (
 
 ### Changes shown immediately
 
-Changes made in one click (moving a card or list, ticking a box, priority, due date, archive, restore, list colour, deleting a checklist item) appear on screen at once, before the server answers. If the server refuses or cannot be reached, only what that change touched is put back, other changes are kept, and a message offers Retry. The changes are sent one at a time per board, moves in their own queue so a drop never waits behind something else, and the board reloads after the last one.
+Changes made in one click ([listed in the PRD](PRD.md#errors-and-network)) appear on screen at once, before the server answers. If the server refuses or cannot be reached, only what that change touched is put back, other changes are kept, and a message offers Retry. The changes are sent one at a time per board, moves in their own queue so a drop never waits behind something else, and the board reloads after the last one.
 
 What the user types (titles, names, the description) waits for the server instead, so that a refusal can be shown in the form next to what was typed.
 
@@ -181,7 +181,7 @@ There is no custom domain yet: the front end relays API calls so the session coo
 
 **Docker images.** `apps/api/Dockerfile` builds from the repository root (to include `packages/shared`) and produces two images: `runtime`, the API alone (about 340 MB, without the Prisma command-line tool), and `migrate`, which applies the migrations and exits. Both run with Node alone: npm, npx, corepack and yarn are removed, since security scans kept flagging them.
 
-**Migrations.** Railway has no pre-deploy command, so the CI applies migrations to the production database on every push to `main`, after all checks pass; Railway waits for a green CI before deploying. If a migration fails, nothing is deployed and the previous version stays online. Railway's health check calls `/health`, so a version that cannot reach the database is never put online.
+**Migrations.** Railway has no pre-deploy command, so the CI applies migrations to the production database on every push to `main`, once the quality, test and build jobs pass (the dependency audit and CodeQL are required to merge a pull request, but do not hold back the migration); Railway waits for a green CI before deploying. If a migration fails, nothing is deployed and the previous version stays online. Railway's health check calls `/health`, so a version that cannot reach the database is never put online. Railway's start command must stay the image's own: overriding it in Railway's settings would break the deploy.
 
 **What triggers a deploy.** Railway rebuilds the API only when `apps/api`, `packages/` or the root package files change. Vercel deploys the front end on every push to `main` that touches it (`apps/web`, `packages/shared` or the lockfile), and does so first, before the CI has migrated the database. A data migration must take into account that the new front end may briefly run against the old schema.
 
@@ -212,9 +212,16 @@ Every change reaches `main` through a reviewed pull request whose checks are all
 | Dependency audit | `npm audit` at the "high" level, development dependencies included |
 | Build | builds every package and both Docker images, scanned by Trivy (fails on a fixable high or critical vulnerability) |
 | CodeQL | security analysis of the code, in its own workflow |
-| Migrate production database | on `main` only, after every other check: applies the migrations to production |
+| Migrate production database | on `main` only, after the quality, test and build jobs: applies the migrations to production |
 
 Pull-request runs cancel each other when a newer commit arrives; runs on `main` never do. Dependabot security alerts and updates, secret scanning and push protection are enabled in the repository settings; there are no automatic convenience updates.
+
+## Planned: passwords
+
+The next features ([PRD](PRD.md#next-passwords)) come with these decisions:
+
+- **Changing a password**: a `PATCH /auth/password` route taking the current and the new password (8 to 128 characters), with the same attempt limit as signing in. Other sessions stay open until their token expires, since the JWT is stateless; to revisit if needed.
+- **Resetting a forgotten password**: single-use tokens valid for one hour, stored hashed in their own table; the same answer whether the email has an account or not. It needs a transactional email service (Resend, Postmark or Brevo, to be chosen), a sending domain set up with SPF and DKIM, and email texts in French and English.
 
 ## How the project is built
 

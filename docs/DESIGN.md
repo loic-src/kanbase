@@ -13,7 +13,7 @@ The design was made before the front end, in Claude Design: a design system with
 - **What you handle is a block.** Cards, board tiles and the main buttons have a solid edge underneath, lift when hovered and sink when pressed.
 - **One main action per screen.** Exactly one button is filled with the brand colour; the others are outlined or plain.
 - **Say errors where their cause is.** A problem with what was typed stays in the form; a technical problem is a message at the bottom of the screen with Retry (see [Interaction rules](#interaction-rules)).
-- **Two themes, one set of rules.** Light and dark follow the same rules; only the values of the neutral colours change.
+- **Two themes, one set of rules.** Light and dark follow the same rules; only the values of some colours change (see [Colour](#colour)).
 - **Accessible by default.** Text meets a contrast of at least 4.5:1 in both themes, colour never carries information on its own, and everything can be done from the keyboard.
 
 ## Colour
@@ -33,12 +33,12 @@ Colours are design tokens: named values shared by the mockups and the app. This 
 
 Thin relief outlines are derived from `ink` (13 % and 22 %), and a card's neutral edge from `ink` mixed with `column`.
 
-**The logo's colours in the interface** keep the same value in both themes. They are noticeably deeper than in the logo itself, so that white text stays readable on turquoise and orange stays visible on a light background.
+**The logo's colours in the interface** are noticeably deeper than in the logo itself, so that white text stays readable on turquoise and orange stays visible on a light background. `brand`, `brand-hover`, `accent-orange` and `on-accent` keep the same value in both themes; `brand-text`, `danger` and the priority colours are adjusted per theme to keep their contrast.
 
 | Token | Role |
 | --- | --- |
 | `brand`, `brand-hover` | turquoise: the one main action of a screen (white text), the focus ring, ticked boxes, the selected day |
-| `brand-text` | turquoise text, darker for contrast (links, a completed checklist count) |
+| `brand-text` | turquoise text (links, a completed checklist count): darker in light, the logo's turquoise in dark |
 | `accent-orange` | movement: the card or list being dragged and the place where it will land |
 | `on-accent` | text on orange, dark in both themes |
 
@@ -51,7 +51,7 @@ Red is not an interface colour: it appears only diluted, in the "High" priority 
 - **vivid** (`list-1` to `list-8`) for a list's slab; the first three are the logo's colours;
 - **dark** (`board-1` to `board-8`) for a board's tile, with white text readable on it (at least 4.6:1).
 
-The user picks the colour of every board and list. These hues mean nothing: not priority, not lateness.
+The user picks the colour of every board and list. These hues carry no meaning ([PRD](PRD.md#product-rules)).
 
 **Priorities**: three muted badges, red, amber and green, with the same lightness and saturation so that none shouts louder than the others, and hues kept apart from the logo's bright colours. Each has a very pale background and a deeper text of the same hue, at 5:1 in both themes (`priority-high-bg` / `priority-high-text`, and the same for `medium` and `low`). The label is always written, because red and green are hard to tell apart for many colour-blind people.
 
@@ -61,7 +61,7 @@ The user picks the colour of every board and list. These hues mean nothing: not 
 - **Weights**: titles 700 to 800, body text 400, labels 600. The "Kanbase" wordmark is 800 with tight letter-spacing.
 - **Sizes worth knowing**: a board's title on its page is 24 px / 800; a card's title in its window 22 px / 700; body text 14 px; labels and small text 12 px.
 - **Spacing** is built on a 4 px base (`space-1` 4 px, `space-2` 8 px, `space-4` 16 px, `space-6` 24 px).
-- **Radii are frank**: `radius-sm` 4 px, `radius-md` 8 px, `radius-lg` 12 px; cards 11 px; lists and board tiles 14 px.
+- **Radii are frank**: `radius-sm` 4 px, `radius-md` 8 px, `radius-lg` 12 px. Cards, lists and board tiles use `radius-lg`.
 - **Outlines and edges rather than blurred shadows.**
 
 ## Relief and shadows
@@ -145,7 +145,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 ### The board
 
-**List.** A column of the board: `column` background, thin outline, 288 px wide, 14 px corners, on the dot grid.
+**List.** A column of the board: `column` background, thin outline, 288 px wide, `radius-lg` corners, on the dot grid.
 
 - **Header**: a slab in the list's colour (16 × 12 px, the middle slab of the logo seen in perspective, its thick edge the same colour darkened by about a quarter), the title (800), the number of cards shown in a small block, and a "…" menu: Rename…, Colour, Move left, Move right, Delete list.
 - **Cards** stacked 8 px apart. A long list scrolls on its own; its header and "Add a card" stay visible.
@@ -156,7 +156,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 **Adding in place.** "Add a card" turns into a card-shaped text area with "Add card" and a close button; "Add a list" turns the dashed column into a field "List name". Enter adds and keeps the field open for the next one; Escape or the close button closes it, and a click elsewhere closes it only if it is empty. The button is disabled while the field is empty. While sending, the button shows a spinner and the field is read-only; on a technical failure, a toast, and the text stays. Only one such field is open on a board.
 
-**Card.** A card in a list, which opens the card window. `card` background, thin outline, 11 px corners, a neutral 3 px edge and a very light shadow; it lifts on hover and sinks when pressed.
+**Card.** A card in a list, which opens the card window. `card` background, thin outline, `radius-lg` corners, a neutral 3 px edge and a very light shadow; it lifts on hover and sinks when pressed.
 
 - **Title**: at most two lines, then cut.
 - **Details**, in this order and only when they exist: the priority badge; the due date with a calendar icon ("Dec 24"), or, once passed, in `danger` with a clock ("Overdue · Dec 2"); the checklist progress ("3/5", in `brand-text` when complete); an icon when the card has a description.
@@ -169,8 +169,8 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 - **Coloured band**: the top of the tile is the board's colour mixed with `card` (16 % in light, 26 % in dark), with fine diagonal hatching. **The title sits in it** (16 px / 700), at least 44 px high, growing if the title takes two lines.
 - **Below**: the creation date ("Created Nov 12, 2026", 12 px, muted), then the description if there is one (13 px, muted, two lines at most). Everything sticks to the top; when tiles in a row differ in height, the space goes to the bottom of the shorter one.
 - **The whole tile** opens the board. A "…" button in the band's corner opens Edit… and Delete.
-- **Relief**: 14 px corners and a 3 px edge in the board's colour; the tile lifts on hover.
-- **No icon.** An icon picker was tried and dropped: most icons said nothing about the board.
+- **Relief**: `radius-lg` corners and a 3 px edge in the board's colour; the tile lifts on hover.
+- **No icon** ([why, in the PRD](PRD.md#boards)).
 
 Above the grid, the page title is followed by the number of boards in a small block ("1 of 24" while searching). From the first board on, a search field and a sort menu sit between the title and "New board". A search with no result replaces the grid with a message naming what was searched and a "Clear search" button.
 
