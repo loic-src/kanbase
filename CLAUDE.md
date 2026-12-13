@@ -8,7 +8,7 @@ apps/web/         Next.js 16 (App Router), le front
 packages/shared/  types partagés front/API, compilé par tsc vers dist/
 ```
 
-Ce fichier ne garde que les règles et les pièges. Le comportement détaillé est dans les README (`apps/api/README.md` : routes et règles métier ; `apps/web/README.md` : chaque écran) et dans le doc « Specs — Kanbase ». Ne pas le recopier ici.
+Ce fichier ne garde que les règles et les pièges. Le reste est dans `docs/` : `PRD.md` (le produit : user stories, règles produit, feuille de route), `TECHNICAL.md` (l'architecture, l'API et ses règles, la sécurité, le déploiement, la CI) et `DESIGN.md` (l'interface : tokens, composants, comportements). Les README présentent le projet et expliquent comment le lancer. Ne pas recopier ces documents ici.
 
 ## Commandes
 
@@ -38,7 +38,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 
 ## Front (`apps/web`)
 
-- **Styles** : Tailwind 4 + shadcn/ui (Radix). `src/styles/ds/kanbase-tokens.css` est la copie à l'identique des tokens du design system : **ne jamais la modifier ici** (changer le design system puis recopier). `globals.css` les expose (`@theme`) ; `dark:` suit `data-theme`. Aucune valeur en dur (couleur, rayon, police) : utilitaires issus des tokens.
+- **Styles** : Tailwind 4 + shadcn/ui (Radix). `src/styles/ds/kanbase-tokens.css` est la copie à l'identique des tokens du design system : **ne jamais la modifier ici** (changer le design system puis recopier, voir `docs/DESIGN.md#in-the-code`). `globals.css` les expose (`@theme`) ; `dark:` suit `data-theme`. Aucune valeur en dur (couleur, rayon, police) : utilitaires issus des tokens.
 - **Composants** : génériques et sans logique métier dans `src/components/ui/` ; shadcn seulement pour les composants interactifs complexes (`npx shadcn@4.24.1 add <nom>`, puis relire et restyler), le reste à la main avec `cva` + `cn()`. Un lien qui a l'air d'un bouton prend `buttonVariants()` ; survol/appui en `not-disabled:`, jamais `enabled:`. Icônes Lucide.
 - **Organisation** : propre à une fonctionnalité dans `src/features/<fonctionnalité>/` ; `src/app/` ne garde que des pages minces.
 - **Appels API** : toujours `apiFetch()` (`src/lib/api.ts`, `/api/*` relayé par `src/proxy.ts`, lève `ApiError`). TanStack Query, pas de nouvel essai sur une 4xx.
@@ -70,10 +70,10 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 
 ## Workflow
 
-- Plan avant tout code sur une feature non triviale (dans le scratchpad, jamais dans `docs/`).
+- Plan avant tout code sur une feature non triviale (dans le scratchpad, jamais dans `docs/`, qui ne contient que les documents de conception).
 - Une tâche = une branche = une PR relue avant merge. Pas de push direct sur `main`.
 - Après chaque génération : lint, typecheck, tests, format.
-- Chaque PR met à jour les README qu'elle touche (en anglais), diagrammes compris (SVG à la main dans `.github/assets/diagrams/`, thème sombre via `prefers-color-scheme`).
+- Chaque PR met à jour les documents qu'elle touche : README et `docs/` (en anglais, écrits pour des humains : on explique avant de nommer le code), diagrammes compris (SVG à la main dans `.github/assets/diagrams/`, thème sombre via `prefers-color-scheme`). Les README restent courts : présentation et lancement ; le détail va dans `docs/`.
 - Aucun secret dans le repo ; `.env` ignoré par Git.
 
 ## Décisions à ne pas défaire sans raison
