@@ -1,0 +1,192 @@
+# Kanbase — Product requirements
+
+Kanbase is a personal kanban board: boards, lists and cards that you move around, for one person organising side projects or freelance work. It keeps the essentials of Trello and leaves out everything a single user doesn't need. The first version (the MVP) is finished and online.
+
+This document says **what Kanbase does and why**. How it is built is in [TECHNICAL.md](TECHNICAL.md); how it looks and behaves on screen is in [DESIGN.md](DESIGN.md).
+
+## Vision and goals
+
+Kanbase is a simple kanban for one person, built from start to finish with an AI coding assistant. The MVP was planned as two to three weeks of solo work.
+
+The MVP has three goals:
+
+1. **Be a tool worth using**: manage boards, lists and cards with drag and drop, as in Trello, without the clutter.
+2. **Practise AI-assisted development end to end**: specification, design, code, tests and review, with the AI writing most of the code and a person framing and reviewing every step.
+3. **Show clean, tested, deployed work**: Kanbase is a portfolio project, so its code, tests and documentation are part of the product.
+
+## Who it is for
+
+One person organising their own projects, personal or freelance. Each account sees only its own boards.
+
+Sharing boards with others is planned for later. The interface therefore never says that a board is "private" or "just for you": that would become false the day sharing arrives.
+
+## Scope
+
+| In the MVP | Out of scope, for later |
+| --- | --- |
+| An account with first name, last name, email and password | Collaboration and sharing boards |
+| Boards (title, description, colour), lists and cards | Attachments and comments |
+| Drag and drop of cards and lists | Real-time updates |
+| A simple checklist on each card | Notifications and email reminders |
+| Due date and priority on cards | Calendar and timeline views |
+| Archiving cards; searching and sorting boards | Card statistics on board tiles |
+| A web interface for computer and phone, in light, dark or system theme | A native mobile app |
+| French and English | A custom domain name |
+| A public landing page showing the app | |
+
+## Requirements
+
+Each requirement below is written as a user story, followed by the details decided for it. All of them are built and are the MVP's acceptance criteria.
+
+### Accounts
+
+**I can create an account, sign in and sign out.**
+Signing up asks for a first name, a last name, an email and a password. The initials of the name are used as the avatar. After signing up, the session is open and the user lands on their (empty) list of boards. A wrong email or password gives the same answer either way, so nobody can find out which emails have an account. Repeated failed sign-ins are blocked for a while (see [Product rules](#product-rules)).
+
+**I only ever see my own boards.**
+Another user's board, list or card is treated exactly like one that doesn't exist: the app never reveals that it is there.
+
+### Boards
+
+**I see all my boards on one page, "My boards".**
+Each board is a tile in its colour, newest first. From the first board on, a search field filters the tiles by title and description as you type (ignoring case and accents), with the text found highlighted, and a sort menu orders them by newest, oldest or name. The sort choice is remembered on that device. There is no pagination: a tile is light, even with a few hundred boards. With no board yet, the page invites you to create the first one.
+
+**I can create, edit and delete a board.**
+A board has a title, an optional short description in plain text, and a colour from the palette. A new board is offered the colour after the one of the last board created. Title, description and colour change only through "Edit…" in the board's "…" menu, from its tile or its page: there is one way to do it, not two. Deleting a board asks for confirmation and removes everything in it, archived cards included. Boards have no icon (an icon picker was tried and dropped: most icons said nothing about the board).
+
+**A new board starts with three lists, in my language**: "To do", "In progress", "Done", or "À faire", "En cours", "Terminé" in French. They are ordinary lists afterwards: they keep their names if the language changes later, and can be renamed like any other.
+
+### Navigation
+
+**I go from board to board from a sidebar.**
+A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, every board in the order chosen on "My boards" (each marked with its colour), a search on board titles, a "+" to create a board, and the account menu at the bottom (theme, language, sign out). It can be collapsed into a narrow rail showing each board as a coloured badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
+
+### Lists
+
+**I can add, rename, reorder and delete lists.**
+A dashed column after the last list adds a list in place. A list is renamed in a small dialog, from its "…" menu. Lists are reordered by dragging their header, or with "Move left" / "Move right" in their menu, which works from the keyboard and on a touch screen. An empty list is deleted at once; a list with cards first asks for confirmation and gives the exact number of cards that will be lost, archived ones included.
+
+**I can give a list a colour.** Each list shows a small slab in its colour (taken from the logo). The colour is chosen in the list's menu and stays with the list when it moves.
+
+**I can collapse a list** into a narrow vertical strip showing its colour, its number of cards and its title, and open it again with a click. This is remembered in the browser, per board, rather than on the server: when boards are shared, each person will keep their own view. A collapsed list can still be moved and still receives cards dropped on it.
+
+### Cards
+
+**I can add a card with just a title, at the bottom of a list.**
+A field opens in place; Enter adds the card and keeps the field open for the next one. Only one such field is open on a board at a time.
+
+**I open a card to see and change everything about it.**
+A card opens in a window over the board (a modal) with its own web address: the browser's Back button closes it, reloading the page opens it again, and the link can be shared. A link to a card that no longer exists opens the board and says so. In the modal you can change:
+
+- the **title**;
+- the **priority**: high, medium, low, or none (the default);
+- the **due date**, picked in a calendar; once the day has passed, the card shows it as overdue;
+- the **list**, including a list on another board;
+- the **description**, as rich text (bold, italic, strikethrough, headings, lists, quotes, code, links). What you see while writing is what is saved;
+- the **checklist**: add items, tick them, rename them, reorder them, delete them. Its progress shows as "2/4";
+- **Archive** or **Delete** (after confirmation).
+
+Each field saves on its own when you leave it or pick a value; there is no global Save button. Only the description, which is longer, has Save and Cancel.
+
+**I move cards by drag and drop, within a list or to another one, and the order is kept.**
+It works with a mouse, on a touch screen (press and hold) and from the keyboard. Under an active filter, a dropped card lands right after the card shown above it.
+
+**I can archive a card, and find it again.**
+Archiving takes a card off the board without deleting it. Each board has an Archives panel listing its archived cards, with a search. An archived card can still be opened and edited, restored to its place, or deleted for good after confirmation.
+
+### Filtering cards
+
+**I can filter a board's cards by text or by priority.**
+The text is searched in card titles and descriptions, ignoring case and accents, and highlighted in the results; when the match is in the description, the relevant part of the description is shown under the title. The priority filter offers All, High, Medium and Low; a card without priority only appears under All. Each list's count then shows the cards displayed. The filter is not kept when the page reloads. Archived cards are never shown on the board nor counted.
+
+### Errors and network
+
+**When something goes wrong, the app says what happened, where it makes sense.**
+
+- **A problem with what I typed** (a field left empty, an email already used, a wrong password, too many attempts) is shown in the form, next to the field or at the top of the form.
+- **A technical problem** (no network, server down) is never blamed on the form. A message at the bottom of the screen names the action that failed ("The card couldn't be added.") with a Retry button, and the form or dialog stays open with what I typed.
+- **Changes made in one click** (moving, ticking a box, priority, due date, archive, restore, list colour, deleting a checklist item) show immediately. If the server refuses them, only that change is undone and a message offers Retry.
+- **Offline**, changes fail at once rather than waiting silently, and a notice at the top says the connection is lost, then "Back online" when it returns.
+- An address that leads nowhere shows a "Page not found" page; a page that cannot load offers to try again.
+
+### Landing page
+
+**I can discover Kanbase before creating an account.**
+A public page that fits on one screen: a bar with "Sign in" and "Create an account", the tagline "Know what's next, at a glance.", a real screenshot of a board in the chosen theme and language, and a footer linking to the API documentation and the source code. No fake testimonials or invented figures.
+
+## Product rules
+
+These rules apply everywhere: in the interface, which checks them as you type, and on the server, which enforces them.
+
+**Text lengths** (spaces at both ends are ignored and removed):
+
+| Text | Maximum |
+| --- | --- |
+| First name, last name | 50 characters |
+| Board title, list title | 100 characters |
+| Card title | 200 characters |
+| Board description (plain text) | 280 characters |
+| Checklist item | 500 characters |
+| Card description (rich text) | 10,000 characters of text |
+
+**Passwords** are 8 to 128 characters long.
+
+**Failed sign-ins**: five failed attempts within 15 minutes, for the same email from the same connection, block signing in for 15 minutes, and the form says how long to wait. Only failures count: a successful sign-in resets the count, so someone who signs in and out often is never blocked.
+
+**Colours**: boards and lists take one of eight colours, always in this order: turquoise, red, orange, violet, blue, green, pink, grey. Free colours are not offered: these eight go together and stay readable in both themes. The colours carry no meaning (not priority, not lateness). Without a choice, a new board takes the colour after the last board created, and a new list the colour after the last list of its board; after grey comes turquoise again. A new board's three lists are turquoise, red and orange.
+
+**Priority** is optional. A card has none by default, and then shows no badge. A priority is always written out ("High", "Medium", "Low"), never shown by colour alone.
+
+**Deleting** a board deletes its lists, cards and checklists; deleting a list deletes its cards. There is no recycle bin, which is why both ask for confirmation. Archiving is the way to put a card aside without losing it.
+
+## Languages
+
+Kanbase is available in **French and English**.
+
+- **Which language**: on a first visit, and on the landing and sign-in pages, the browser's preferred language; English if it asks for neither. Afterwards, the language chosen in the account menu, remembered on that device. Web addresses stay the same in both languages.
+- **Switching** translates the whole app at once, without leaving the page.
+- **What is translated**: every text of the interface, error messages, dates and numbers ("2 déc." / "Dec 2"). Language names stay in their own language ("Français", "English").
+- **What is not**: what users type (titles, descriptions).
+- **Tone**: short sentences, concrete words, no superlatives. French uses the formal "vous" and actions in the infinitive ("Ajouter une carte"); English uses the imperative ("Add a card").
+
+## Roadmap
+
+### Done
+
+- **API** online: accounts, boards, lists, cards (priority, due date, rich-text description, archiving, moving), checklists, sign-in limit, health check.
+- **Design**: a design system and mockups of every screen, in light and dark.
+- **Web app** online, built pull request by pull request:
+  - foundation, themes, French and English (#19 to #22);
+  - "My boards": create, edit, delete, search, sort (#24, #28);
+  - board page: lists, cards, filters, adding cards and lists, list menu (#29 and following);
+  - card modal at its own address, then rich-text description and checklist (#35, #36, #38, #39);
+  - drag and drop, highlighted search (#40, #41);
+  - archives (#43, #44);
+  - errors and network: immediate changes, offline notice, error pages (#45);
+  - landing page and production deployment (#47, #51, #53, #54, #57, #60);
+  - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52).
+
+### In progress
+
+- Bringing the mockups, the design system and the documentation up to date with the app (December 2026).
+
+### Next: passwords
+
+Without these, a forgotten or mistyped password locks the user out of their boards.
+
+- **Change my password** from the account menu, once signed in: current password, then the new one. Same attempt limit as signing in. No email needed.
+- **Reset a forgotten password**: a "Forgot password?" link on the sign-in page sends an email with a single-use link valid for one hour. The answer is the same whether the email has an account or not. This needs an email-sending service and a configured sending domain.
+
+There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
+
+### Later
+
+- Sharing boards and collaboration
+- Real-time updates
+- Attachments
+- A calendar view of due dates
+- Card statistics on board tiles
+
+## Open questions
+
+- **Success metrics.** None are set: Kanbase is first of all a portfolio project. Candidates, if needed later: daily personal use for a month; a board usable within 2 seconds on a 4G connection; someone new to the project running it locally in under 10 minutes; a Lighthouse accessibility score of at least 95.
