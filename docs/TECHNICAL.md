@@ -183,7 +183,7 @@ There is no custom domain yet: the front end relays API calls so the session coo
 
 **Migrations.** Railway has no pre-deploy command, so the CI applies migrations to the production database on every push to `main`, after all checks pass; Railway waits for a green CI before deploying. If a migration fails, nothing is deployed and the previous version stays online. Railway's health check calls `/health`, so a version that cannot reach the database is never put online.
 
-**Vercel deploys first.** Vercel deploys the front end on every push to `main` that touches it (`apps/web`, `packages/shared` or the lockfile), before the CI has migrated the database. A data migration must take into account that the new front end may briefly run against the old schema.
+**What triggers a deploy.** Railway rebuilds the API only when `apps/api`, `packages/` or the root package files change. Vercel deploys the front end on every push to `main` that touches it (`apps/web`, `packages/shared` or the lockfile), and does so first, before the CI has migrated the database. A data migration must take into account that the new front end may briefly run against the old schema.
 
 **Configuration.**
 

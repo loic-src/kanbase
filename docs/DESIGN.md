@@ -46,7 +46,7 @@ Red is not an interface colour: it appears only diluted, in the "High" priority 
 
 **`danger`**: an overdue date, deletion, errors. Never decoration, and not to be confused with the pale "High" priority badge.
 
-**Board and list palette**: eight hues, always in this order: turquoise, red, orange, violet, blue, green, pink, grey. Each exists in two strengths:
+**Board and list palette**: eight hues (turquoise, red, orange, violet, blue, green, pink, grey; their order and default rules are in the [PRD](PRD.md#product-rules)). Each exists in two strengths:
 
 - **vivid** (`list-1` to `list-8`) for a list's slab; the first three are the logo's colours;
 - **dark** (`board-1` to `board-8`) for a board's tile, with white text readable on it (at least 4.6:1).
