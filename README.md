@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lockup-dark.svg">
-    <img src="docs/assets/lockup-light.svg" width="172" height="48" alt="Kanbase">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/lockup-dark.svg">
+    <img src=".github/assets/lockup-light.svg" width="172" height="48" alt="Kanbase">
   </picture>
 </h1>
 
@@ -33,7 +33,7 @@ Kanbase keeps the essentials of Trello for a single user: boards, lists, and car
 ## Architecture
 
 <p align="center">
-  <img src="docs/assets/diagrams/architecture.svg" width="880" alt="Architecture: the browser talks only to the Next.js front end (Vercel), which relays /api/* with the client IP and a shared relay secret to the NestJS API on Railway, backed by PostgreSQL 17 through Prisma 7. packages/shared holds the types used by both apps.">
+  <img src=".github/assets/diagrams/architecture.svg" width="880" alt="Architecture: the browser talks only to the Next.js front end (Vercel), which relays /api/* with the client IP and a shared relay secret to the NestJS API on Railway, backed by PostgreSQL 17 through Prisma 7. packages/shared holds the types used by both apps.">
 </p>
 
 The browser only talks to the front end, which relays `/api/*` to the API: the session cookie stays first-party. The API owns the data and only ever returns the signed-in user's boards. `packages/shared` holds the types both apps use.
@@ -46,7 +46,7 @@ apps/
   web/              Next.js front end → see apps/web/README.md
 packages/
   shared/           types shared by the front end and the API
-docs/assets/        logo (logo-*.svg, lockup-*.svg) and the README diagrams (diagrams/)
+.github/assets/     logo (logo-*.svg, lockup-*.svg) and the README diagrams (diagrams/)
 compose.yaml        Postgres, migrations and API in containers
 .github/workflows/  CI
 CLAUDE.md           project conventions and decisions
@@ -92,7 +92,7 @@ The other commands (database, Playwright tests, debug mode) are in [apps/api/REA
 ## Quality and deployment
 
 <p align="center">
-  <img src="docs/assets/diagrams/ci-cd.svg" width="880" alt="CI/CD: a pull request runs seven checks in parallel (quality, unit tests, API e2e tests with a schema check, web e2e tests, build with a Trivy image scan, dependency audit, CodeQL). Once reviewed and green, it is merged into main; the checks run again, the production database is migrated, then Railway deploys the API. Vercel deploys the front end on each push to main.">
+  <img src=".github/assets/diagrams/ci-cd.svg" width="880" alt="CI/CD: a pull request runs seven checks in parallel (quality, unit tests, API e2e tests with a schema check, web e2e tests, build with a Trivy image scan, dependency audit, CodeQL). Once reviewed and green, it is merged into main; the checks run again, the production database is migrated, then Railway deploys the API. Vercel deploys the front end on each push to main.">
 </p>
 
 The `main` branch is protected: changes only get in through a reviewed pull request whose checks are all green, tests and security scans included. Each merge migrates the production database, then Railway deploys the API; if a migration fails, nothing is deployed and the previous version stays online. Vercel deploys the front end on each push to `main` that touches it (`apps/web`, `packages/shared` or the lockfile), and builds a preview for each pull request.

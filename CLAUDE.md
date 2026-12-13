@@ -73,7 +73,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - Plan avant tout code sur une feature non triviale (dans le scratchpad, jamais dans `docs/`).
 - Une tâche = une branche = une PR relue avant merge. Pas de push direct sur `main`.
 - Après chaque génération : lint, typecheck, tests, format.
-- Chaque PR met à jour les README qu'elle touche (en anglais), diagrammes compris (SVG à la main dans `docs/assets/diagrams/`, thème sombre via `prefers-color-scheme`).
+- Chaque PR met à jour les README qu'elle touche (en anglais), diagrammes compris (SVG à la main dans `.github/assets/diagrams/`, thème sombre via `prefers-color-scheme`).
 - Aucun secret dans le repo ; `.env` ignoré par Git.
 
 ## Décisions à ne pas défaire sans raison

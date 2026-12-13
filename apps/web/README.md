@@ -60,7 +60,7 @@ To change it, copy `.env.example` to `.env.local`.
 ## How it talks to the API
 
 <p align="center">
-  <img src="../../docs/assets/diagrams/api-relay.svg" width="880" alt="Sign-in: the browser sends POST /api/auth/login to Next.js, which relays POST /auth/login with the client IP to the API; the API answers with the session cookie, which Next.js passes on as a first-party cookie. Every later request, such as GET /api/boards, goes the same way with the cookie.">
+  <img src="../../.github/assets/diagrams/api-relay.svg" width="880" alt="Sign-in: the browser sends POST /api/auth/login to Next.js, which relays POST /auth/login with the client IP to the API; the API answers with the session cookie, which Next.js passes on as a first-party cookie. Every later request, such as GET /api/boards, goes the same way with the cookie.">
 </p>
 
 - **Always call the API with `apiFetch()`** (`src/lib/api.ts`). It calls `/api/*` on the same origin, sends and parses JSON, and throws an `ApiError` (`status`, the API's message or `Erreur <status>`, and `retryAfter` in seconds on a 429) on an error response. To show an error, `describeError()` (`src/lib/api-errors.ts`) turns it into a translated message key: the API's own text is for debugging only. `isTechnicalError()` tells a technical failure (network, 5xx) from a refusal (4xx): the first goes to `useFailureToast()` (`src/lib/use-failure-toast.tsx`), whose `fail(action, retry)` shows the toast (one per action, replaced if it fails again) and `clear(action)` removes it once the action works.
