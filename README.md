@@ -59,7 +59,7 @@ The browser only talks to the front end, which relays `/api/*` to the API, so th
 Requirements: Node.js 22 or later, and Podman or Docker with Compose.
 
 ```sh
-git clone https://github.com/loicnhz/kanbase.git
+git clone https://github.com/loic-src/kanbase.git
 cd kanbase
 npm install                                # installs everything, builds packages/shared, generates the Prisma client
 cp apps/api/.env.example apps/api/.env     # then replace JWT_SECRET (openssl rand -base64 48)
