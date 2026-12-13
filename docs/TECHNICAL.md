@@ -1,0 +1,221 @@
+# Kanbase — Technical design
+
+Kanbase is a TypeScript monorepo with two applications: a REST API (NestJS, PostgreSQL) on Railway and a web front end (Next.js) on Vercel. The browser only ever talks to the front end, which relays API calls, so the session cookie stays on one site.
+
+This document explains **how Kanbase is built and why**. What the product does is in [PRD.md](PRD.md); how the interface looks and behaves is in [DESIGN.md](DESIGN.md). Day-to-day instructions (commands, tests, scripts) are in the [README](../README.md) and in each app's README.
+
+## Overview
+
+<p align="center">
+  <img src="../.github/assets/diagrams/architecture.svg" width="880" alt="Architecture: the browser talks only to the Next.js front end (Vercel), which relays /api/* with the client IP and a shared relay secret to the NestJS API on Railway, backed by PostgreSQL 17 through Prisma 7. packages/shared holds the types used by both apps.">
+</p>
+
+The repository holds three packages, managed as npm workspaces:
+
+| Package | Role |
+| --- | --- |
+| `apps/api` | The REST API. It owns the data and enforces every rule: who may see what, what is valid. |
+| `apps/web` | The web front end: pages, interface and the relay to the API. |
+| `packages/shared` | Types and constants both sides use (the colour palette, the shape of a board, the rich-text rules), so the two cannot drift apart. |
+
+Everything is TypeScript, from the database schema to the interface.
+
+## Stack
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| API | NestJS 12, ESM | Clear modules (accounts, boards, lists, cards, checklist), dependency injection, validation built in. |
+| Database | PostgreSQL 17 with Prisma 7 | Simple relations; a typed client and versioned migrations generated from one schema. |
+| Authentication | JWT in an `httpOnly` cookie, passwords hashed with argon2id | Little code, everything stays in the API; the browser sends the cookie by itself and scripts cannot read it. |
+| Front end | Next.js 16 (App Router), React 19 | Server rendering for the first paint, and a server-side relay to the API. |
+| Server state | TanStack Query | Caching, reloading after a change, and changes shown immediately then rolled back on failure. |
+| Interface | Tailwind 4 and shadcn/ui (Radix), restyled with the design system's tokens | Accessible building blocks for the complex parts (dialogs, menus, popovers), hand-written components for the rest. |
+| Drag and drop | dnd-kit | Handles mouse, touch and keyboard, with screen-reader announcements. |
+| Rich text | Tiptap (editor only) | A visual editor whose document is saved as is. |
+| Languages | next-intl | French and English without a language in the URL. |
+| Tests | Vitest, Supertest, Testing Library, Playwright | See [Testing](#testing). |
+| Quality | oxlint (type-aware), Prettier, `tsc --noEmit` | oxlint instead of ESLint: much faster. |
+| Local environment | Podman or Docker Compose | Postgres alone for development, or the whole stack in containers. |
+
+## Data model
+
+Five PostgreSQL tables, each a level of the hierarchy. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
+
+| Table | Main fields | Contains |
+| --- | --- | --- |
+| User | email (unique, lower-case), password hash, first name, last name | boards |
+| Board | title, description (optional plain text), colour, creation date | lists |
+| List | title, position, colour | cards |
+| Card | title, description (rich text, optional), priority (optional), due date, position, archived | checklist items |
+| ChecklistItem | text, done, position | — |
+
+**Ordering without renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. Moving a card to another list changes its list and its position in the same request.
+
+**Rich text.** A card's description is stored as the editor's own document (Tiptap JSON, in a `jsonb` column), not as Markdown or HTML: what the user sees while writing is exactly what is stored, with no conversion back and forth. The API accepts only the formatting the editor offers (paragraphs, headings, lists, quotes, code, line breaks; bold, italic, strikethrough, code and links to `http`, `https` or `mailto` addresses) and refuses anything else. The same check lives in `packages/shared`, so the front end's tests verify the editor against the API's own rule.
+
+**Due dates** are stored at noon UTC, so a day stays the same day in every time zone from UTC−11 to UTC+11.
+
+**Migrations** must stay compatible with the version still online: a column is added, the code using it deployed, and only then is the old one removed. This matters because the front end deploys before the database migration runs (see [Deployment](#deployment)).
+
+The schema is `apps/api/prisma/schema.prisma`.
+
+## API
+
+A REST API with JSON bodies. Its interactive documentation (Swagger) is served at [`/docs`](https://kanbase-production.up.railway.app/docs), with every request and response body and examples. It is at `/docs` rather than `/api` so it is not confused with the front end's relay.
+
+### Conventions
+
+- **Ownership.** Every request is filtered by the signed-in user, directly or through the board. A resource that belongs to someone else answers **404**, exactly like one that doesn't exist, never 403: the API never reveals that another user's data exists.
+- **Validation.** Every body is validated. An unknown field, a value of the wrong type or out of range, or an identifier that is not a UUID answers **400**. Text is trimmed, then checked against the limits in the [PRD's product rules](PRD.md#product-rules).
+- **Clearing a value.** The optional fields (a card's description, priority and due date, a board's description) are cleared by sending `null`. Other fields cannot be set to `null`.
+- **Defaults on creation.** Without a position, an item goes at the end. Without a colour, a board or list takes the next one in the palette ([rules in the PRD](PRD.md#product-rules)). A new board takes a `locale` (`fr` or `en`, English by default) that names its three lists.
+- **Errors**: `401` without a valid session, `404` for a resource that is not yours, `409` for an email already used, `429` when sign-in is blocked, with a `Retry-After` header in seconds.
+
+### Routes
+
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/health` | public | API and database status: `200` if the database answers within 2 s, `503` otherwise |
+| `POST` | `/auth/register` | public | creates an account and opens a session |
+| `POST` | `/auth/login` | public, limited | opens a session |
+| `POST` | `/auth/logout` | signed in | closes the session |
+| `GET` | `/auth/me` | signed in | the current user |
+| `GET` | `/boards` | signed in | my boards, oldest first |
+| `POST` | `/boards` | signed in | creates a board, with its three default lists |
+| `GET` | `/boards/:id` | owner | the whole board: lists, cards (archived included) and checklists, sorted by position |
+| `PATCH` | `/boards/:id` | owner | changes the title, description or colour |
+| `DELETE` | `/boards/:id` | owner | deletes the board and everything in it |
+| `POST` | `/lists` | owner | creates a list in a board |
+| `PATCH` | `/lists/:id` | owner | renames, moves or recolours a list |
+| `DELETE` | `/lists/:id` | owner | deletes the list and its cards |
+| `POST` | `/cards` | owner | creates a card in a list |
+| `PATCH` | `/cards/:id` | owner | edits, moves (list and position) or archives a card |
+| `DELETE` | `/cards/:id` | owner | deletes the card |
+| `POST` | `/cards/:cardId/checklist` | owner | adds a checklist item, unticked, at the end |
+| `PATCH` | `/checklist/:id` | owner | ticks, renames or moves an item |
+| `DELETE` | `/checklist/:id` | owner | deletes an item |
+
+`GET /boards/:id` returns everything, archived cards included: filtering and the archives panel work in the browser, without another request.
+
+## Security
+
+**Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in) are not.
+
+**Passwords** are hashed with argon2id. A failed sign-in gives the same answer in the same time whether the email exists or not, so the response leaks nothing.
+
+**Sign-in limit.** Failed sign-ins are counted per pair of IP address and email: an IP alone would block everyone behind the same relay, and an email alone would let anyone lock someone else out. Only failures count, and a success resets the count. The counters live in memory, which is enough for the single API instance.
+
+**Knowing the client's IP.** On Vercel, every request reaches the API from Vercel's servers, so the API cannot see the visitor's address itself. The front end's relay therefore sends the visitor's IP in a header, signed with a secret shared by both sides (`RELAY_SECRET`); the API believes that IP only with the secret, and removes both headers before anything else reads them. The API also trusts exactly one proxy in front of it (Railway's), never more: trusting more would let a client forge its address in `X-Forwarded-For`.
+
+<p align="center">
+  <img src="../.github/assets/diagrams/api-relay.svg" width="880" alt="Sign-in: the browser sends POST /api/auth/login to Next.js, which relays POST /auth/login with the client IP to the API; the API answers with the session cookie, which Next.js passes on as a first-party cookie. Every later request, such as GET /api/boards, goes the same way with the cookie.">
+</p>
+
+**Other measures**: CORS allows only the front end's origin; every environment variable is validated at startup, so a missing secret stops the API with a clear message; the Docker images contain neither npm nor the tools the app doesn't need.
+
+## Front end
+
+### Pages and sessions
+
+| Address | Page |
+| --- | --- |
+| `/` | the landing page; a visitor already signed in goes to their boards |
+| `/signup`, `/login` | create an account, sign in (`?next=` brings the user back to where they were going) |
+| `/boards` | "My boards" (signed in) |
+| `/boards/<id>` | a board (signed in); `?card=<id>` opens a card on top of it |
+
+The front end never reads the session token. Before a signed-in page, the relay only checks that the cookie is there and otherwise sends the visitor to `/login`; the API decides whether it is still valid, and any "not signed in" answer clears the local data and goes to `/login` too. The `next` address is followed only when it stays on this site.
+
+### Talking to the API
+
+Every call goes through one function (`apiFetch()`) to `/api/*` on the same site. The relay forwards it to the API unchanged, adding the visitor's IP as described in [Security](#security). Errors come back as a typed error with the HTTP status; the interface turns that status into a translated message and never shows the API's own wording.
+
+TanStack Query holds the data from the server. A request refused by the server (4xx) is not retried; a network or server failure is retried up to twice.
+
+### Changes shown immediately
+
+Changes made in one click (moving a card or list, ticking a box, priority, due date, archive, restore, list colour, deleting a checklist item) appear on screen at once, before the server answers. If the server refuses or cannot be reached, only what that change touched is put back, other changes are kept, and a message offers Retry. The changes are sent one at a time per board, moves in their own queue so a drop never waits behind something else, and the board reloads after the last one.
+
+What the user types (titles, names, the description) waits for the server instead, so that a refusal can be shown in the form next to what was typed.
+
+### Network
+
+Changes are sent even offline: they fail at once, with a Retry message, rather than waiting unseen. The app considers the connection lost when the browser says it is offline **or** when a request gets no answer at all, because a phone whose Wi-Fi drops can stay "online" on mobile data while the server is out of reach. It then checks every 5 seconds until the server answers again.
+
+### Rich text without the editor
+
+Cards show their description with a small renderer written for Kanbase, which draws the stored document directly. The Tiptap editor itself is loaded only when someone edits a description, which keeps the board page lighter (about 185 kB of compressed JavaScript instead of 307). Any formatting added to the editor must be added to the renderer and to the API's check as well.
+
+### Styling and themes
+
+Tailwind 4 is configured from the design system's tokens (colours, radii, fonts), so no colour or size is written by hand in a component (see [DESIGN.md](DESIGN.md#in-the-code)). shadcn/ui provides the complex interactive components (dialogs, menus, popovers, toasts), restyled; simple ones are written by hand. Icons come from Lucide, the font is Plus Jakarta Sans.
+
+The theme (light, dark, or following the system) is stored in the browser and applied by a small script before the first paint, so the page never flashes in the wrong theme.
+
+### Languages
+
+The language comes from a cookie, then from the browser's preference, then defaults to English; pages are rendered per request in that language. Both languages are loaded in the browser, so switching changes every text at once without a page load. The texts live in one French and one English file; a test checks that both have the same keys, and a misspelled key fails the type check. Dates are formatted in the Paris time zone on the server and in the browser alike, so both render the same text.
+
+## Testing
+
+Every behaviour is developed test first (TDD): a failing test, for the right reason, then the code that makes it pass.
+
+| Level | Tools | What it covers |
+| --- | --- | --- |
+| API unit tests | Vitest | Pure logic: positions, rich-text rules, sign-in counters. |
+| API end-to-end | Vitest + Supertest on a real PostgreSQL | Every route over HTTP, on a dedicated test database. The database is never mocked: tests go through the same code as production. Each business route has an isolation test: a second user gets 404 and the resource stays intact. |
+| Front end | Vitest + Testing Library | Components and hooks, as a user would use them. |
+| Whole app | Playwright | The built API and the built front end, on their own database and ports, driven like a real browser: keyboard, drag and drop, errors. |
+
+Test databases must have a name ending in `_test`; the setup refuses any other, since tests empty the tables.
+
+## Deployment
+
+| Part | Host | Notes |
+| --- | --- | --- |
+| Front end | Vercel | Root directory `apps/web`; installs from the repository root so it can build `packages/shared`. |
+| API | Railway | The `runtime` Docker image; health check on `/health`. |
+| Database | Railway PostgreSQL | Private network address. |
+
+There is no custom domain yet: the front end relays API calls so the session cookie stays on its own domain. A domain can be added later without changing application code.
+
+**Docker images.** `apps/api/Dockerfile` builds from the repository root (to include `packages/shared`) and produces two images: `runtime`, the API alone (about 340 MB, without the Prisma command-line tool), and `migrate`, which applies the migrations and exits. Both run with Node alone: npm, npx, corepack and yarn are removed, since security scans kept flagging them.
+
+**Migrations.** Railway has no pre-deploy command, so the CI applies migrations to the production database on every push to `main`, after all checks pass; Railway waits for a green CI before deploying. If a migration fails, nothing is deployed and the previous version stays online. Railway's health check calls `/health`, so a version that cannot reach the database is never put online.
+
+**Vercel deploys first.** Vercel deploys the front end on every push to `main` that touches it (`apps/web`, `packages/shared` or the lockfile), before the CI has migrated the database. A data migration must take into account that the new front end may briefly run against the old schema.
+
+**Configuration.**
+
+| Where | Variables |
+| --- | --- |
+| Vercel | `API_URL` (the API's public Railway address), `RELAY_SECRET` |
+| Railway | `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` (the front end's address), `RELAY_SECRET` (same value as on Vercel) |
+| GitHub, `production` environment | `PRODUCTION_DATABASE_URL`, used only by the migration job |
+
+Setting up the Vercel project, done once in its dashboard: root directory `apps/web` with "Include files outside the root directory" on; framework, install and build commands come from `apps/web/vercel.json`; Node.js 22.x.
+
+## CI/CD
+
+<p align="center">
+  <img src="../.github/assets/diagrams/ci-cd.svg" width="880" alt="CI/CD: a pull request runs seven checks in parallel (quality, unit tests, API e2e tests with a schema check, web e2e tests, build with a Trivy image scan, dependency audit, CodeQL). Once reviewed and green, it is merged into main; the checks run again, the production database is migrated, then Railway deploys the API. Vercel deploys the front end on each push to main.">
+</p>
+
+Every change reaches `main` through a reviewed pull request whose checks are all green. `main` is protected: no direct push, no force push.
+
+| Check | What it does |
+| --- | --- |
+| Quality | oxlint, Prettier and the type check on every package |
+| Unit tests | Vitest on the API and the front end |
+| API e2e tests | the API's end-to-end tests on a PostgreSQL service, then a check that the migrated database matches the schema exactly |
+| Web e2e tests | builds everything, then runs Playwright against the built API and front end |
+| Dependency audit | `npm audit` at the "high" level, development dependencies included |
+| Build | builds every package and both Docker images, scanned by Trivy (fails on a fixable high or critical vulnerability) |
+| CodeQL | security analysis of the code, in its own workflow |
+| Migrate production database | on `main` only, after every other check: applies the migrations to production |
+
+Pull-request runs cancel each other when a newer commit arrives; runs on `main` never do. Dependabot security alerts and updates, secret scanning and push protection are enabled in the repository settings; there are no automatic convenience updates.
+
+## How the project is built
+
+Kanbase is also an exercise in AI-assisted development with Claude Code. The specification and design came first; then each feature went through its own branch and reviewed pull request, with a plan agreed before any code and tests written before the code. A person frames the work and reviews every change; the AI never merges. The conventions and decisions taken along the way are kept in [CLAUDE.md](../CLAUDE.md) (in French).
