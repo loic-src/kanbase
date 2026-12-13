@@ -160,6 +160,8 @@ The language comes from a cookie, then from the browser's preference, then defau
 
 Every behaviour is developed test first (TDD): a failing test, for the right reason, then the code that makes it pass.
 
+The aim is a suite that can be trusted, not a large one. Each test checks something a user or a caller can observe, at the lowest level that can show it, and is written only if that behaviour is not already covered. Business rules, security, ownership and data integrity come first; purely visual rendering is left out. When a feature changes, its existing tests are reviewed first, and obsolete ones are updated or removed.
+
 | Level | Tools | What it covers |
 | --- | --- | --- |
 | API unit tests | Vitest | Pure logic: positions, rich-text rules, sign-in counters. |
