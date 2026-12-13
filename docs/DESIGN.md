@@ -1,0 +1,269 @@
+# Kanbase — Design system
+
+Kanbase's interface is calm and neutral, set on a faint dot grid, so that the three colours of its logo can mark what matters. What you can handle (cards, tiles, buttons) is drawn as a solid block with a thick edge, like the slabs of the logo, and reacts when you point at it or press it.
+
+This document describes **what the interface must be and how it behaves**, independently of how the app codes it. What the product does is in [PRD.md](PRD.md); how it is built is in [TECHNICAL.md](TECHNICAL.md).
+
+The design was made before the front end, in Claude Design: a design system with a live preview of every component, and mockups of every screen in light and dark. Those are the visual reference (see [Visual references](#visual-references)); this document holds the rules.
+
+## Principles
+
+- **The logo sets the identity.** The logo, "the pile", is three rounded slabs stacked in perspective (turquoise, red, orange), like work moving from list to list. The interface takes its relief and its colours from it, and nothing else competes with them.
+- **Neutral surfaces, colour with a purpose.** Backgrounds and text are neutral. Colour marks the one main action, focus, movement, danger, or the colour a user gave a board or list. It is never decoration.
+- **What you handle is a block.** Cards, board tiles and the main buttons have a solid edge underneath, lift when hovered and sink when pressed.
+- **One main action per screen.** Exactly one button is filled with the brand colour; the others are outlined or plain.
+- **Say errors where their cause is.** A problem with what was typed stays in the form; a technical problem is a message at the bottom of the screen with Retry (see [Interaction rules](#interaction-rules)).
+- **Two themes, one set of rules.** Light and dark follow the same rules; only the values of the neutral colours change.
+- **Accessible by default.** Text meets a contrast of at least 4.5:1 in both themes, colour never carries information on its own, and everything can be done from the keyboard.
+
+## Colour
+
+Colours are design tokens: named values shared by the mockups and the app. This section gives each token's role; the values are in the design system and in the app's copy of it (see [In the code](#in-the-code)).
+
+**Neutrals**, which change value between light and dark:
+
+| Token | Role |
+| --- | --- |
+| `paper` | page background |
+| `column` | lists; hover background of plain buttons and menu items |
+| `card` | cards, the card window, fields, menus, the sidebar |
+| `ink` | text |
+| `ink-muted` | secondary information; never a title or an action |
+| `line`, `line-strong` | outlines; `line-strong` for fields and secondary buttons |
+
+Thin relief outlines are derived from `ink` (13 % and 22 %), and a card's neutral edge from `ink` mixed with `column`.
+
+**The logo's colours in the interface** keep the same value in both themes. They are noticeably deeper than in the logo itself, so that white text stays readable on turquoise and orange stays visible on a light background.
+
+| Token | Role |
+| --- | --- |
+| `brand`, `brand-hover` | turquoise: the one main action of a screen (white text), the focus ring, ticked boxes, the selected day |
+| `brand-text` | turquoise text, darker for contrast (links, a completed checklist count) |
+| `accent-orange` | movement: the card or list being dragged and the place where it will land |
+| `on-accent` | text on orange, dark in both themes |
+
+Red is not an interface colour: it appears only diluted, in the "High" priority badge.
+
+**`danger`**: an overdue date, deletion, errors. Never decoration, and not to be confused with the pale "High" priority badge.
+
+**Board and list palette**: eight hues, always in this order: turquoise, red, orange, violet, blue, green, pink, grey. Each exists in two strengths:
+
+- **vivid** (`list-1` to `list-8`) for a list's slab; the first three are the logo's colours;
+- **dark** (`board-1` to `board-8`) for a board's tile, with white text readable on it (at least 4.6:1).
+
+The user picks the colour of every board and list. These hues mean nothing: not priority, not lateness.
+
+**Priorities**: three muted badges, red, amber and green, with the same lightness and saturation so that none shouts louder than the others, and hues kept apart from the logo's bright colours. Each has a very pale background and a deeper text of the same hue, at 5:1 in both themes (`priority-high-bg` / `priority-high-text`, and the same for `medium` and `low`). The label is always written, because red and green are hard to tell apart for many colour-blind people.
+
+## Typography, spacing and shape
+
+- **One typeface, Plus Jakarta Sans** (weights 400 to 800), for the wordmark, titles and interface text.
+- **Weights**: titles 700 to 800, body text 400, labels 600. The "Kanbase" wordmark is 800 with tight letter-spacing.
+- **Sizes worth knowing**: a board's title on its page is 24 px / 800; a card's title in its window 22 px / 700; body text 14 px; labels and small text 12 px.
+- **Spacing** is built on a 4 px base (`space-1` 4 px, `space-2` 8 px, `space-4` 16 px, `space-6` 24 px).
+- **Radii are frank**: `radius-sm` 4 px, `radius-md` 8 px, `radius-lg` 12 px; cards 11 px; lists and board tiles 14 px.
+- **Outlines and edges rather than blurred shadows.**
+
+## Relief and shadows
+
+- **Relief.** Cards, board tiles, the primary and secondary buttons, the avatar and a list's card count have a solid **edge** underneath: 3 px, or 1.5 to 2 px for small elements. A card's edge is neutral on purpose: a card changes lists, and while it is dragged (orange outline) or focused (turquoise ring) no other colour mixes in. A board tile's edge takes the board's colour.
+- **Movement.** A block lifts by 2 px on hover (its edge grows) and sinks by 2 px when pressed. Transitions take about 180 ms, and are removed when the system asks for reduced motion.
+- **Blurred shadows** only for what floats: the card window, menus, panels, toasts; and a very light one under blocks in relief. Never a shadow or an edge on text, a field or a content block such as a dialog or the sign-in card.
+
+## Background: the dot grid
+
+The work area of a page (the lists of a board, the grid of boards, behind the sign-in card and error pages) is `paper` covered by a grid of fine dots: 1 px, `ink` at 12 %, every 18 px. It is barely visible on purpose: it gives depth and lets the blocks in relief stand out.
+
+The grid stays **under** lists and cards, which always have a solid background. **No text or control ever sits directly on the grid**: the sidebar is on `card` with a line on its right; a page's title and filters are on a plain `paper` band, separated from the work area by a line.
+
+## Logo
+
+The pile: three rounded slabs seen in perspective, stacked and slightly fanned, each with a darker edge. From bottom to top: turquoise `#1dbfd3`, red `#e24736`, orange `#ff9d1d`. The gaps between the slabs take the colour of the background the logo sits on.
+
+| Version | Use |
+| --- | --- |
+| Mark, light | on a light background (gaps in white) |
+| Mark, dark | on a dark background (gaps in `#121214`) |
+| Lockup, light and dark | the full logo: the mark followed by "Kanbase" in Plus Jakarta Sans 800, as outlines, so the font doesn't need to load. The mark is about 1.6 times the text's height. Use it wherever the font may not load: README, emails, images. |
+| App icon | the pile on a dark rounded tile: app icon and favicon |
+
+Readable down to 16 px. Never change the order or the colours of the slabs, and never add a shadow, an outline or a letter.
+
+The logo's three colours are the brand's. The interface uses adjusted versions (`brand`, `accent-orange`, the priority colours) to keep its contrasts.
+
+## Icons
+
+Line icons (Lucide), 1.75 px stroke, rounded ends, 16 px (14 px in a card's details), in the colour of the surrounding text. Icons are decorative: a button that carries one always has a text label or an accessible name.
+
+## Interaction rules
+
+**Saving.** The card window has no Save button: each field saves when you leave it (title, due date) or when you pick a value (priority, list, a ticked box). Only the description, which is longer, has Save and Cancel.
+
+**Where an error is said**, by its cause. The same failure is always shown in the same place, and a message never suggests that what was typed is wrong when it isn't.
+
+- **What was typed** (checked by the app or refused by the server): in the form. Under the field concerned (empty, too short, email already used), or as a banner at the top of the form when it concerns the whole form (wrong email or password, too many attempts).
+- **A technical problem** (no network, server down or answering unexpectedly): always a toast at the bottom left that names the action ("The list couldn't be renamed.") with Retry. Nothing else changes on the page: a form or dialog stays open with what was typed, a field keeps its text.
+
+**Changes in one click show at once** and go back, with a toast, if they fail (see the [PRD](PRD.md#errors-and-network)). A toast never replaces a confirmation: nothing irreversible goes through it.
+
+**Confirmations** come before what cannot be undone: deleting a card, a list with cards, or a board. The dialog names what will be lost, offers the alternative when there is one ("archive it instead"), and its button says exactly what it does ("Delete card", never "OK"). The focus starts on Cancel, so a reflex Enter deletes nothing.
+
+**Text in the interface.** Short sentences, concrete words, no superlatives. In French: formal "vous", actions in the infinitive ("Ajouter une carte"). In English: actions in the imperative ("Add a card"). Language names stay in their own language. Dates and numbers follow the chosen language ("2 déc." / "Dec 2").
+
+**Keyboard and screen readers.** Every action has a keyboard path; focus is always visible (a 2 px `brand` ring), moves into a window when it opens and comes back to what opened it when it closes. Moves made by drag and drop are announced to screen readers ("In progress, list 3 of 3").
+
+## Components
+
+Each component below has a live preview in the design system. Sizes are given when they matter for the layout.
+
+### Actions and inputs
+
+**Button.** 36 px high (28 px small, 40 px full-width for account forms), 14 px / 600 text, an optional 16 px icon before the label.
+
+- **Primary**: filled with `brand`, white text, a 3 px darker edge. Only one per screen; on a board there is none, since the main action is adding a card in each list.
+- **Secondary**: `card` background, `line-strong` outline, a neutral edge. Everyday actions such as Archives.
+- **Plain** (ghost): no background or outline, muted text, `column` background on hover. Actions inside a list ("Add a card", the "…" menu).
+- **Danger**: `danger` outline and text, for a button that asks for a deletion. **Danger, filled**: only the button that confirms a deletion in a confirmation dialog.
+- **Icon only**: square, always with an accessible name.
+
+Primary and secondary buttons have the same relief as cards; the others stay flat. A disabled button is faded. While sending, the button shows a spinner and a label in progress form ("Signing in…"). A link that looks like a button keeps behaving as a link.
+
+**Field.** A text input with an optional icon on the left: `card` background, `line-strong` outline, 36 px high (40 px in account forms), focus ring around the whole field. It always has a label, visible or, for a search field whose icon and placeholder are enough, given to screen readers. A help message under the field (12 px, muted) can be replaced by an error message (600, `danger`, with an icon), and the field's outline turns `danger`. A clear button can sit on the right, as for removing a due date.
+
+**Segmented choice.** A row of buttons on a `column` background, the active one on `card`. Used for the priority filter (All, High, Medium, Low) and the theme (Light, Dark, System).
+
+**Priority badge.** 20 px high, 12 px / 600, always with its label: High, Medium, Low. It comes first in a card's details. A card without priority has no badge, and nothing replaces it.
+
+**Avatar.** The user's initials in a `brand` circle, white text: first letter of the first name and of the last name ("Camille Martin" → "CM"; "Jean-Pierre" → "J"); without a name, the first letter of the email. 32 px (24 and 40 px variants). It is decorative: the button that carries it is named after the user.
+
+**Alert.** An error about a whole form, when it is what was typed that is refused (wrong email or password, too many attempts): a banner at the top of the form, `danger` at 10 % on `card`, a short sentence that says what happened and, if possible, what to do. A field's error goes under the field; a technical problem is never an alert but a toast.
+
+**Colour picker.** Chooses a board's or a list's colour among the eight, never a free colour.
+
+- For a **list**, "Colour" in its "…" menu opens a step of the menu listing the eight hues, each with its slab and name, the current one ticked. Choosing applies it at once and returns to the menu.
+- For a **board**, the New board and Edit board dialogs show eight 32 px swatches in the dark strength, working as radio buttons named after their hue; the chosen one has a white tick and an `ink` ring. New board pre-selects the colour after the last board's.
+
+### The board
+
+**List.** A column of the board: `column` background, thin outline, 288 px wide, 14 px corners, on the dot grid.
+
+- **Header**: a slab in the list's colour (16 × 12 px, the middle slab of the logo seen in perspective, its thick edge the same colour darkened by about a quarter), the title (800), the number of cards shown in a small block, and a "…" menu: Rename…, Colour, Move left, Move right, Delete list.
+- **Cards** stacked 8 px apart. A long list scrolls on its own; its header and "Add a card" stay visible.
+- **Add a card** at the bottom; on hover, a `card` background whatever the list's colour.
+- **New list**: after the last list, a dashed column holding "Add a list".
+- **Collapsed**, a list becomes a 44 px strip as tall as the board: chevron, slab, count, and the title written down the strip. The whole strip opens it again.
+- **Dragging a list** (by its header): the lifted list gets a 2 px orange outline, lifts by 6 px and tilts by 1.5°; its place is a dashed orange column, and the other lists make room. Escape cancels. "Move left / right" in the menu does the same from the keyboard, keeps the menu open to move again, and is greyed out at the ends.
+
+**Adding in place.** "Add a card" turns into a card-shaped text area with "Add card" and a close button; "Add a list" turns the dashed column into a field "List name". Enter adds and keeps the field open for the next one; Escape or the close button closes it, and a click elsewhere closes it only if it is empty. The button is disabled while the field is empty. While sending, the button shows a spinner and the field is read-only; on a technical failure, a toast, and the text stays. Only one such field is open on a board.
+
+**Card.** A card in a list, which opens the card window. `card` background, thin outline, 11 px corners, a neutral 3 px edge and a very light shadow; it lifts on hover and sinks when pressed.
+
+- **Title**: at most two lines, then cut.
+- **Details**, in this order and only when they exist: the priority badge; the due date with a calendar icon ("Dec 24"), or, once passed, in `danger` with a clock ("Overdue · Dec 2"); the checklist progress ("3/5", in `brand-text` when complete); an icon when the card has a description.
+- **Filter match**: when the searched text is in the description, two lines of it show under the title, starting a few words before the match, highlighted in a light orange.
+- **Dragging**: the lifted card gets a 2 px orange outline, lifts by 5 px, tilts by 2° and casts a wider shadow; its landing place is a dashed orange outline the size of the card. From the keyboard: Space to pick up, arrows to move, Space to drop, Escape to cancel.
+- Archived cards are never in a list: they are in the board's Archives.
+
+**Board tile.** A board on "My boards", in a grid of columns at least 256 px wide, on the dot grid.
+
+- **Coloured band**: the top of the tile is the board's colour mixed with `card` (16 % in light, 26 % in dark), with fine diagonal hatching. **The title sits in it** (16 px / 700), at least 44 px high, growing if the title takes two lines.
+- **Below**: the creation date ("Created Nov 12, 2026", 12 px, muted), then the description if there is one (13 px, muted, two lines at most). Everything sticks to the top; when tiles in a row differ in height, the space goes to the bottom of the shorter one.
+- **The whole tile** opens the board. A "…" button in the band's corner opens Edit… and Delete.
+- **Relief**: 14 px corners and a 3 px edge in the board's colour; the tile lifts on hover.
+- **No icon.** An icon picker was tried and dropped: most icons said nothing about the board.
+
+Above the grid, the page title is followed by the number of boards in a small block ("1 of 24" while searching). From the first board on, a search field and a sort menu sit between the title and "New board". A search with no result replaces the grid with a message naming what was searched and a "Clear search" button.
+
+**Sidebar.** The app's navigation, left of every signed-in page: 256 px wide, the window's height, `card` background, a line on its right.
+
+- **Top**: the full logo (a link to "My boards") and a button to collapse the sidebar.
+- **"My boards"** with the number of boards.
+- **"BOARDS"** in small capitals, with a search button (which turns the heading into a search field filtering on titles) and "+" for a new board.
+- **The boards**, in the order chosen on "My boards": plain lines of text, the name on one line, cut if needed, with a 3 px left border in the board's colour. On hover, a light background rounded on the right only. The page shown has the `column` background and bold text.
+- **Bottom**: the account (avatar, name, chevron), which opens the account menu upwards.
+
+**Collapsed, the sidebar becomes a 64 px rail**: the logo, the expand button, "My boards", "+", then one 36 px badge per board, in the board's colour with its two initials in white (the first letters of the first two words, skipping small words such as "de" or "of"; a single word gives its first two letters), the open board ringed in `ink`, and the avatar at the bottom. Every item without text has a tooltip on its right, on hover and on keyboard focus: the board's full name, or the action. The badges are not board icons: only a colour and an abbreviation. The sidebar slides between its two widths in 200 ms.
+
+**On a phone**, a thin bar with a menu button and the logo replaces the sidebar; the menu button opens it as a panel sliding from the left (at most 304 px and 86 % of the screen), over a dimmed background.
+
+### The card window
+
+**Card window (modal).** Opens over the board on a dimmed background: `card` background, 800 px wide at most, 56 px from the top, scrolling with the page if it is taller. It is the only centred floating window with a shadow.
+
+- **Header**: the list the card is in ("In list **In progress**", with its slab), then the title, editable in place (22 px / 700, `column` background on hover), and a close button.
+- **Body**, in two columns that stack when space runs out: the description and the checklist on the left; on the right (208 px), Priority, List, Due date, then, under a line, Archive and Delete, kept 16 px apart so a thumb aimed at one doesn't hit the other.
+- **An archived card** shows a notice under the header with Restore, and Archive becomes Restore. It stays editable: archiving takes a card off the board, it doesn't freeze it.
+- **Behaviour**: when it opens, the focus goes to the window itself, which announces the card's title, without opening a field or a phone keyboard; Tab reaches the title. The focus stays inside; Escape or a click on the background closes it, and the focus returns to the card.
+
+**Description.** A card's description, in rich text.
+
+- **Shown** formatted: paragraphs, headings, lists, quotes, links in `brand-text`, code on `column`; an Edit button in the section's header.
+- **Editing** in a single, visual mode: what you see is what will show. A toolbar offers bold, italic, strikethrough | heading, bulleted list, numbered list, quote | code, link, each button showing when its style applies to the selection. Shortcuts: Ctrl/Cmd + B, I, K; typing "- ", "1. " or "### " at the start of a line makes a list or a heading. A link opens a small box under the tool; Enter applies it, an empty address removes it, `https://` is added when no protocol is typed.
+- **Save** and Cancel under the editor, with the hint "Ctrl + Enter to save · 10,000 characters max". Escape cancels without closing the window. Emptying the text and saving clears the description; saving unchanged sends nothing.
+- **Empty**: a clickable `column` area, "Add a description…".
+
+**Checklist.** A section of the window: the title "Checklist" with its count ("2/5"), the items, then "Add an item", which opens a field that stays open after each Enter. A new item is unticked and goes at the end.
+
+- **Box**: a real checkbox, 18 px; ticked, filled with `brand` with a white tick. It ticks at once, and goes back with a toast if saving fails.
+- **Item**: 36 px high, `column` background on hover; done items are muted and struck through. Clicking the text turns it into a field: Enter or leaving saves, Escape cancels.
+- **Actions**, always visible as 36 px buttons (a phone has no hover to reveal them): a handle to reorder (drag, or Alt + arrows from the keyboard, the focus staying on the handle) and a bin that deletes without confirmation. Each is named after its item.
+- No progress bar: the count is enough.
+
+**Calendar.** Picks a card's due date, in a popover under the Due date field. The month and the year are each a menu, to jump far at once; previous and next month buttons; a grid of 32 px days, today in bold `brand-text`, the chosen day filled with `brand`. Names of months and days, and the first day of the week, follow the app's language (Monday in French, Sunday in English). Choosing a day saves it and closes the calendar; the clear button removes the date without opening it. Keyboard: arrows by day or week, Page Up / Down by month, Home / End of the week, Enter to choose, Escape to close.
+
+**Menu and select.** A select is a button the width of its container (36 px, `card` background, `line-strong` outline) showing the value and an arrow; it opens a menu just below. A menu is a `card` surface with a thin outline and a light shadow, 32 px items, the chosen option ticked on the right, groups separated by a line, and deletion items in `danger`.
+
+- **Priority**: "None" first, then High, Medium, Low with their badges. Without a priority, the closed select reads "No priority", muted.
+- **List**, in three steps within the same menu, to stay short with many boards: this board's lists, then "Other board…" (a search and the other boards, newest first), then that board's lists. Moving to another board closes the window and a message says where the card went.
+- **Account menu**: the avatar, name and email; the theme; "Language", a step listing Français and English, each with its flag (France, United Kingdom) and the language name always written; Sign out. Choosing a language translates everything at once and returns to the menu, already translated.
+- **Keyboard**: arrows to move, Enter to choose or open the next step, Backspace or Left to go back a step, Escape to close and return the focus to the button.
+
+### Dialogs, panels and messages
+
+**Dialog.** A small window (420 px) for confirmations and short forms.
+
+- **Confirmation**: the question ("Delete the card?"), what will be lost and the alternative if there is one, then Cancel and a filled danger button with a precise label. Deleting a list states the exact number of cards, archived ones included ("Its 3 cards, 1 of them archived, will be deleted for good, with their checklists."). Deleting a board names it and says that its lists and cards go with it.
+- **With fields**: New board (title, description with a character counter, colour, and a sentence saying it starts with three lists), Edit board (the same, prefilled, with Save), Rename list (one prefilled, selected field). Enter submits; an unchanged name closes without sending anything.
+- **Failure**: a refusal of what was typed shows under the field; a technical problem shows a toast above the dialog, which stays open with what was typed.
+
+**Archives panel (drawer).** A panel sliding from the right over the whole height of the window, 400 px wide (full width on a phone), `card` background, with a shadow but **no dimmed background**, so the board stays visible and a restored card reappears in front of the user. It holds a title with the number of cards, a sentence explaining archives, a search on titles, and the archived cards in the board's order, each with its priority, its original list, Restore and Delete. The whole row opens the card's window, over the panel. Empty: "No archived card" and how to archive. Escape, the close button or a click beside it closes the panel and returns the focus to the Archives button.
+
+**Toast.** A short message floating above the page without blocking it: `ink` background, `paper` text (inverted, so it reads on any background), 520 px wide at most.
+
+- **A change that failed** (bottom left): names the action ("The card couldn't be moved."), with Retry and Close; stays until acted on.
+- **A technical failure of an action that waits for the server**: the same, while the form or dialog stays open.
+- **Offline** (top centre): "Connection lost" for as long as it lasts, then "Back online" for 4 seconds.
+- **Information** (bottom left, no button, 4 seconds): something that happened out of view, such as "This card no longer exists." or "Card moved to Accounting 2026 · In progress".
+
+A click in a toast never closes the window or panel behind it.
+
+**Empty state.** What a page shows before it has content, such as "My boards" on the first visit: a centred `card` block (400 px at most) on the dot grid with the logo's mark, a title saying what to do ("Create your first board"), a sentence, and the page's main action.
+
+**Error page.** A page that cannot be shown, next to the sidebar inside the app, alone elsewhere.
+
+- **Not found** (404): a large "404" in `brand-text`, a title and a sentence ("This address doesn't lead to any page." or, for a board, "It may have been deleted, or the link is wrong."), and one button, back to my boards. Another user's board shows the same page: the app never says it exists.
+- **Cannot load**: an icon instead of the code, a sentence by cause (no network: check your connection; server error: Kanbase isn't answering right now), Retry and My boards.
+
+No technical detail on screen.
+
+### Pages
+
+**Sign-in and sign-up.** No navigation bar: one centred card (400 px; 440 px for sign-up) on the dot grid, holding the logo, the title ("Sign in", "Create an account") with a sentence, the fields, one full-width primary button, and under a line the link to the other page. Sign-up places first and last name side by side (stacked below 480 px). The password has an eye button to show it. Every field is set up for password managers. Fields are checked when left and on submit, and the focus goes to the first one in error; an email already used offers a link to sign in; "too many attempts" says how long to wait and disables the button until then.
+
+**Landing page.** The public page, before signing in. It fits on one screen: a bar (72 px, `card`) with the full logo, "Sign in" (plain) and "Create an account" (primary), the only account buttons on the page; the tagline (56 px / 800, its end in `brand-text`: "Know what's next, *at a glance.*") with two sentences; a real screenshot of a board, in the page's theme and language, over a soft halo of the logo's three colours and fading out at the bottom; a footer with the logo, the year and links to the API documentation and the source code. This is one of the few places where the logo's colours leave the logo: the landing page is the identity. No dot grid behind the screenshot, which already has its own. Views of the app are real screenshots, never illustrations; no fake testimonials, no invented figures; only what exists is promised, and anything upcoming is marked "Soon". Below 960 px, margins shrink and the title drops to 38 px.
+
+## Visual references
+
+These live in Claude Design and need access to the project's Claude workspace.
+
+- **Design system**, with a live preview of every component and the tokens: https://claude.ai/artifact/FTxaywsdMxKQ8bLCuuDMmc
+- **Mockups** of every screen, in light and dark: https://claude.ai/artifact/8M3QBw6di4vRy13NvXpSdx
+
+The design system in Claude keeps the visual foundations and a short sheet per component, which is what is needed to draw a mockup. This document is the full reference: when they disagree, this document wins, and the design system is corrected.
+
+## In the code
+
+This is the only section about the code.
+
+- **Tokens.** The design system is the reference for token values. The app keeps an exact copy in `apps/web/src/styles/ds/kanbase-tokens.css`, never edited there. To change a value: change it in the design system, copy the file again unchanged, and update this document if a role changes. Nothing checks automatically that the copy matches the design system; tests do check that every colour token is available to the app's styles.
+- **Components.** Generic components, without business logic, are in `apps/web/src/components/ui/`; those that belong to one feature are in `apps/web/src/features/`. They take every colour, radius and font from the tokens, and a test fails if a component writes a colour value by hand.
