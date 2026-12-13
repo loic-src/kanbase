@@ -73,6 +73,7 @@ Depuis la racine : `npm install` (compile `packages/shared`, génère le client 
 - Plan avant tout code sur une feature non triviale (dans le scratchpad, jamais dans `docs/`, qui ne contient que les documents de conception).
 - Une tâche = une branche = une PR relue avant merge. Pas de push direct sur `main`.
 - Après chaque génération : lint, typecheck, tests, format.
+- **Tests utiles plutôt que nombreux.** Avant d'en écrire un : quel comportement, quel risque réel, déjà couvert ?, à quel niveau (unitaire pour une logique isolée, e2e API pour les routes, Playwright pour les parcours critiques). Le comportement observable, pas l'implémentation ; priorité au métier, à la sécurité, à l'isolation et à l'intégrité des données. Ni doublon d'un test existant (même à un autre niveau), ni test d'un rendu purement visuel. En modifiant une fonctionnalité, relire ses tests d'abord ; adapter ou supprimer les obsolètes, jamais un test utile pour faire passer la suite.
 - Chaque PR met à jour les documents qu'elle touche : README et `docs/` (en anglais, écrits pour des humains : on explique avant de nommer le code), diagrammes compris (SVG à la main dans `.github/assets/diagrams/`, thème sombre via `prefers-color-scheme`). Les README restent courts : présentation et lancement ; le détail va dans `docs/`.
 - Aucun secret dans le repo ; `.env` ignoré par Git.
 
