@@ -1,6 +1,6 @@
 # Kanbase — Product requirements
 
-Kanbase is a personal kanban board: boards, lists and cards that you move around, for one person organising side projects or freelance work. It keeps the essentials of Trello and leaves out everything a single user doesn't need. The first version (the MVP) is finished and online.
+Kanbase is a personal kanban board: boards, lists and cards that you move around, for one person organising side projects or freelance work. It keeps the essentials of a kanban and leaves out everything a single user doesn't need. The first version (the MVP) is finished and online.
 
 This document says **what Kanbase does and why**. How it is built is in [TECHNICAL.md](TECHNICAL.md); how it looks and behaves on screen is in [DESIGN.md](DESIGN.md).
 
@@ -10,7 +10,7 @@ Kanbase is a simple kanban for one person, built from start to finish with an AI
 
 The MVP has three goals:
 
-1. **Be a tool worth using**: manage boards, lists and cards with drag and drop, as in Trello, without the clutter.
+1. **Be a tool worth using**: manage boards, lists and cards with drag and drop, without the clutter.
 2. **Practise AI-assisted development end to end**: specification, design, code, tests and review, with the AI writing most of the code and a person framing and reviewing every step.
 3. **Show clean, tested, deployed work**: Kanbase is a portfolio project, so its code, tests and documentation are part of the product.
 

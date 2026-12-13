@@ -1,6 +1,6 @@
 # Kanbase
 
-Kanban mono-utilisateur (Trello simplifié). Monorepo npm workspaces, 100 % TypeScript.
+Kanban mono-utilisateur, volontairement simple. Monorepo npm workspaces, 100 % TypeScript.
 
 ```
 apps/api/         NestJS 12 (API REST), ESM
