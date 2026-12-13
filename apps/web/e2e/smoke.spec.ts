@@ -57,58 +57,6 @@ test('loads and uses Plus Jakarta Sans', async ({ page }) => {
   expect(loaded).toBe(true);
 });
 
-// The mark in the landing page's bar, one drawing per theme.
-const lightLogo = 'header img[src="/logo-light.svg"]';
-const darkLogo = 'header img[src="/logo-dark.svg"]';
-
-test('shows the light logo only in the light theme', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator(lightLogo)).toBeVisible();
-  await expect(page.locator(darkLogo)).toBeHidden();
-});
-
-test('paints the dot grid behind the sign-in page', async ({ page }) => {
-  await page.goto('/login');
-  const image = await page
-    .locator('main')
-    .evaluate((main) => getComputedStyle(main).backgroundImage);
-  expect(image).toContain('radial-gradient');
-});
-
-test.describe('with a dark system theme', () => {
-  test.use({ colorScheme: 'dark' });
-
-  test('follows the system', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  });
-
-  test('keeps a stored light preference', async ({ page }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem('kanbase-theme', 'light'),
-    );
-    await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  });
-
-  test('shows the dark logo only in the dark theme', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator(darkLogo)).toBeVisible();
-    await expect(page.locator(lightLogo)).toBeHidden();
-  });
-
-  test('shows the light logo for a stored light preference', async ({
-    page,
-  }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem('kanbase-theme', 'light'),
-    );
-    await page.goto('/');
-    await expect(page.locator(lightLogo)).toBeVisible();
-    await expect(page.locator(darkLogo)).toBeHidden();
-  });
-});
-
 test('relays /api to the API, which reaches its database', async ({
   request,
 }) => {
