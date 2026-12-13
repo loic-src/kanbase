@@ -53,6 +53,6 @@ describe('LandingPage', () => {
       within(footer)
         .getByRole('link', { name: /Code source sur GitHub/ })
         .getAttribute('href'),
-    ).toBe('https://github.com/loicnhz/kanbase');
+    ).toBe('https://github.com/loic-src/kanbase');
   });
 });
