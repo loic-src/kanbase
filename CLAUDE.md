@@ -1,89 +1,89 @@
 # Kanbase
 
-Kanban mono-utilisateur, volontairement simple. Monorepo npm workspaces, 100 % TypeScript.
+Single-user Kanban, deliberately simple. npm workspaces monorepo, 100 % TypeScript.
 
 ```
-apps/api/         NestJS 12 (API REST), ESM
-apps/web/         Next.js 16 (App Router), le front
-packages/shared/  types partagés front/API, compilé par tsc vers dist/
+apps/api/         NestJS 12 (REST API), ESM
+apps/web/         Next.js 16 (App Router), the front end
+packages/shared/  types shared by the front end and the API, compiled by tsc to dist/
 ```
 
-Ce fichier ne garde que les règles et les pièges. Le reste est dans `docs/` : `PRD.md` (le produit : user stories, règles produit, feuille de route), `TECHNICAL.md` (l'architecture, l'API et ses règles, la sécurité, le déploiement, la CI) et `DESIGN.md` (l'interface : tokens, composants, comportements). Les README présentent le projet et expliquent comment le lancer. Ne pas recopier ces documents ici.
+This file keeps only the rules and the pitfalls. The rest is in `docs/`: `PRD.md` (the product: user stories, product rules, roadmap), `TECHNICAL.md` (architecture, the API and its rules, security, deployment, CI) and `DESIGN.md` (the interface: tokens, components, behaviours). The READMEs present the project and explain how to run it. Do not copy those documents here.
 
-## Commandes
+## Commands
 
-Depuis la racine : `npm install` (compile `packages/shared`, génère le client Prisma), `npm run build`, `npm run lint` (oxlint type-aware), `npm run format:check` (Prettier, config `.prettierrc` racine), `npm run typecheck` (le web lance d'abord `next typegen`), `npm test` (Vitest, API + web), `npm run test:e2e` (API, Vitest + Supertest), `npm run test:e2e:web` (Playwright, après `npm run build`). Captures de la landing : `npm run screenshots` dans `apps/web` (après `npm run build`), à relancer quand la page du tableau change.
+From the root: `npm install` (compiles `packages/shared`, generates the Prisma client), `npm run build`, `npm run lint` (type-aware oxlint), `npm run format:check` (Prettier, root `.prettierrc`), `npm run typecheck` (the web runs `next typegen` first), `npm test` (Vitest, API + web), `npm run test:e2e` (API, Vitest + Supertest), `npm run test:e2e:web` (Playwright, after `npm run build`). Landing page screenshots: `npm run screenshots` in `apps/web` (after `npm run build`), to run again whenever the board page changes.
 
-- Postgres seul : `podman compose up -d db` ; stack complète : `podman compose up -d --build`.
-- `apps/api` : `npm run start:dev`, `npm run db:migrate`, `npm run prisma:generate`. Swagger : http://localhost:3000/docs.
-- `apps/web` : `npm run dev` (port 3001, API sur `API_URL`, défaut http://localhost:3000 ; depuis un téléphone, l'IP doit être dans `allowedDevOrigins` de `next.config.ts`).
-- Premier lancement : copier `apps/api/.env.example` vers `.env` (et `apps/web/.env.example` vers `.env.local` au besoin) ; `npx playwright install chromium` dans `apps/web`.
-- **Prettier : le lancer depuis `apps/web` ou `apps/api`, jamais depuis la racine sur tout le repo** (il reformaterait `kanbase-tokens.css`, ce qui casse son test).
-- Pendant le travail, lancer seulement les tests concernés ; la suite complète (Playwright compris) une fois avant la PR.
+- Postgres alone: `podman compose up -d db`; full stack: `podman compose up -d --build`.
+- `apps/api`: `npm run start:dev`, `npm run db:migrate`, `npm run prisma:generate`. Swagger: http://localhost:3000/docs.
+- `apps/web`: `npm run dev` (port 3001, API at `API_URL`, default http://localhost:3000; from a phone, its IP must be in `allowedDevOrigins` in `next.config.ts`).
+- First run: copy `apps/api/.env.example` to `.env` (and `apps/web/.env.example` to `.env.local` if needed); `npx playwright install chromium` in `apps/web`.
+- **Prettier: run it from `apps/web` or `apps/api`, never from the root over the whole repo** (it would reformat `kanbase-tokens.css`, which breaks its test).
+- While working, run only the tests concerned; the full suite (Playwright included) once before the PR.
 
-## Conventions API (`apps/api`)
+## API conventions (`apps/api`)
 
-- **TDD** sur tout comportement : test rouge d'abord, pour la bonne raison, puis code minimal. La config (compose, Dockerfile, CI) se vérifie en lançant les commandes.
-- Tests e2e : routes sur un vrai Postgres, jamais de mock de Prisma ; app via `createTestApp` (`test/support/app.ts`, applique `configureApp()`). Base `kanbase_test`, créée et migrée par `test/support/global-setup.ts`, qui refuse toute base dont le nom ne finit pas par `_test`. Fichiers e2e en série.
-- Helpers e2e : `signUp(app, email?)` (agent avec cookie), `resetDb(app)` dans `beforeEach`, `createBoard` / `getBoard` (`test/support/fixtures.ts`). Rate limit : une app neuve par test (`login-rate-limit.e2e-spec.ts`) ; ailleurs, moins de 5 connexions ratées par email et par fichier (les réussies ne comptent pas).
-- Chaque route métier a un test d'isolation : un 2e utilisateur reçoit 404 et la ressource reste intacte.
-- Imports relatifs ESM avec `.js`. Config globale (pipes, CORS, middlewares) dans `src/app.setup.ts`. Variables d'environnement validées dans `src/config/env.ts`, documentées dans `.env.example`, lues via `ConfigService<Env, true>`.
-- Vitest utilise `unplugin-swc` (métadonnées de décorateurs) ; hors de Nest, un fichier avec des décorateurs class-validator importe `reflect-metadata`.
-- Prisma 7 : `prisma.config.ts`, client dans `src/generated/prisma` (importer `../generated/prisma/client.js`), adaptateur `@prisma/adapter-pg`, accès via `PrismaService`. Sur une colonne `Json?`, `null` écrit le JSON `null` : effacer avec `Prisma.DbNull`.
-- **Auth** : `AuthGuard` global, `@Public()` pour les exceptions, `@CurrentUser()`. Jamais d'entité `User` brute : `UserResponseDto.from()`.
-- **Propriété** : toute requête filtre par l'utilisateur (directement ou via le tableau). Ressource d'un autre : 404, jamais 403. `:id` validés par `ParseUUIDPipe`.
-- **DTO** (`whitelist` + `forbidNonWhitelisted`) : `@TextField(max)` (trim, non vide), `@PositionField()` (sans position : `positionAfter(max)`), `@ColorField()`, `@Omittable()` pour un champ optionnel non nullable. `@IsOptional()` laisse passer `null` : seulement pour les champs effaçables (`description`, `priority`, `dueDate`). Pas de `PartialType()`.
-- Types exposés au front : `packages/shared`, puis `npm run build -w @kanbase/shared`.
-- **Migrations** : compatibles avec la version encore en ligne (ajouter, déployer, puis supprimer). Une migration de données met ses requêtes après `-- Backfill`, rejouées par un test via `backfill(migration)` (`test/support/migration.ts`).
+- **TDD** for every behaviour: a failing test first, for the right reason, then the minimal code. Configuration (compose, Dockerfile, CI) is checked by running the commands.
+- e2e tests: routes on a real Postgres, never a Prisma mock; app through `createTestApp` (`test/support/app.ts`, applies `configureApp()`). Database `kanbase_test`, created and migrated by `test/support/global-setup.ts`, which refuses any database whose name does not end in `_test`. e2e files run serially.
+- e2e helpers: `signUp(app, email?)` (agent with its cookie), `resetDb(app)` in `beforeEach`, `createBoard` / `getBoard` (`test/support/fixtures.ts`). Rate limit: a fresh app per test (`login-rate-limit.e2e-spec.ts`); elsewhere, fewer than 5 failed sign-ins per email and per file (successful ones do not count).
+- Every business route has an isolation test: a second user gets 404 and the resource stays intact.
+- Relative ESM imports with `.js`. Global configuration (pipes, CORS, middlewares) in `src/app.setup.ts`. Environment variables validated in `src/config/env.ts`, documented in `.env.example`, read through `ConfigService<Env, true>`.
+- Vitest uses `unplugin-swc` (decorator metadata); outside Nest, a file with class-validator decorators imports `reflect-metadata`.
+- Prisma 7: `prisma.config.ts`, client in `src/generated/prisma` (import `../generated/prisma/client.js`), adapter `@prisma/adapter-pg`, access through `PrismaService`. On a `Json?` column, `null` writes the JSON `null`: clear it with `Prisma.DbNull`.
+- **Auth**: global `AuthGuard`, `@Public()` for the exceptions, `@CurrentUser()`. Never a raw `User` entity: `UserResponseDto.from()`.
+- **Ownership**: every query filters by the user (directly or through the board). Someone else's resource: 404, never 403. `:id` validated by `ParseUUIDPipe`.
+- **DTOs** (`whitelist` + `forbidNonWhitelisted`): `@TextField(max)` (trimmed, not empty), `@PositionField()` (without a position: `positionAfter(max)`), `@ColorField()`, `@Omittable()` for an optional field that cannot be null. `@IsOptional()` lets `null` through: only for clearable fields (`description`, `priority`, `dueDate`). No `PartialType()`.
+- Types exposed to the front end: `packages/shared`, then `npm run build -w @kanbase/shared`.
+- **Migrations**: compatible with the version still online (add, deploy, then remove). A data migration puts its queries after `-- Backfill`, replayed by a test through `backfill(migration)` (`test/support/migration.ts`).
 
-## Front (`apps/web`)
+## Front end (`apps/web`)
 
-- **Styles** : Tailwind 4 + shadcn/ui (Radix). `src/styles/ds/kanbase-tokens.css` est la copie à l'identique des tokens du design system : **ne jamais la modifier ici** (changer le design system puis recopier, voir `docs/DESIGN.md#in-the-code`). `globals.css` les expose (`@theme`) ; `dark:` suit `data-theme`. Aucune valeur en dur (couleur, rayon, police) : utilitaires issus des tokens.
-- **Composants** : génériques et sans logique métier dans `src/components/ui/` ; shadcn seulement pour les composants interactifs complexes (`npx shadcn@4.24.1 add <nom>`, puis relire et restyler), le reste à la main avec `cva` + `cn()`. Un lien qui a l'air d'un bouton prend `buttonVariants()` ; survol/appui en `not-disabled:`, jamais `enabled:`. Icônes Lucide.
-- **Organisation** : propre à une fonctionnalité dans `src/features/<fonctionnalité>/` ; `src/app/` ne garde que des pages minces.
-- **Appels API** : toujours `apiFetch()` (`src/lib/api.ts`, `/api/*` relayé par `src/proxy.ts`, lève `ApiError`). TanStack Query, pas de nouvel essai sur une 4xx.
-- **Erreurs selon leur cause** : ce qu'on a saisi (validation, 400, 401, 409, 429) reste dans le formulaire ; un problème technique (`isTechnicalError()`) passe par un toast qui nomme l'action, avec Réessayer (`useFailureToast()` : `fail(action, retry)`, `clear(action)`), et la boîte garde sa saisie. Jamais le message brut de l'API : `describeError()`. Seuls les panneaux de chargement de page gardent leur message.
-- **Mutations** : ce qui se fait en un clic s'affiche tout de suite (`useOptimisticChange()`, `features/board/queries.ts`) : déplacements, cocher, priorité, échéance, archiver/restaurer, couleur de liste, supprimer un élément de checklist. En cas d'échec, seul ce que le changement touchait revient (le reste du cache est gardé) et un toast propose Réessayer. Envoi un par un par tableau (déplacements dans leur propre file), rechargement après le dernier. Ce qui se tape (titres, noms, description) attend le rechargement du tableau, pour qu'un refus reste dans le formulaire. Les mutations partent même hors ligne (`networkMode: 'always'`) : elles échouent tout de suite au lieu d'attendre en silence. « Connexion perdue » ne se fie pas qu'au navigateur (`navigator.onLine` reste vrai Wi-Fi coupé en 4G) : `apiFetch()` tient `connection` (`src/lib/connection.ts`) à jour. Un formulaire garde son propre état `sending` plutôt que l'`isPending` d'un parent.
-- **Langues** : français et anglais (next-intl, sans routage ; cookie `kanbase-locale`). Aucun texte d'interface en dur : `messages/fr.json` et `en.json`, mêmes clés (test). Dates dans `TIME_ZONE` (`Europe/Paris`). Le contenu saisi n'est jamais traduit.
-- **Next 16** : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API de Next.
-- **Tests** : TDD. Vitest + Testing Library (jsdom), sans jest-dom ; `beforeEach(() => { … })` avec accolades ; espions créés dans `beforeEach` (`restoreMocks: true`). Next a son propre `role="alert"` : chercher un toast par son texte. Playwright (`e2e/`) contre la vraie API buildée (ports 3100/3101, base `kanbase_web_test`) ; helpers dans `e2e/support.ts`.
+- **Styles**: Tailwind 4 + shadcn/ui (Radix). `src/styles/ds/kanbase-tokens.css` is an exact copy of the design system's tokens: **never edit it here** (change the design system, then copy it again, see `docs/DESIGN.md#in-the-code`). `globals.css` exposes them (`@theme`); `dark:` follows `data-theme`. No hard-coded value (colour, radius, font): utilities derived from the tokens.
+- **Components**: generic and free of business logic in `src/components/ui/`; shadcn only for complex interactive components (`npx shadcn@4.24.1 add <name>`, then review and restyle), the rest by hand with `cva` + `cn()`. A link that looks like a button takes `buttonVariants()`; hover/press in `not-disabled:`, never `enabled:`. Lucide icons.
+- **Layout**: anything specific to a feature in `src/features/<feature>/`; `src/app/` keeps only thin pages.
+- **API calls**: always `apiFetch()` (`src/lib/api.ts`, `/api/*` relayed by `src/proxy.ts`, throws `ApiError`). TanStack Query, no retry on a 4xx.
+- **Errors by their cause**: what the user typed (validation, 400, 401, 409, 429) stays in the form; a technical problem (`isTechnicalError()`) goes to a toast that names the action, with Retry (`useFailureToast()`: `fail(action, retry)`, `clear(action)`), and the dialog keeps its input. Never the API's raw message: `describeError()`. Only page loading panels keep their message.
+- **Mutations**: what takes one click shows at once (`useOptimisticChange()`, `features/board/queries.ts`): moves, ticking, priority, due date, archive/restore, list colour, deleting a checklist item. On failure, only what the change touched goes back (the rest of the cache is kept) and a toast offers Retry. Sent one at a time per board (moves in their own queue), reloaded after the last one. What is typed (titles, names, description) waits for the board to reload, so that a refusal stays in the form. Mutations go out even offline (`networkMode: 'always'`): they fail at once instead of waiting silently. "Connection lost" does not rely on the browser alone (`navigator.onLine` stays true with Wi-Fi off on 4G): `apiFetch()` keeps `connection` (`src/lib/connection.ts`) up to date. A form keeps its own `sending` state rather than a parent's `isPending`.
+- **Languages**: French and English (next-intl, without routing; cookie `kanbase-locale`). No hard-coded interface text: `messages/fr.json` and `en.json`, same keys (tested). Dates in `TIME_ZONE` (`Europe/Paris`). User content is never translated.
+- **Next 16**: read the relevant guide in `node_modules/next/dist/docs/` before using a Next API.
+- **Tests**: TDD. Vitest + Testing Library (jsdom), without jest-dom; `beforeEach(() => { … })` with braces; spies created in `beforeEach` (`restoreMocks: true`). Next has its own `role="alert"`: find a toast by its text. Playwright (`e2e/`) against the real built API (ports 3100/3101, database `kanbase_web_test`); helpers in `e2e/support.ts`.
 
-### Pièges connus
+### Known pitfalls
 
-- Pas de `<title>` React dans un composant : les titres passent par `generateMetadata` (Next streame ses métadonnées, le dernier `<title>` monté gagnerait).
-- `?card=` s'écrit par `history.pushState` / `replaceState`, pas `router.push` (qui écrit l'historique après un aller-retour serveur).
-- Supprimer un tableau : `refetchType: 'none'` avant `router.replace`, sinon la page recharge et affiche « introuvable ».
-- Échap dans un champ d'une modale Radix : `data-own-escape` sur le champ ou un ancêtre, lu par `onEscapeKeyDown`.
-- Une zone qui contient des `sr-only` doit être `relative`, sinon ils élargissent la page sur téléphone.
-- Radix pose l'écouteur de clic extérieur après un `setTimeout(0)` : en Playwright, attendre que la modale ait le focus.
-- Tiptap rend le focus au texte une frame plus tard (`focus()`) : dans un test, attendre que l'éditeur ait le focus avant d'ouvrir un popover Radix, sinon ce focus tardif le referme.
-- Panneau Archives (`Drawer`) + modale de carte, deux dialogues Radix frères : quelques ms après l'ouverture de la modale, Radix ne la compte pas encore comme couche du dessus et Échap ferme le panneau. En Playwright, attendre 100 ms avant Échap (`escapeLikeAPerson()`, `e2e/archives.spec.ts`) ; mesurer ou cliquer par position seulement après le glissement du panneau (`getAnimations()`). Le titre d'une ligne d'archive couvre la ligne (`after:inset-0`) : un `locator.click()` sur ce qu'il couvre attend sans fin, cliquer avec `page.mouse`.
-- Une modale Radix met `pointer-events: none` sur le `body` et compte un clic hors d'elle comme « extérieur » : les `Toaster` ont `pointer-events-auto`, et `Modal`, `Dialog`, `Drawer` ignorent un clic dans un toast (`fromToast()`), sinon Réessayer fermerait la boîte. jsdom ne voit pas le premier point : seul Playwright l'attrape.
-- dnd-kit : l'option du `KeyboardSensor` est `coordinateGetter` (sans « s », un nom faux passe le typage) ; les flèches suivent l'ordre du tableau (`keyboardTarget()`), car la carte soulevée, inclinée, déborde sur ses voisines. En Playwright, attendre l'annonce de prise puis un court instant avant une flèche (`pickedUp()`, `e2e/drag.spec.ts`) : dnd-kit écoute les flèches après un `setTimeout(0)`. Après un dépôt, dnd-kit avale tout clic pendant 50 ms : en Playwright, attendre avant de cliquer. L'aperçu flottant (`DragOverlay`) sert au calcul de la cible : il doit avoir la forme de l'élément (une liste repliée se soulève en bande).
+- No React `<title>` in a component: titles go through `generateMetadata` (Next streams its metadata, the last `<title>` mounted would win).
+- `?card=` is written with `history.pushState` / `replaceState`, not `router.push` (which writes the history after a server round trip).
+- Deleting a board: `refetchType: 'none'` before `router.replace`, otherwise the page reloads and shows "not found".
+- Escape in a field of a Radix modal: `data-own-escape` on the field or an ancestor, read by `onEscapeKeyDown`.
+- An area containing `sr-only` elements must be `relative`, otherwise they widen the page on a phone.
+- Radix sets its outside-click listener after a `setTimeout(0)`: in Playwright, wait for the modal to have the focus.
+- Tiptap gives the focus back to the text one frame later (`focus()`): in a test, wait for the editor to have the focus before opening a Radix popover, otherwise that late focus closes it.
+- Archives panel (`Drawer`) + card modal, two sibling Radix dialogs: for a few ms after the modal opens, Radix does not yet count it as the top layer and Escape closes the panel. In Playwright, wait 100 ms before Escape (`escapeLikeAPerson()`, `e2e/archives.spec.ts`); measure or click by position only after the panel has slid in (`getAnimations()`). An archive row's title covers the row (`after:inset-0`): a `locator.click()` on what it covers waits forever, click with `page.mouse`.
+- A Radix modal puts `pointer-events: none` on the `body` and counts a click outside it as "outside": the `Toaster`s have `pointer-events-auto`, and `Modal`, `Dialog`, `Drawer` ignore a click in a toast (`fromToast()`), otherwise Retry would close the dialog. jsdom does not see the first point: only Playwright catches it.
+- dnd-kit: the `KeyboardSensor` option is `coordinateGetter` (no "s"; a wrong name passes type checking); the arrows follow the board's order (`keyboardTarget()`), because the lifted card, tilted, overlaps its neighbours. In Playwright, wait for the pick-up announcement, then a short moment before an arrow (`pickedUp()`, `e2e/drag.spec.ts`): dnd-kit listens to the arrows after a `setTimeout(0)`. After a drop, dnd-kit swallows every click for 50 ms: in Playwright, wait before clicking. The floating preview (`DragOverlay`) is used to compute the target: it must have the element's shape (a collapsed list lifts as a strip).
 
-## Docker et CI
+## Docker and CI
 
-- `apps/api/Dockerfile` multi-stage depuis la racine : `runtime` (API seule, sans CLI Prisma) et `migrate` (`prisma migrate deploy`). Les deux images retirent npm, npx, corepack et yarn (CVE remontées par Trivy).
-- `prisma` est une dépendance de dev, mais `npm ci --omit=dev` le garde (pair optionnel de `@prisma/client`) : l'étape `prod-deps` le désinstalle avec npm 11 et échoue s'il reste.
-- CI (`.github/workflows/ci.yml`) : qualité, tests unitaires, e2e API (+ `prisma migrate diff --exit-code`), e2e web, `npm audit --audit-level=high`, build + Trivy ; sur `main` seulement, migration de production (secret `PRODUCTION_DATABASE_URL`) avant que Railway déploie. CodeQL sur chaque PR. Pas de `dependabot.yml` (alertes de sécurité seulement).
-- `overrides` (package.json racine) : `effect` et `minimatch`, à retirer quand leurs parents se mettront à jour.
+- `apps/api/Dockerfile`, multi-stage, from the root: `runtime` (the API alone, without the Prisma CLI) and `migrate` (`prisma migrate deploy`). Both images remove npm, npx, corepack and yarn (CVEs reported by Trivy).
+- `prisma` is a dev dependency, but `npm ci --omit=dev` keeps it (optional peer of `@prisma/client`): the `prod-deps` stage uninstalls it with npm 11 and fails if it remains.
+- CI (`.github/workflows/ci.yml`): quality, unit tests, API e2e (+ `prisma migrate diff --exit-code`), web e2e, `npm audit --audit-level=high`, build + Trivy; on `main` only, the production migration (secret `PRODUCTION_DATABASE_URL`) before Railway deploys. CodeQL on every PR. No `dependabot.yml` (security alerts only).
+- `overrides` (root package.json): `effect` and `minimatch`, to remove once their parents update.
 
 ## Workflow
 
-- Plan avant tout code sur une feature non triviale (dans le scratchpad, jamais dans `docs/`, qui ne contient que les documents de conception).
-- Une tâche = une branche = une PR relue avant merge. Pas de push direct sur `main`.
-- Après chaque génération : lint, typecheck, tests, format.
-- **Tests utiles plutôt que nombreux.** Avant d'en écrire un : quel comportement, quel risque réel, déjà couvert ?, à quel niveau (unitaire pour une logique isolée, e2e API pour les routes, Playwright pour les parcours critiques). Le comportement observable, pas l'implémentation ; priorité au métier, à la sécurité, à l'isolation et à l'intégrité des données. Ni doublon d'un test existant (même à un autre niveau), ni test d'un rendu purement visuel. En modifiant une fonctionnalité, relire ses tests d'abord ; adapter ou supprimer les obsolètes, jamais un test utile pour faire passer la suite.
-- Chaque PR met à jour les documents qu'elle touche : README et `docs/` (en anglais, écrits pour des humains : on explique avant de nommer le code), diagrammes compris (SVG à la main dans `.github/assets/diagrams/`, thème sombre via `prefers-color-scheme`). Les README restent courts : présentation et lancement ; le détail va dans `docs/`.
-- Aucun secret dans le repo ; `.env` ignoré par Git.
+- A plan before any code on a non-trivial feature (in the scratchpad, never in `docs/`, which holds only the design documents).
+- One task = one branch = one PR reviewed before merging. No direct push to `main`.
+- After each generation: lint, typecheck, tests, format.
+- **Meaningful tests rather than many.** Before writing one: which behaviour, what real risk, already covered?, at which level (unit for isolated logic, API e2e for routes, Playwright for critical journeys). Observable behaviour, not implementation; business rules, security, isolation and data integrity first. No duplicate of an existing test (even at another level), no test of purely visual rendering. When changing a feature, review its tests first; adapt or remove the obsolete ones, never a meaningful test just to make the suite pass.
+- Every PR updates the documents it touches: READMEs and `docs/` (in English, written for humans: explain before naming the code), diagrams included (hand-written SVG in `.github/assets/diagrams/`, dark theme through `prefers-color-scheme`). The READMEs stay short: presentation and getting started; details go in `docs/`.
+- No secret in the repo; `.env` is ignored by Git.
 
-## Décisions à ne pas défaire sans raison
+## Decisions not to undo without a reason
 
-- Swagger sur `/docs` (le front relaie `/api/*`).
-- `GET /health` vérifie la base (`SELECT 1`, 2 s) : utilisé par le healthcheck de Railway et du compose.
-- Limite de connexion par couple IP + email (ni IP seule, le front relaie tout ; ni email seul, n'importe qui bloquerait un compte), sur les seuls échecs : une connexion réussie remet le compteur à zéro (`login-attempts.ts`). Compteurs en mémoire : une seule instance de l'API.
-- `trust proxy` = 1 (Railway), jamais plus : un client pourrait falsifier `X-Forwarded-For`. Derrière Vercel, l'API voit les serveurs de Vercel : le relais `proxy.ts` envoie l'IP du client avec `RELAY_SECRET` (même valeur des deux côtés), et l'API ne croit cette IP qu'avec le secret (`relayed-client-ip.middleware.ts`). Le relais n'est fiable que derrière Vercel.
-- Vercel déploie dès le push sur `main` (`apps/web/vercel.json` : installation à la racine, build sauté si ni le front, ni `shared`, ni le lockfile ne changent), avant la migration de la CI : une migration de données doit en tenir compte.
-- `RichText` dessine la description sans Tiptap (rendu maison des nœuds et marques acceptés par l'API) ; seul l'éditeur charge Tiptap, via `next/dynamic`. Un nœud ou une marque ajouté à l'éditeur doit l'être aussi à `RichText` et à `richTextProblem()`.
-- Filtre des cartes côté front ; `GET /boards/:id` renvoie tout, archivées comprises.
-- Pas d'icône de tableau (abandonnée le 2026-12-08) ; la pastille du rail (couleur + initiales, `boardInitials()`, nom complet en infobulle) n'en est pas une. Description de tableau en texte simple, modifiée seulement par « Modifier… ».
+- Swagger at `/docs` (the front end relays `/api/*`).
+- `GET /health` checks the database (`SELECT 1`, 2 s): used by the Railway and compose health checks.
+- Sign-in limit per IP + email pair (not IP alone, since the front end relays everything; not email alone, since anyone could lock an account), on failures only: a successful sign-in resets the counter (`login-attempts.ts`). Counters in memory: a single API instance.
+- `trust proxy` = 1 (Railway), never more: a client could forge `X-Forwarded-For`. Behind Vercel, the API sees Vercel's servers: the `proxy.ts` relay sends the client's IP with `RELAY_SECRET` (same value on both sides), and the API trusts that IP only with the secret (`relayed-client-ip.middleware.ts`). The relay is trustworthy only behind Vercel.
+- Vercel deploys on every push to `main` (`apps/web/vercel.json`: install at the root, build skipped if neither the front end, nor `shared`, nor the lockfile change), before the CI's migration: a data migration must take this into account.
+- `RichText` draws the description without Tiptap (custom rendering of the nodes and marks the API accepts); only the editor loads Tiptap, through `next/dynamic`. A node or mark added to the editor must also be added to `RichText` and to `richTextProblem()`.
+- Cards are filtered on the front end; `GET /boards/:id` returns everything, archived cards included.
+- No board icon (dropped on 2026-12-08); the rail's badge (colour + initials, `boardInitials()`, full name in a tooltip) is not one. A board's description is plain text, edited only through "Edit…" (« Modifier… »).
