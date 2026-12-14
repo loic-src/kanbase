@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-<p align="center">A personal kanban, deliberately simple, to organize side projects and freelance work.</p>
+<p align="center">A minimal, open-source kanban board for personal projects.</p>
 
 <p align="center">
   <picture>
