@@ -10,7 +10,7 @@ export type TextareaFieldProps = ComponentProps<'textarea'> & {
   counter?: string;
 };
 
-/** A labelled small textarea with its counter (design system kb-textarea--sm). */
+/** A labeled small textarea with its counter (design system kb-textarea--sm). */
 export function TextareaField({
   label,
   error,

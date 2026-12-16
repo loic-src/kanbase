@@ -10,7 +10,7 @@ describe('cn', () => {
     expect(cn('a', false, undefined, 'b')).toBe('a b');
   });
 
-  it('merges design system colours as colours', () => {
+  it('merges design system colors as colors', () => {
     expect(cn('text-ink-muted', 'text-brand')).toBe('text-brand');
   });
 });

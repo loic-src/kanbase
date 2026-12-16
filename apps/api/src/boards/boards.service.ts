@@ -61,7 +61,7 @@ export class BoardsService {
     });
   }
 
-  /** The colour after the user's newest board's; turquoise for the first. */
+  /** The color after the user's newest board's; turquoise for the first. */
   private async colorAfterNewest(userId: string): Promise<Color> {
     const newest = await this.prisma.board.findFirst({
       where: { userId },

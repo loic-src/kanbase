@@ -80,7 +80,7 @@ test.describe('with an English browser', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       'content',
-      'A kanban to organise your personal and freelance projects.',
+      'A kanban to organize your personal and freelance projects.',
     );
   });
 });

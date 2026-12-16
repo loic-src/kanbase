@@ -1,6 +1,6 @@
 # Kanbase — Product requirements
 
-Kanbase is a personal kanban board: boards, lists and cards that you move around, for one person organising side projects or freelance work. It keeps the essentials of a kanban and leaves out everything a single user doesn't need. The first version (the MVP) is finished and online.
+Kanbase is a personal kanban board: boards, lists and cards that you move around, for one person organizing side projects or freelance work. It keeps the essentials of a kanban and leaves out everything a single user doesn't need. The first version (the MVP) is finished and online.
 
 This document says **what Kanbase does and why**. How it is built is in [TECHNICAL.md](TECHNICAL.md); how it looks and behaves on screen is in [DESIGN.md](DESIGN.md).
 
@@ -11,12 +11,12 @@ Kanbase is a simple kanban for one person, built from start to finish with an AI
 The MVP has three goals:
 
 1. **Be a tool worth using**: manage boards, lists and cards with drag and drop, without the clutter.
-2. **Practise AI-assisted development end to end**: specification, design, code, tests and review, with the AI writing most of the code and a person framing and reviewing every step.
+2. **Practice AI-assisted development end to end**: specification, design, code, tests and review, with the AI writing most of the code and a person framing and reviewing every step.
 3. **Show clean, tested, deployed work**: Kanbase is a portfolio project, so its code, tests and documentation are part of the product.
 
 ## Who it is for
 
-One person organising their own projects, personal or freelance. Each account sees only its own boards.
+One person organizing their own projects, personal or freelance. Each account sees only its own boards.
 
 Sharing boards with others is planned for later. The interface therefore never says that a board is "private" or "just for you": that would become false the day sharing arrives.
 
@@ -25,7 +25,7 @@ Sharing boards with others is planned for later. The interface therefore never s
 | In the MVP | Out of scope, for later |
 | --- | --- |
 | An account with first name, last name, email and password | Collaboration and sharing boards |
-| Boards (title, description, colour), lists and cards | Attachments and comments |
+| Boards (title, description, color), lists and cards | Attachments and comments |
 | Drag and drop of cards and lists | Real-time updates |
 | A simple checklist on each card | Notifications and email reminders |
 | Due date and priority on cards | Calendar and timeline views |
@@ -49,26 +49,26 @@ Another user's board, list or card is treated exactly like one that doesn't exis
 ### Boards
 
 **I see all my boards on one page, "My boards".**
-Each board is a tile in its colour, newest first. From the first board on, a search field filters the tiles by title and description as you type (ignoring case and accents), with the text found highlighted, and a sort menu orders them by newest, oldest or name. The sort choice is remembered on that device. There is no pagination: a tile is light, even with a few hundred boards. With no board yet, the page invites you to create the first one.
+Each board is a tile in its color, newest first. From the first board on, a search field filters the tiles by title and description as you type (ignoring case and accents), with the text found highlighted, and a sort menu orders them by newest, oldest or name. The sort choice is remembered on that device. There is no pagination: a tile is light, even with a few hundred boards. With no board yet, the page invites you to create the first one.
 
 **I can create, edit and delete a board.**
-A board has a title, an optional short description in plain text, and a colour from the palette. A new board is offered the colour after the one of the last board created. Title, description and colour change only through "Edit…" in the board's "…" menu, from its tile or its page: there is one way to do it, not two. Deleting a board asks for confirmation and removes everything in it, archived cards included. Boards have no icon (an icon picker was tried and dropped: most icons said nothing about the board).
+A board has a title, an optional short description in plain text, and a color from the palette. A new board is offered the color after the one of the last board created. Title, description and color change only through "Edit…" in the board's "…" menu, from its tile or its page: there is one way to do it, not two. Deleting a board asks for confirmation and removes everything in it, archived cards included. Boards have no icon (an icon picker was tried and dropped: most icons said nothing about the board).
 
-**A new board starts with three lists, in my language**: "To do", "In progress", "Done", or "À faire", "En cours", "Terminé" in French. They are ordinary lists afterwards: they keep their names if the language changes later, and can be renamed like any other.
+**A new board starts with three lists, in my language**: "To do", "In progress", "Done", or "À faire", "En cours", "Terminé" in French. They are ordinary lists afterward: they keep their names if the language changes later, and can be renamed like any other.
 
 ### Navigation
 
 **I go from board to board from a sidebar.**
-A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, every board in the order chosen on "My boards" (each marked with its colour), a search on board titles, a "+" to create a board, and the account menu at the bottom (theme, language, sign out). It can be collapsed into a narrow rail showing each board as a coloured badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
+A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, every board in the order chosen on "My boards" (each marked with its color), a search on board titles, a "+" to create a board, and the account menu at the bottom (theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
 
 ### Lists
 
 **I can add, rename, reorder and delete lists.**
 A dashed column after the last list adds a list in place. A list is renamed in a small dialog, from its "…" menu. Lists are reordered by dragging their header, or with "Move left" / "Move right" in their menu, which works from the keyboard and on a touch screen. An empty list is deleted at once; a list with cards first asks for confirmation and gives the exact number of cards that will be lost, archived ones included.
 
-**I can give a list a colour.** Each list shows a small slab in its colour (taken from the logo). The colour is chosen in the list's menu and stays with the list when it moves.
+**I can give a list a color.** Each list shows a small slab in its color (taken from the logo). The color is chosen in the list's menu and stays with the list when it moves.
 
-**I can collapse a list** into a narrow vertical strip showing its colour, its number of cards and its title, and open it again with a click. This is remembered in the browser, per board, rather than on the server: when boards are shared, each person will keep their own view. A collapsed list can still be moved and still receives cards dropped on it.
+**I can collapse a list** into a narrow vertical strip showing its color, its number of cards and its title, and open it again with a click. This is remembered in the browser, per board, rather than on the server: when boards are shared, each person will keep their own view. A collapsed list can still be moved and still receives cards dropped on it.
 
 ### Cards
 
@@ -83,7 +83,7 @@ A card opens in a window over the board (a modal) with its own web address: the 
 - the **due date**, picked in a calendar; once the day has passed, the card shows it as overdue;
 - the **list**, including a list on another board;
 - the **description**, as rich text (bold, italic, strikethrough, headings, lists, quotes, code, links). What you see while writing is what is saved;
-- the **checklist**: add items, tick them, rename them, reorder them, delete them. Its progress shows as "2/4";
+- the **checklist**: add items, check them off, rename them, reorder them, delete them. Its progress shows as "2/4";
 - **Archive** or **Delete** (after confirmation).
 
 Each field saves on its own (see [saving in the design system](DESIGN.md#interaction-rules)).
@@ -105,7 +105,7 @@ The text is searched in card titles and descriptions, ignoring case and accents,
 
 - **A problem with what I typed** (a field left empty, an email already used, a wrong password, too many attempts) is shown in the form.
 - **A technical problem** (no network, server down) is never blamed on the form: a message names the action that failed and offers Retry, and what I typed is kept. Where each kind of message appears is set in the [design system](DESIGN.md#interaction-rules).
-- **Changes made in one click** (moving, ticking a box, priority, due date, archive, restore, list colour, deleting a checklist item) show immediately. If the server refuses them, only that change is undone and a message offers Retry.
+- **Changes made in one click** (moving, checking a box, priority, due date, archive, restore, list color, deleting a checklist item) show immediately. If the server refuses them, only that change is undone and a message offers Retry.
 - **Offline**, changes fail at once rather than waiting silently, and a notice at the top says the connection is lost, then "Back online" when it returns.
 - An address that leads nowhere shows a "Page not found" page; a page that cannot load offers to try again.
 
@@ -133,9 +133,9 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 **Failed sign-ins**: five failed attempts within 15 minutes, for the same email from the same connection, block signing in for 15 minutes, and the form says how long to wait. Only failures count: a successful sign-in resets the count, so someone who signs in and out often is never blocked.
 
-**Colours**: boards and lists take one of eight colours, always in this order: turquoise, red, orange, violet, blue, green, pink, grey. Free colours are not offered: these eight go together and stay readable in both themes. The colours carry no meaning: not priority, not lateness. Without a choice, a new board takes the colour after the last board created, and a new list the colour after the last list of its board; after grey comes turquoise again. A new board's three lists are turquoise, red and orange.
+**Colors**: boards and lists take one of eight colors, always in this order: turquoise, red, orange, violet, blue, green, pink, gray. Free colors are not offered: these eight go together and stay readable in both themes. The colors carry no meaning: not priority, not lateness. Without a choice, a new board takes the color after the last board created, and a new list the color after the last list of its board; after gray comes turquoise again. A new board's three lists are turquoise, red and orange.
 
-**Priority** is optional. A card has none by default, and then shows no badge. A priority is always written out ("High", "Medium", "Low"), never shown by colour alone.
+**Priority** is optional. A card has none by default, and then shows no badge. A priority is always written out ("High", "Medium", "Low"), never shown by color alone.
 
 **Deleting** a board deletes its lists, cards and checklists; deleting a list deletes its cards. There is no recycle bin, which is why both ask for confirmation. Archiving is the way to put a card aside without losing it.
 
@@ -143,7 +143,7 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 Kanbase is available in **French and English**.
 
-- **Which language**: until one is chosen in the account menu, the browser's preferred language (English if it asks for neither); afterwards the chosen one, remembered on that device, on every page. Web addresses stay the same in both languages.
+- **Which language**: until one is chosen in the account menu, the browser's preferred language (English if it asks for neither); afterward the chosen one, remembered on that device, on every page. Web addresses stay the same in both languages.
 - **Switching** translates the whole app at once, without leaving the page.
 - **What is translated**: every text of the interface, error messages, dates and numbers ("2 déc." / "Dec 2"). Language names stay in their own language ("Français", "English").
 - **What is not**: what users type (titles, descriptions).
@@ -183,7 +183,7 @@ There is no "confirm password" field at sign-up: the eye button already lets you
 - Attachments
 - A calendar view of due dates
 - Card statistics on board tiles
-- An open-source licence for the repository
+- An open-source license for the repository
 
 ## Open questions
 

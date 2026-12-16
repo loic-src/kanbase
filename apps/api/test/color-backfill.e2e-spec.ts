@@ -8,7 +8,7 @@ import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
 
 /**
- * The migrations that fill in the colours shown by the front's old rules:
+ * The migrations that fill in the colors shown by the front's old rules:
  * when the columns were added, then again when the front started to read
  * them (lists and boards created or moved in between).
  */
@@ -17,14 +17,14 @@ const MIGRATIONS = [
   '20261211000000_refill_colors',
 ];
 
-/** The colour the front gave a board before it was stored (boardHue() - 1). */
+/** The color the front gave a board before it was stored (boardHue() - 1). */
 function legacyHue(id: string): number {
   let sum = 0;
   for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
   return sum % 8;
 }
 
-describe('Colour backfill (e2e)', () => {
+describe('Color backfill (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
 
@@ -42,7 +42,7 @@ describe('Colour backfill (e2e)', () => {
   });
 
   it.each(MIGRATIONS)(
-    '%s gives lists and boards the colours they showed before',
+    '%s gives lists and boards the colors they showed before',
     async (migration) => {
       await signUp(app);
       const { id: userId } = await prisma.user.findFirstOrThrow();
@@ -70,21 +70,21 @@ describe('Colour backfill (e2e)', () => {
         await prisma.$executeRawUnsafe(statement);
       }
 
-      const colours = async (boardId: string) =>
+      const colors = async (boardId: string) =>
         (
           await prisma.list.findMany({
             where: { boardId },
             orderBy: [{ position: 'asc' }, { id: 'asc' }],
           })
         ).map((list) => list.color);
-      expect(await colours(first)).toEqual([
+      expect(await colors(first)).toEqual([
         'TURQUOISE',
         'RED',
         'ORANGE',
         'TURQUOISE',
         'RED',
       ]);
-      expect(await colours(second)).toEqual(['TURQUOISE', 'RED']);
+      expect(await colors(second)).toEqual(['TURQUOISE', 'RED']);
 
       const boards = await prisma.board.findMany();
       for (const board of boards) {

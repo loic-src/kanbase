@@ -122,7 +122,7 @@ describe('SidebarPanel', () => {
     );
   });
 
-  it('draws each board with its colour', async () => {
+  it('draws each board with its color', async () => {
     render();
     const [, comptabilite] = await boardLinks();
     expect(comptabilite!.getAttribute('style')).toContain('var(--board-');

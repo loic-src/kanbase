@@ -24,7 +24,7 @@ import {
   type BoardFieldError,
 } from './validation';
 
-/** What the form sends: trimmed title, trimmed description ('' when none), colour. */
+/** What the form sends: trimmed title, trimmed description ('' when none), color. */
 export type BoardValues = { title: string; description: string; color: Color };
 
 /**
@@ -66,7 +66,7 @@ export function BoardDialog({
   );
 }
 
-/** Title, optional description and colour, checked as the API does, then Annuler and the submit button. */
+/** Title, optional description and color, checked as the API does, then Annuler and the submit button. */
 export function BoardForm({
   initial,
   submitLabel,
@@ -90,7 +90,7 @@ export function BoardForm({
   const colorName = useTranslations('Colors');
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
-  // The initial colour until one is chosen (it may change: see "New
+  // The initial color until one is chosen (it may change: see "New
   // board", which follows the boards as they load).
   const [chosen, setChosen] = useState<Color>();
   const color = chosen ?? initial.color;

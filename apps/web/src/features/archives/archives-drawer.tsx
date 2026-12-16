@@ -327,7 +327,7 @@ function ArchivedRow({
   const t = useTranslations('Archives');
   const tb = useTranslations('Board');
   const titleId = useId();
-  const colour = {
+  const color = {
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
   return (
@@ -351,7 +351,7 @@ function ArchivedRow({
           </Badge>
         )}
         <span className="inline-flex min-w-0 items-center gap-1.5 wrap-anywhere">
-          <span aria-hidden style={colour} className="list-slab" />
+          <span aria-hidden style={color} className="list-slab" />
           {list.title}
         </span>
       </span>

@@ -16,7 +16,7 @@ The repository holds three packages, managed as npm workspaces:
 | --- | --- |
 | `apps/api` | The REST API. It owns the data and enforces every rule: who may see what, what is valid. |
 | `apps/web` | The web front end: pages, interface and the relay to the API. |
-| `packages/shared` | Types and constants both sides use (the colour palette, the shape of a board, the rich-text rules), so the two cannot drift apart. |
+| `packages/shared` | Types and constants both sides use (the color palette, the shape of a board, the rich-text rules), so the two cannot drift apart. |
 
 Everything is TypeScript, from the database schema to the interface.
 
@@ -44,8 +44,8 @@ Five PostgreSQL tables, each a level of the hierarchy. Identifiers are UUIDs. De
 | Table | Main fields | Contains |
 | --- | --- | --- |
 | User | email (unique, lower-case), password hash, first name, last name | boards |
-| Board | title, description (optional plain text), colour, creation date | lists |
-| List | title, position, colour | cards |
+| Board | title, description (optional plain text), color, creation date | lists |
+| List | title, position, color | cards |
 | Card | title, description (rich text, optional), priority (optional), due date, position, archived | checklist items |
 | ChecklistItem | text, done, position | — |
 
@@ -68,7 +68,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 - **Ownership.** Every request is filtered by the signed-in user, directly or through the board. A resource that belongs to someone else answers **404**, exactly like one that doesn't exist, never 403: the API never reveals that another user's data exists.
 - **Validation.** Every body is validated. An unknown field, a value of the wrong type or out of range, or an identifier that is not a UUID answers **400**. Text is trimmed, then checked against the limits in the [PRD's product rules](PRD.md#product-rules).
 - **Clearing a value.** The optional fields (a card's description, priority and due date, a board's description) are cleared by sending `null`. Other fields cannot be set to `null`.
-- **Defaults on creation.** Without a position, an item goes at the end. Without a colour, a board or list takes the next one in the palette ([rules in the PRD](PRD.md#product-rules)). A new board takes a `locale` (`fr` or `en`, English by default) that names its three lists.
+- **Defaults on creation.** Without a position, an item goes at the end. Without a color, a board or list takes the next one in the palette ([rules in the PRD](PRD.md#product-rules)). A new board takes a `locale` (`fr` or `en`, English by default) that names its three lists.
 - **Errors**: `401` without a valid session, `404` for a resource that is not yours, `409` for an email already used, `429` when sign-in is blocked, with a `Retry-After` header in seconds.
 
 ### Routes
@@ -83,16 +83,16 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `GET` | `/boards` | signed in | my boards, oldest first |
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
 | `GET` | `/boards/:id` | owner | the whole board: lists, cards (archived included) and checklists, sorted by position |
-| `PATCH` | `/boards/:id` | owner | changes the title, description or colour |
+| `PATCH` | `/boards/:id` | owner | changes the title, description or color |
 | `DELETE` | `/boards/:id` | owner | deletes the board and everything in it |
 | `POST` | `/lists` | owner | creates a list in a board |
-| `PATCH` | `/lists/:id` | owner | renames, moves or recolours a list |
+| `PATCH` | `/lists/:id` | owner | renames, moves or recolors a list |
 | `DELETE` | `/lists/:id` | owner | deletes the list and its cards |
 | `POST` | `/cards` | owner | creates a card in a list |
 | `PATCH` | `/cards/:id` | owner | edits, moves (list and position) or archives a card |
 | `DELETE` | `/cards/:id` | owner | deletes the card |
-| `POST` | `/cards/:cardId/checklist` | owner | adds a checklist item, unticked, at the end |
-| `PATCH` | `/checklist/:id` | owner | ticks, renames or moves an item |
+| `POST` | `/cards/:cardId/checklist` | owner | adds a checklist item, unchecked, at the end |
+| `PATCH` | `/checklist/:id` | owner | checks, renames or moves an item |
 | `DELETE` | `/checklist/:id` | owner | deletes an item |
 
 `GET /boards/:id` returns everything, archived cards included: filtering and the archives panel work in the browser, without another request.
@@ -148,7 +148,7 @@ Cards show their description with a small renderer written for Kanbase, which dr
 
 ### Styling and themes
 
-Tailwind 4 is configured from the design system's tokens (colours, radii, fonts), so no colour or size is written by hand in a component (see [DESIGN.md](DESIGN.md#in-the-code)). shadcn/ui provides the complex interactive components (dialogs, menus, popovers, toasts), restyled; simple ones are written by hand. Icons come from Lucide, the font is Plus Jakarta Sans.
+Tailwind 4 is configured from the design system's tokens (colors, radii, fonts), so no color or size is written by hand in a component (see [DESIGN.md](DESIGN.md#in-the-code)). shadcn/ui provides the complex interactive components (dialogs, menus, popovers, toasts), restyled; simple ones are written by hand. Icons come from Lucide, the font is Plus Jakarta Sans.
 
 The theme (light, dark, or following the system) is stored in the browser and applied by a small script before the first paint, so the page never flashes in the wrong theme.
 
@@ -158,9 +158,9 @@ The language comes from a cookie, then from the browser's preference, then defau
 
 ## Testing
 
-Every behaviour is developed test first (TDD): a failing test, for the right reason, then the code that makes it pass.
+Every behavior is developed test first (TDD): a failing test, for the right reason, then the code that makes it pass.
 
-The aim is a suite that can be trusted, not a large one. Each test checks something a user or a caller can observe, at the lowest level that can show it, and is written only if that behaviour is not already covered. Business rules, security, ownership and data integrity come first; purely visual rendering is left out. When a feature changes, its existing tests are reviewed first, and obsolete ones are updated or removed.
+The aim is a suite that can be trusted, not a large one. Each test checks something a user or a caller can observe, at the lowest level that can show it, and is written only if that behavior is not already covered. Business rules, security, ownership and data integrity come first; purely visual rendering is left out. When a feature changes, its existing tests are reviewed first, and obsolete ones are updated or removed.
 
 | Level | Tools | What it covers |
 | --- | --- | --- |

@@ -31,7 +31,7 @@ import {
 import { colorHue } from '../../lib/colors';
 import { motion } from './drag-motion';
 
-/** The list's slab in one colour of the palette. */
+/** The list's slab in one color of the palette. */
 function Slab({ color }: { color: Color }) {
   return (
     <span
@@ -45,9 +45,9 @@ function Slab({ color }: { color: Color }) {
 }
 
 /**
- * The "…" menu of a list: Rename…, Colour (a step of its own that
- * replaces the menu, the 8 colours of the palette), Move left
- * / right (greyed at the ends and while a move is on its way; the menu
+ * The "…" menu of a list: Rename…, Color (a step of its own that
+ * replaces the menu, the 8 colors of the palette), Move left
+ * / right (grayed at the ends and while a move is on its way; the menu
  * stays open to move again), Delete list. Rename and delete get the
  * menu button, where the focus returns once their dialog closes.
  */
@@ -79,7 +79,7 @@ export function ListActionsMenu({
   const t = useTranslations('Board');
   const colorName = useTranslations('Colors');
   const [step, setStep] = useState<'main' | 'color'>('main');
-  // Keyboard focus follows the step: the current colour, then back on Couleur.
+  // Keyboard focus follows the step: the current color, then back on Couleur.
   const colorLine = useRef<HTMLDivElement>(null);
   const currentColor = useRef<HTMLDivElement>(null);
   const stepped = useRef(false);

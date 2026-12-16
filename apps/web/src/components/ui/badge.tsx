@@ -2,7 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
-/** Design system kb-badge: a priority, in its muted colour. */
+/** Design system kb-badge: a priority, in its muted color. */
 const badgeVariants = cva(
   'inline-flex h-5 items-center rounded-sm px-1.5 text-xs/4 font-semibold whitespace-nowrap',
   {

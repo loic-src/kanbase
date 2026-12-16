@@ -370,7 +370,7 @@ describe('BoardPage', () => {
       ).toBeTruthy();
     });
 
-    it('stays when the deletion is cancelled', async () => {
+    it('stays when the deletion is canceled', async () => {
       await showBoard();
       openActions();
       fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
@@ -612,7 +612,7 @@ describe('BoardPage', () => {
       ).toEqual(['À faire', 'En cours', 'Terminé']);
     });
 
-    describe('colour', () => {
+    describe('color', () => {
       const pick = (name: string) => {
         fireEvent.click(screen.getByRole('menuitem', { name: /^Couleur/ }));
         fireEvent.click(screen.getByRole('menuitemradio', { name }));
@@ -620,7 +620,7 @@ describe('BoardPage', () => {
       const patches = () =>
         api.mock.calls.filter(([, init]) => init?.method === 'PATCH');
 
-      it('shows the colour at once, sending quick changes one at a time', async () => {
+      it('shows the color at once, sending quick changes one at a time', async () => {
         await showBoard();
         api.mockImplementation((path: string, init?: { method?: string }) => {
           if (path === '/auth/me') return Promise.resolve(user);
@@ -645,7 +645,7 @@ describe('BoardPage', () => {
         expect(patches()).toHaveLength(1);
       });
 
-      it('sends nothing for the colour it already has', async () => {
+      it('sends nothing for the color it already has', async () => {
         await showBoard();
         answer({ '/auth/me': user, '/boards/b1': board });
         listMenu('En cours');
@@ -669,7 +669,7 @@ describe('BoardPage', () => {
         ).toBeTruthy();
       });
 
-      const failColour = async () => {
+      const failColor = async () => {
         await showBoard();
         answer({
           '/auth/me': user,
@@ -687,26 +687,26 @@ describe('BoardPage', () => {
         fireEvent.click(
           screen.getByRole('button', { name: 'Réessayer', hidden: true }),
         );
-      const colourPatches = (listId: string) =>
+      const colorPatches = (listId: string) =>
         patches().filter(([path]) => path === `/lists/${listId}`);
 
-      it('sends the colour again from the toast', async () => {
-        await failColour();
+      it('sends the color again from the toast', async () => {
+        await failColor();
         answer({
           '/auth/me': user,
           '/boards/b1': board,
           'PATCH /lists/l2': {},
         });
         retry();
-        await waitFor(() => expect(colourPatches('l2')).toHaveLength(2));
-        expect(colourPatches('l2')[1][1]).toEqual({
+        await waitFor(() => expect(colorPatches('l2')).toHaveLength(2));
+        expect(colorPatches('l2')[1][1]).toEqual({
           method: 'PATCH',
           body: { color: 'BLUE' },
         });
       });
 
-      it('sends a retry after the colours already on their way', async () => {
-        await failColour();
+      it('sends a retry after the colors already on their way', async () => {
+        await failColor();
         let answerL1: (value: unknown) => void = () => {};
         api.mockImplementation((path: string, init?: { method?: string }) => {
           if (path === '/auth/me') return Promise.resolve(user);
@@ -717,12 +717,12 @@ describe('BoardPage', () => {
         });
         listMenu('À faire');
         pick('Vert');
-        await waitFor(() => expect(colourPatches('l1')).toHaveLength(1));
+        await waitFor(() => expect(colorPatches('l1')).toHaveLength(1));
         fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
         retry();
-        expect(colourPatches('l2')).toHaveLength(1);
+        expect(colorPatches('l2')).toHaveLength(1);
         answerL1({});
-        await waitFor(() => expect(colourPatches('l2')).toHaveLength(2));
+        await waitFor(() => expect(colorPatches('l2')).toHaveLength(2));
       });
     });
 
@@ -1154,7 +1154,7 @@ describe('BoardPage, the card modal', () => {
     expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
   });
 
-  it('ticks a checklist item at once, on the board too, before the API answers', async () => {
+  it('checks a checklist item at once, on the board too, before the API answers', async () => {
     const withItem = {
       ...board,
       lists: board.lists.map((l) => ({

@@ -71,7 +71,7 @@ describe('BoardTile', () => {
     expect(container.querySelector('p')).toBeNull();
   });
 
-  it('writes its title in its colour band, the date and description below', () => {
+  it('writes its title in its color band, the date and description below', () => {
     const { container } = inList(compta);
     const band = container.querySelector('[data-slot="board-cover"]');
     const link = screen.getByRole('link', { name: 'Comptabilité 2026' });
@@ -83,7 +83,7 @@ describe('BoardTile', () => {
     );
   });
 
-  it('has no icon, only its colour band', () => {
+  it('has no icon, only its color band', () => {
     const { container } = inList(compta);
     expect(container.querySelector('li > :not(button) svg')).toBeNull();
   });
@@ -122,8 +122,8 @@ describe('BoardTile', () => {
     expect(onDelete).toHaveBeenCalledWith(compta, button);
   });
 
-  it('takes its colour from the board', () => {
-    // Its id would give hue 7 (pink): the stored colour wins.
+  it('takes its color from the board', () => {
+    // Its id would give hue 7 (pink): the stored color wins.
     const { container } = inList({ ...compta, color: 'BLUE' });
     const tile = container.querySelector('li');
     expect(tile?.style.getPropertyValue('--board-color')).toBe(

@@ -94,7 +94,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 800 });
     await signUp(page);
     /** How far the notice's middle is from the page's, once it has landed. */
-    const offCentre = (text: string | RegExp) =>
+    const offCenter = (text: string | RegExp) =>
       page.getByText(text).evaluate(async (el) => {
         const toast = el.closest('li')!;
         await Promise.all(toast.getAnimations().map((a) => a.finished));
@@ -103,9 +103,9 @@ for (const width of [1280, 390]) {
       });
     await context.setOffline(true);
     await expect(page.getByText(/Connexion perdue/)).toBeVisible();
-    expect(await offCentre(/Connexion perdue/)).toBeLessThan(1);
+    expect(await offCenter(/Connexion perdue/)).toBeLessThan(1);
     await context.setOffline(false);
     await expect(page.getByText('Connexion rétablie.')).toBeVisible();
-    expect(await offCentre('Connexion rétablie.')).toBeLessThan(1);
+    expect(await offCenter('Connexion rétablie.')).toBeLessThan(1);
   });
 }

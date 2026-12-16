@@ -373,7 +373,7 @@ describe('checklist requests', () => {
     expect(paths().at(-1)).toBe('/boards/b1');
   });
 
-  it('ticks an item at once, before the API answers', async () => {
+  it('checks an item at once, before the API answers', async () => {
     let answer: (value: unknown) => void = () => {};
     api.mockImplementation((path) =>
       path === '/boards/b1'
@@ -757,7 +757,7 @@ describe('changes shown at once', () => {
     });
   });
 
-  it('changes a list colour at once, and puts it back when the API fails', async () => {
+  it('changes a list color at once, and puts it back when the API fails', async () => {
     const later = failLater();
     const { client, result, cached } = moving(
       () => useChangeList('b1'),

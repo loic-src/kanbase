@@ -28,7 +28,7 @@ export type TextFieldProps = Omit<ComponentProps<'input'>, 'size'> & {
   end?: ReactNode;
 };
 
-/** A labelled input with its hint or error (design system Field). */
+/** A labeled input with its hint or error (design system Field). */
 export function TextField({
   label,
   hint,

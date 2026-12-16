@@ -7,7 +7,7 @@ import { BoardDialog, BoardForm } from './board-form';
 import { nextBoardColor } from './board-list';
 import { useCreateBoard, useKnownBoards } from './queries';
 
-/** The "New board" dialog: title, optional description, colour. */
+/** The "New board" dialog: title, optional description, color. */
 export function CreateBoardDialog({
   open,
   onOpenChange,
@@ -37,7 +37,7 @@ function CreateBoardForm({ onDone }: { onDone: () => void }) {
   const t = useTranslations('BoardForm');
   const locale = useLocale() as Locale;
   const create = useCreateBoard();
-  // Follows the boards as they arrive, until a colour is chosen.
+  // Follows the boards as they arrive, until a color is chosen.
   const color = nextBoardColor(useKnownBoards());
   return (
     <BoardForm

@@ -299,7 +299,7 @@ describe('Boards (e2e)', () => {
     });
   });
 
-  describe('colour', () => {
+  describe('color', () => {
     const create = (agent: TestAgent, body: object) =>
       agent
         .post('/boards')
@@ -307,7 +307,7 @@ describe('Boards (e2e)', () => {
         .expect(201)
         .then((res) => res.body as { id: string; color: string });
 
-    it('creates a board in the chosen colour, returned everywhere', async () => {
+    it('creates a board in the chosen color, returned everywhere', async () => {
       const board = await create(ada, { color: 'BLUE' });
 
       expect(board.color).toBe('BLUE');
@@ -321,7 +321,7 @@ describe('Boards (e2e)', () => {
       expect((await create(ada, {})).color).toBe('TURQUOISE');
     });
 
-    it('gives a new board the colour after the newest board', async () => {
+    it('gives a new board the color after the newest board', async () => {
       await create(ada, { color: 'BLUE' });
       expect((await create(ada, {})).color).toBe('GREEN');
       await create(ada, { color: 'GRAY' });
@@ -364,7 +364,7 @@ describe('Boards (e2e)', () => {
       expect((await create(grace, {})).color).toBe('VIOLET');
     });
 
-    it('colours the default lists turquoise, red, orange', async () => {
+    it('colors the default lists turquoise, red, orange', async () => {
       const board = await create(ada, { color: 'PINK' });
       const detail = await ada.get(`/boards/${board.id}`).expect(200);
 
@@ -375,7 +375,7 @@ describe('Boards (e2e)', () => {
       ]);
     });
 
-    it('changes the colour', async () => {
+    it('changes the color', async () => {
       const board = await create(ada, {});
       const res = await ada
         .patch(`/boards/${board.id}`)
@@ -385,7 +385,7 @@ describe('Boards (e2e)', () => {
       expect(res.body.color).toBe('PINK');
     });
 
-    it('returns 400 for a null or unknown colour', async () => {
+    it('returns 400 for a null or unknown color', async () => {
       const board = await create(ada, {});
       for (const color of [null, 'blue', 'BLACK']) {
         await ada.post('/boards').send({ title: 'X', color }).expect(400);

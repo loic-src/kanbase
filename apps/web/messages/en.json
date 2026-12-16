@@ -3,14 +3,14 @@
     "signIn": "Sign in",
     "signUp": "Create an account",
     "title": "Know what's next, <em>at a glance.</em>",
-    "lead": "Kanbase is a simple kanban to organise your projects: one board per project, one list per step, cards you move forward. Nothing to set up: you start in a minute.",
+    "lead": "Kanbase is a simple kanban to organize your projects: one board per project, one list per step, cards you move forward. Nothing to set up: you start in a minute.",
     "shotAlt": "A Kanbase board: the To do, In progress and Done lists with their cards",
     "copyright": "© 2026 Kanbase",
     "apiDocs": "API documentation",
     "sourceCode": "Source code on GitHub"
   },
   "Metadata": {
-    "description": "A kanban to organise your personal and freelance projects."
+    "description": "A kanban to organize your personal and freelance projects."
   },
   "Errors": {
     "network": "Can't reach Kanbase. Check your internet connection, then try again.",
@@ -104,7 +104,7 @@
     "tooLong": "{max} characters maximum.",
     "editTitle": "Edit board",
     "save": "Save",
-    "color": "Colour"
+    "color": "Color"
   },
   "DeleteBoard": {
     "title": "Delete board?",
@@ -161,10 +161,10 @@
     "dragListPicked": "Picked up list {title}.",
     "dragListOver": "List {title}: position {position} of {total}.",
     "dragListDropped": "List {title} dropped, position {position} of {total}.",
-    "dragCancelled": "Move cancelled.",
+    "dragCanceled": "Move canceled.",
     "deleteListTitle": "Delete list “{title}”?",
     "deleteListText": "{count, plural, one {Its card{archived, plural, =0 {} other {, archived,}} will be deleted for good, with its checklist. To keep it, move it to another list first.} other {Its # cards{archived, plural, =0 {} other {, # of them archived,}} will be deleted for good, with their checklists. To keep them, move them to another list first.}}",
-    "color": "Colour",
+    "color": "Color",
     "colorBack": "Back",
     "archives": "Archives",
     "collapseList": "Collapse list {title}",
@@ -184,7 +184,7 @@
     "signOut": "Couldn’t sign out.",
     "retry": "Retry",
     "close": "Close",
-    "listColor": "The list’s colour couldn’t be changed.",
+    "listColor": "The list’s color couldn’t be changed.",
     "cardTitle": "The card’s title couldn’t be saved.",
     "cardPriority": "The card’s priority couldn’t be changed.",
     "cardDueDate": "The card’s due date couldn’t be changed.",
@@ -194,7 +194,7 @@
     "cardDelete": "The card couldn’t be deleted.",
     "cardDescription": "The description couldn’t be saved.",
     "checklistAdd": "The item couldn’t be added.",
-    "checklistCheck": "The item couldn’t be ticked or unticked.",
+    "checklistCheck": "The item couldn’t be checked or unchecked.",
     "checklistRename": "The item couldn’t be renamed.",
     "checklistDelete": "The item couldn’t be deleted.",
     "checklistMove": "The item couldn’t be moved."
@@ -207,7 +207,7 @@
     "BLUE": "Blue",
     "GREEN": "Green",
     "PINK": "Pink",
-    "GRAY": "Grey"
+    "GRAY": "Gray"
   },
   "Notices": {
     "cardMissing": "This card no longer exists.",

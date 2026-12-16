@@ -21,7 +21,7 @@ Kanbase keeps the essentials of a kanban for a single user: boards, lists, and c
 ## Features
 
 - An account with email and password
-- Boards in the colour of your choice, searchable and sortable, each starting with three lists: to do, in progress, done
+- Boards in the color of your choice, searchable and sortable, each starting with three lists: to do, in progress, done
 - Lists and cards moved by drag and drop, with the mouse, on a touch screen or from the keyboard
 - Cards with a rich-text description, a checklist, a due date and an optional priority
 - A filter on each board, and archives to put cards aside without losing them
@@ -33,7 +33,7 @@ Kanbase keeps the essentials of a kanban for a single user: boards, lists, and c
 | --- | --- |
 | [Product requirements](docs/PRD.md) | what Kanbase does and why: scope, user stories, product rules, roadmap |
 | [Technical design](docs/TECHNICAL.md) | how it is built: architecture, data model, API, security, deployment, CI/CD |
-| [Design system](docs/DESIGN.md) | how the interface looks and behaves: colours, typography, components |
+| [Design system](docs/DESIGN.md) | how the interface looks and behaves: colors, typography, components |
 | [API](apps/api/README.md) and [web app](apps/web/README.md) READMEs | running, testing and working on each app |
 | [CLAUDE.md](CLAUDE.md) | the conventions and pitfalls the AI assistant follows |
 

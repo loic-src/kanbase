@@ -14,8 +14,8 @@ const STEP: Record<string, number> = {
 };
 
 /**
- * The palette's 8 colours as swatches (design system ColorPicker): radio
- * buttons sharing one name, so one tab stop on the chosen colour; the
+ * The palette's 8 colors as swatches (design system ColorPicker): radio
+ * buttons sharing one name, so one tab stop on the chosen color; the
  * arrows move the choice, round the ends.
  */
 export function ColorSwatches({
@@ -28,7 +28,7 @@ export function ColorSwatches({
   label: string;
   value: Color;
   onChange: (color: Color) => void;
-  /** Each colour's name, its radio button's accessible name. */
+  /** Each color's name, its radio button's accessible name. */
   names: Record<Color, string>;
   className?: string;
 }) {

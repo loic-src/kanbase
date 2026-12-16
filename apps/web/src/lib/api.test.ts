@@ -144,7 +144,7 @@ describe('apiFetch and the connection', () => {
     expect(connection.isReachable()).toBe(true);
   });
 
-  it('says nothing of the connection for a request cancelled on purpose', async () => {
+  it('says nothing of the connection for a request canceled on purpose', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.reject(new DOMException('Aborted', 'AbortError'))),

@@ -60,7 +60,7 @@ describe('ListColumn', () => {
     expect(titles[0]).toContain('Maquette');
   });
 
-  it('takes the slab colour from the list, not from its place', () => {
+  it('takes the slab color from the list, not from its place', () => {
     renderIntl(column(cards, { ...list, color: 'BLUE' }));
     const region = screen.getByRole('region', { name: 'À faire' });
     expect(region.style.getPropertyValue('--list-color')).toBe('var(--list-5)');

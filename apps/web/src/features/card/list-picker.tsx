@@ -33,7 +33,7 @@ import { selectClass } from './select-class';
 type Step = 'lists' | 'boards' | { boardId: string };
 type PickedList = { id: string; title: string; color: BoardDetail['color'] };
 
-/** A list's slab, in its colour. */
+/** A list's slab, in its color. */
 function Slab({ color }: { color: PickedList['color'] }) {
   const style = {
     '--list-color': `var(--list-${colorHue(color)})`,

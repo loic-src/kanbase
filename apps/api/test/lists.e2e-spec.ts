@@ -174,17 +174,17 @@ describe('Lists (e2e)', () => {
     });
   });
 
-  describe('colour', () => {
+  describe('color', () => {
     const add = (body: object = {}) =>
       ada
         .post('/lists')
         .send({ boardId: board.id, title: 'Nouvelle', ...body })
         .expect(201)
         .then((res) => res.body as { id: string; color: string });
-    const recolour = (id: string, body: object) =>
+    const recolor = (id: string, body: object) =>
       ada.patch(`/lists/${id}`).send(body).expect(200);
 
-    it('creates a list in the chosen colour, shown on the board', async () => {
+    it('creates a list in the chosen color, shown on the board', async () => {
       const list = await add({ color: 'VIOLET' });
 
       expect(list.color).toBe('VIOLET');
@@ -197,14 +197,14 @@ describe('Lists (e2e)', () => {
       ]);
     });
 
-    it("gives a new list the colour after the last list's", async () => {
+    it("gives a new list the color after the last list's", async () => {
       expect((await add()).color).toBe('VIOLET');
-      await recolour(board.lists[2].id, { position: 99, color: 'GRAY' });
+      await recolor(board.lists[2].id, { position: 99, color: 'GRAY' });
       expect((await add()).color).toBe('TURQUOISE');
     });
 
     it('takes the last list by position, not the newest', async () => {
-      await recolour(board.lists[1].id, { position: 99 });
+      await recolor(board.lists[1].id, { position: 99 });
 
       expect((await add()).color).toBe('ORANGE');
     });
@@ -214,19 +214,19 @@ describe('Lists (e2e)', () => {
       const [low, high] = [doing, done].sort((a, b) => (a.id < b.id ? -1 : 1));
       // The higher id is written first, so the table holds them in the
       // opposite order.
-      await recolour(high.id, { position: 99, color: 'BLUE' });
-      await recolour(low.id, { position: 99, color: 'PINK' });
+      await recolor(high.id, { position: 99, color: 'BLUE' });
+      await recolor(low.id, { position: 99, color: 'PINK' });
 
       const detail = await getBoard(ada, board.id);
       expect(detail.lists.slice(1).map((l) => l.id)).toEqual([low.id, high.id]);
-      // The one shown last (blue) gives the next colour.
+      // The one shown last (blue) gives the next color.
       expect((await add()).color).toBe('GREEN');
     });
 
     it('breaks a tie of positions by id', async () => {
       const [, doing, done] = board.lists;
-      await recolour(doing.id, { position: 99, color: 'BLUE' });
-      await recolour(done.id, { position: 99, color: 'PINK' });
+      await recolor(doing.id, { position: 99, color: 'BLUE' });
+      await recolor(done.id, { position: 99, color: 'PINK' });
       const last = doing.id > done.id ? 'BLUE' : 'PINK';
 
       expect((await add()).color).toBe(last === 'BLUE' ? 'GREEN' : 'GRAY');
@@ -240,15 +240,15 @@ describe('Lists (e2e)', () => {
       expect((await add()).color).toBe('TURQUOISE');
     });
 
-    it('keeps the chosen colour when the list moves', async () => {
+    it('keeps the chosen color when the list moves', async () => {
       const [todo] = board.lists;
-      await recolour(todo.id, { color: 'GREEN' });
-      const res = await recolour(todo.id, { position: 10 });
+      await recolor(todo.id, { color: 'GREEN' });
+      const res = await recolor(todo.id, { position: 10 });
 
       expect(res.body.color).toBe('GREEN');
     });
 
-    it('returns 400 for a null or unknown colour', async () => {
+    it('returns 400 for a null or unknown color', async () => {
       const [todo] = board.lists;
       for (const color of [null, 'green', 'BLACK']) {
         await ada

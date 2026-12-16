@@ -30,7 +30,7 @@ export type Color = (typeof Color)[keyof typeof Color];
 /** The palette in its order: hue N of the design system is COLORS[N - 1]. */
 export const COLORS: readonly Color[] = Object.values(Color);
 
-/** The colour after this one, back to turquoise after gray. */
+/** The color after this one, back to turquoise after gray. */
 export function nextColor(color: Color): Color {
   return COLORS[(COLORS.indexOf(color) + 1) % COLORS.length];
 }
@@ -117,7 +117,7 @@ export interface CreateBoardRequest {
   description?: string | null;
   /** Language of the default lists, at creation only. Omitted: `en`. */
   locale?: Locale;
-  /** Omitted: the colour after the user's newest board's (turquoise for the first). */
+  /** Omitted: the color after the user's newest board's (turquoise for the first). */
   color?: Color;
 }
 export type UpdateBoardRequest = Partial<Omit<CreateBoardRequest, 'locale'>>;
@@ -127,7 +127,7 @@ export interface CreateListRequest {
   title: string;
   /** Omitted: the list is appended after the last one. */
   position?: number;
-  /** Omitted: the colour after the last list's (turquoise when there is none). */
+  /** Omitted: the color after the last list's (turquoise when there is none). */
   color?: Color;
 }
 export type UpdateListRequest = Partial<

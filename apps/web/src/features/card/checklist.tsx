@@ -259,25 +259,25 @@ function ChecklistRow({
   const [focus, setFocus] = useState<{ to: 'field' | 'text' } | null>(null);
   // The box as clicked, until the board says so (or the click failed):
   // shown on the click itself, before the cached board catches up.
-  const [ticked, setTicked] = useState<boolean | null>(null);
+  const [checked, setChecked] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (focus?.to === 'field') field.current?.focus();
     if (focus?.to === 'text') text.current?.focus();
   }, [focus]);
 
-  const tick = (done: boolean) => {
-    setTicked(done);
+  const check = (done: boolean) => {
+    setChecked(done);
     toggle
       .mutateAsync({ id: item.id, done })
       .then(
         () => clear('checklistCheck'),
         (reason: unknown) => {
           if (isTechnicalError(reason))
-            fail('checklistCheck', () => tick(done));
+            fail('checklistCheck', () => check(done));
         },
       )
-      .finally(() => setTicked((now) => (now === done ? null : now)));
+      .finally(() => setChecked((now) => (now === done ? null : now)));
   };
 
   const stop = (refocus: boolean) => {
@@ -355,9 +355,9 @@ function ChecklistRow({
       <span className="relative inline-flex size-4.5 shrink-0">
         <input
           type="checkbox"
-          checked={ticked ?? item.done}
+          checked={checked ?? item.done}
           aria-labelledby={textId}
-          onChange={(event) => tick(event.target.checked)}
+          onChange={(event) => check(event.target.checked)}
           className="peer m-0 size-4.5 cursor-pointer appearance-none rounded-[5px] border-[1.5px] border-line-strong bg-card checked:border-brand checked:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         />
         <Check

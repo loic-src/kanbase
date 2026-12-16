@@ -1,6 +1,6 @@
-/* Copie du design system Kanbase (artefact 75238908-5de5-4447-8efc-f1b6213556cb, version 1796828612-6124). Ne pas modifier ici : mettre à jour le design system puis recopier. */
-/* Kanbase : les tokens en variables CSS, générés depuis tokens.json (à régénérer quand il change).
-   Thème clair par défaut ; data-theme="dark" sur un conteneur passe tout ce qu'il contient en sombre. */
+/* Copy of the Kanbase design system (artifact 75238908-5de5-4447-8efc-f1b6213556cb, version 1797444424-b45d). Do not edit here: update the design system, then copy again. */
+/* Kanbase: the tokens as CSS variables, generated from tokens.json (regenerate when it changes).
+   Light theme by default; data-theme="dark" on a container turns everything inside it dark. */
 :root, [data-theme="light"] {
   --paper: #f4f4f2;
   --column: #e9e9e6;

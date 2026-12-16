@@ -102,7 +102,7 @@ describe('isBoardSort', () => {
 });
 
 describe('nextBoardColor', () => {
-  const coloured = (id: string, createdAt: string, color: Board['color']) => ({
+  const colored = (id: string, createdAt: string, color: Board['color']) => ({
     ...board(id, createdAt),
     color,
   });
@@ -112,25 +112,25 @@ describe('nextBoardColor', () => {
     expect(nextBoardColor([])).toBe('TURQUOISE');
   });
 
-  it("is the colour after the newest board's", () => {
+  it("is the color after the newest board's", () => {
     expect(
       nextBoardColor([
-        coloured('a', '2026-12-01T10:00:00.000Z', 'BLUE'),
-        coloured('b', '2026-11-01T10:00:00.000Z', 'PINK'),
+        colored('a', '2026-12-01T10:00:00.000Z', 'BLUE'),
+        colored('b', '2026-11-01T10:00:00.000Z', 'PINK'),
       ]),
     ).toBe('GREEN');
     expect(
-      nextBoardColor([coloured('a', '2026-12-01T10:00:00.000Z', 'GRAY')]),
+      nextBoardColor([colored('a', '2026-12-01T10:00:00.000Z', 'GRAY')]),
     ).toBe('TURQUOISE');
   });
 
   it('breaks a tie of creation dates by id, as the API does', () => {
     const at = '2026-12-01T10:00:00.000Z';
     expect(
-      nextBoardColor([coloured('b', at, 'BLUE'), coloured('a', at, 'PINK')]),
+      nextBoardColor([colored('b', at, 'BLUE'), colored('a', at, 'PINK')]),
     ).toBe('GREEN');
     expect(
-      nextBoardColor([coloured('a', at, 'PINK'), coloured('b', at, 'BLUE')]),
+      nextBoardColor([colored('a', at, 'PINK'), colored('b', at, 'BLUE')]),
     ).toBe('GREEN');
   });
 });

@@ -34,7 +34,7 @@ model Board {
   title       String
   /// Plain text, 280 characters max; null when there is none.
   description String?
-  /// Chosen in the palette; new boards get the colour after the user's newest one.
+  /// Chosen in the palette; new boards get the color after the user's newest one.
   color       Color    @default(TURQUOISE)
   createdAt   DateTime @default(now())
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -239,7 +239,7 @@ export function BoardPage({ id }: { id: string }) {
       });
   };
   // Shown at once; quick changes are sent one after the other.
-  const recolour = (listId: string, color: Color) => {
+  const recolor = (listId: string, color: Color) => {
     const current = queryClient
       .getQueryData<BoardDetail>(boardKey(id))
       ?.lists.find((list) => list.id === listId);
@@ -249,7 +249,7 @@ export function BoardPage({ id }: { id: string }) {
       (reason: unknown) => {
         // A list deleted meanwhile: the board reloads without it.
         if (isTechnicalError(reason))
-          fail('listColor', () => recolour(listId, color));
+          fail('listColor', () => recolor(listId, color));
         else clear('listColor');
       },
     );
@@ -400,7 +400,7 @@ export function BoardPage({ id }: { id: string }) {
                       first={index === 0}
                       last={index === lists.length - 1}
                       moving={moving}
-                      onColor={(color) => recolour(list.id, color)}
+                      onColor={(color) => recolor(list.id, color)}
                       onRename={(button) => {
                         opener.current = button;
                         setRenaming(list);

@@ -1,5 +1,5 @@
 /**
- * A position between two neighbours (positions are floats): their middle,
+ * A position between two neighbors (positions are floats): their middle,
  * one before the first, one after the last, or 1 when there is none.
  */
 export function positionBetween(
@@ -12,7 +12,7 @@ export function positionBetween(
   return 1;
 }
 
-/** Where the list at `index` goes once swapped with its left (-1) or right (1) neighbour. */
+/** Where the list at `index` goes once swapped with its left (-1) or right (1) neighbor. */
 export function movedPosition(
   lists: readonly { position: number }[],
   index: number,

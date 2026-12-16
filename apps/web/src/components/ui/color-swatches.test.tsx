@@ -31,7 +31,7 @@ const swatch = (name: string) =>
   screen.getByRole<HTMLInputElement>('radio', { name });
 
 describe('ColorSwatches', () => {
-  it('is a group of 8 radios named by their colour, the chosen one checked', () => {
+  it('is a group of 8 radios named by their color, the chosen one checked', () => {
     render(<Picker initial="BLUE" />);
     expect(screen.getByRole('group', { name: 'Couleur' })).toBeTruthy();
     expect(screen.getAllByRole('radio')).toHaveLength(8);
@@ -39,7 +39,7 @@ describe('ColorSwatches', () => {
     expect(swatch('Vert').checked).toBe(false);
   });
 
-  it('checks a colour on click', () => {
+  it('checks a color on click', () => {
     render(<Picker initial="BLUE" />);
     fireEvent.click(swatch('Rose'));
     expect(swatch('Rose').checked).toBe(true);

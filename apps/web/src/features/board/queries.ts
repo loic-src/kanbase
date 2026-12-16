@@ -146,7 +146,7 @@ export function useDeleteCard(boardId: string) {
   });
 }
 
-/** Adds an unticked item at the end of a card's checklist. */
+/** Adds an unchecked item at the end of a card's checklist. */
 export function useCreateChecklistItem(boardId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -172,7 +172,7 @@ export function useUpdateChecklistItem(boardId: string) {
   });
 }
 
-/** The board with one checklist item ticked or not. */
+/** The board with one checklist item checked or not. */
 function withDone(board: BoardDetail, id: string, done: boolean): BoardDetail {
   return {
     ...board,
@@ -193,7 +193,7 @@ function withDone(board: BoardDetail, id: string, done: boolean): BoardDetail {
 }
 
 /**
- * Ticks or unticks a checklist item, shown at once (the one change that
+ * Checks or unchecks a checklist item, shown at once (the one change that
  * does not wait for the board: a box answers the click). A failure puts
  * the box back; the board is loaded again either way.
  */
@@ -322,7 +322,7 @@ function useOptimisticChange<V, R, O>(
     mutationFn: send,
     // One request at a time per queue, in order (each still shows at
     // once): quick changes (a key held down) are saved as made. Moves have
-    // their own queue, so a drop never waits behind a colour.
+    // their own queue, so a drop never waits behind a color.
     mutationKey,
     scope: { id: `${queue}-${boardId}` },
     onMutate: async (variables: V) => {
@@ -464,7 +464,7 @@ const withListColor = (board: BoardDetail, { id, color }: ListChange) => ({
   ),
 });
 
-/** Changes a list's colour, shown at once. */
+/** Changes a list's color, shown at once. */
 export function useChangeList(boardId: string) {
   return useOptimisticChange<ListChange, List, ListChange>(
     boardId,

@@ -49,7 +49,7 @@ export function CardModal({
   onCloseAutoFocus: (event: Event) => void;
 }) {
   const t = useTranslations('Card');
-  const colour = {
+  const color = {
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
   const change = useChangeCard(board.id);
@@ -106,7 +106,7 @@ export function CardModal({
         <div className="flex items-start gap-2 pt-5 pr-4 pb-1 pl-6">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <p
-              style={colour}
+              style={color}
               className="m-0 flex items-center gap-1.5 pl-2.25 text-[13px]/[18px] font-semibold text-ink-muted"
             >
               <span aria-hidden className="list-slab" />
