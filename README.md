@@ -35,7 +35,7 @@ Kanbase keeps the essentials of a kanban for a single user: boards, lists, and c
 | [Technical design](docs/TECHNICAL.md) | how it is built: architecture, data model, API, security, deployment, CI/CD |
 | [Design system](docs/DESIGN.md) | how the interface looks and behaves: colours, typography, components |
 | [API](apps/api/README.md) and [web app](apps/web/README.md) READMEs | running, testing and working on each app |
-| [CLAUDE.md](CLAUDE.md) | the conventions and pitfalls the AI assistant follows (in French) |
+| [CLAUDE.md](CLAUDE.md) | the conventions and pitfalls the AI assistant follows |
 
 ## Stack
 

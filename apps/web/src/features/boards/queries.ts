@@ -73,7 +73,7 @@ export function useDeleteBoard() {
     onSuccess: async (_, id) => {
       // Marked stale but not loaded again: its page, still open, keeps
       // showing it until it leaves (removed from the cache, the page would
-      // load it again at once and show « introuvable »).
+      // load it again at once and show "not found").
       await queryClient.invalidateQueries({
         queryKey: boardKey(id),
         refetchType: 'none',

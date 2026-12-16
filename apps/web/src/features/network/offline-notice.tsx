@@ -16,9 +16,9 @@ const CHECK_EVERY = 5000;
  * While the connection is lost, a toast at the top of the page says
  * changes will not be saved (each one that fails still gets its own toast,
  * with Retry). Lost = the browser says it is offline, or Kanbase stopped
- * answering (`connection`: a phone whose Wi-Fi is cut stays « online » on
+ * answering (`connection`: a phone whose Wi-Fi is cut stays "online" on
  * mobile data). The browser's word comes back by itself; Kanbase is asked
- * every 5 s (`GET /health`). Once back, « Connexion rétablie » takes the
+ * every 5 s (`GET /health`). Once back, "Back online" takes the
  * toast's place for 4 s (design system Toast).
  */
 export function OfflineNotice() {

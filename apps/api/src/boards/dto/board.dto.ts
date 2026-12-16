@@ -20,7 +20,7 @@ function DescriptionField() {
     ApiPropertyOptional({
       nullable: true,
       maxLength: 280,
-      example: 'Site vitrine du studio : galerie, tarifs, contact.',
+      example: 'Showcase site for the studio: gallery, pricing, contact.',
       description: 'Plain text, trimmed; blank or null clears it.',
     }),
     Transform(({ value }: { value: unknown }) =>

@@ -8,7 +8,7 @@ export class ApiError extends Error {
     /** Seconds to wait, from Retry-After (429), when the API gives them. */
     readonly retryAfter?: number,
   ) {
-    super(messageOf(body) ?? `Erreur ${status}`);
+    super(messageOf(body) ?? `Error ${status}`);
     this.name = 'ApiError';
   }
 }

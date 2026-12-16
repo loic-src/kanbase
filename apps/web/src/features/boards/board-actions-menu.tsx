@@ -13,7 +13,7 @@ import {
 } from '../../components/ui/dropdown-menu';
 
 /**
- * The « … » menu of a board (its tile, later its page): Modifier…, Supprimer.
+ * The "…" menu of a board (its tile, later its page): Edit…, Delete.
  * Each action gets the menu button, where the focus returns once its dialog
  * closes.
  */

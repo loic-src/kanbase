@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { InlineComposer } from './inline-composer';
 import { useCreateCard } from './queries';
 
-/** « Ajouter une carte » opened at the bottom of a list. */
+/** "Add a card" opened at the bottom of a list. */
 export function CardComposer({
   boardId,
   listId,

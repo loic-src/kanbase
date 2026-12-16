@@ -22,8 +22,8 @@ import { useBoards } from './queries';
 import { useBoardSort } from './use-board-sort';
 
 /**
- * « Mes tableaux »: the user's boards, searched and sorted (newest first by
- * default), each with its « … » menu; or the first-run invitation.
+ * "My boards": the user's boards, searched and sorted (newest first by
+ * default), each with its "…" menu; or the first-run invitation.
  */
 export function BoardsPage() {
   // The sidebar sliding changes the columns: the tiles glide to their place.
@@ -54,7 +54,7 @@ export function BoardsPage() {
   }
 
   // Once a dialog closes, the focus goes back to the button that opened
-  // it, or to « Nouveau tableau » when it is gone (empty state, deleted tile).
+  // it, or to "New board" when it is gone (empty state, deleted tile).
   const returnFocus = () =>
     opener.current?.isConnected ? opener.current : headerButton.current;
 

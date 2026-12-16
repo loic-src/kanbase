@@ -127,7 +127,7 @@ describe('useDeleteBoard', () => {
 
   it('fails on any other error', async () => {
     const { result } = await withBoards(() => useDeleteBoard());
-    api.mockRejectedValueOnce(new ApiError(500, 'Erreur 500'));
+    api.mockRejectedValueOnce(new ApiError(500, 'Error 500'));
     await act(() =>
       result.current.mutation.mutateAsync('b1').catch(() => undefined),
     );

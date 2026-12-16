@@ -123,7 +123,7 @@ function withoutTrailingBlanks(doc: RichTextDoc): RichTextDoc | null {
 
 /**
  * Design system kb-editor, Texte mode: the text as it will show, with its
- * toolbar (Gras, Italique, Barré | Titre, listes, Citation | Code, Lien),
+ * toolbar (Bold, Italic, Strikethrough | Heading, lists, Quote | Code, Link),
  * read from and given back as a document (Tiptap JSON). Ctrl/Cmd + B, I, K; `- `, `1. `,
  * `### ` at the start of a line. `onKeyDown` sees the other keys first
  * (true: handled).

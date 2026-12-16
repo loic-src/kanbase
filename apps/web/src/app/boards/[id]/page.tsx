@@ -5,7 +5,7 @@ import { BoardPage } from '../../../features/board/board-page';
 import { boardTitle } from '../../../features/board/board-title';
 import { apiUrl } from '../../../lib/env';
 
-/** The tab shows the board's name (« Site du studio · Kanbase »). */
+/** The tab shows the board's name ("Studio website · Kanbase"). */
 export async function generateMetadata({
   params,
 }: PageProps<'/boards/[id]'>): Promise<Metadata> {

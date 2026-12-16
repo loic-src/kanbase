@@ -15,7 +15,7 @@ export class CreateListDto implements CreateListRequest {
   @IsUUID()
   boardId: string;
 
-  @TextField(100, 'À faire')
+  @TextField(100, 'To do')
   title: string;
 
   @PositionField()
@@ -27,7 +27,7 @@ export class CreateListDto implements CreateListRequest {
 
 export class UpdateListDto implements UpdateListRequest {
   @Omittable()
-  @TextField(100, 'À faire')
+  @TextField(100, 'To do')
   title?: string;
 
   @PositionField()

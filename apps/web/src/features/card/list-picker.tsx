@@ -47,7 +47,7 @@ const icon = 'text-ink-muted';
 /**
  * The card's list (design system Menu, kb-select), in three steps of the
  * same menu so it stays short with many boards: this board's lists, then
- * « Autre tableau… » (a search and the other boards, newest first), then
+ * "Other board…" (a search and the other boards, newest first), then
  * that board's lists. A list moves the card to its bottom. A move to
  * another board calls `onLeaving` first (the card will leave this board,
  * its modal with it) and says where it went.

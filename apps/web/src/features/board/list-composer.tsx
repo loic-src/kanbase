@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { InlineComposer } from './inline-composer';
 import { useCreateList } from './queries';
 
-/** « Ajouter une liste » opened in the dashed column after the last list. */
+/** "Add a list" opened in the dashed column after the last list. */
 export function ListComposer({
   boardId,
   onClose,

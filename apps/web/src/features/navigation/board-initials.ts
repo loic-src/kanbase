@@ -1,6 +1,6 @@
 /** A word that starts with a letter (not a number or an emoji). */
 const LETTER = /^\p{L}/u;
-/** « de », « du », « et », « à »: one or two lower-case letters. */
+/** "de", "du", "of", "to": one or two lower-case letters. */
 const SHORT = /^\p{Ll}{1,2}$/u;
 
 const graphemes = (text: string) =>
@@ -12,8 +12,8 @@ const graphemes = (text: string) =>
 /**
  * A board's badge in the sidebar rail (design system Sidebar): the first
  * letters of its first two words, short lower-case words skipped
- * (« Lancement de la newsletter » → LN); with one word only, its first two
- * letters (« Comptabilité 2026 » → CO); upper case, accents kept.
+ * ("Photos of Paris" → PP); with one word only, its first two
+ * letters ("Accounting 2026" → AC); upper case, accents kept.
  */
 export function boardInitials(title: string): string {
   const words = title.trim().split(/\s+/).filter(Boolean);

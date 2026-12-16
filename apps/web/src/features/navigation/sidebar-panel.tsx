@@ -25,9 +25,9 @@ const rowClass =
 
 /**
  * What the sidebar holds (design system Sidebar), on a computer as on a
- * phone's menu: the brand and `closeButton`, « Mes tableaux », the boards
- * in the order of « Mes tableaux » (searched by title, the text searched
- * marked, one created with « + »), the account menu at the foot. `onNavigate`: a link was followed.
+ * phone's menu: the brand and `closeButton`, "My boards", the boards
+ * in the order of "My boards" (searched by title, the text searched
+ * marked, one created with "+"), the account menu at the foot. `onNavigate`: a link was followed.
  */
 export function SidebarPanel({
   user,

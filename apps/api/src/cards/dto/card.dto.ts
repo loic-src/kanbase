@@ -24,7 +24,7 @@ export class CreateCardDto implements CreateCardRequest {
   @IsUUID()
   listId: string;
 
-  @TextField(200, 'Rédiger les specs')
+  @TextField(200, 'Write the specs')
   title: string;
 
   @PositionField()
@@ -41,7 +41,7 @@ export class UpdateCardDto implements UpdateCardRequest {
   listId?: string;
 
   @Omittable()
-  @TextField(200, 'Rédiger les specs')
+  @TextField(200, 'Write the specs')
   title?: string;
 
   @RichTextField()

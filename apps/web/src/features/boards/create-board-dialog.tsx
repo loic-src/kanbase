@@ -7,7 +7,7 @@ import { BoardDialog, BoardForm } from './board-form';
 import { nextBoardColor } from './board-list';
 import { useCreateBoard, useKnownBoards } from './queries';
 
-/** The « Nouveau tableau » dialog: title, optional description, colour. */
+/** The "New board" dialog: title, optional description, colour. */
 export function CreateBoardDialog({
   open,
   onOpenChange,

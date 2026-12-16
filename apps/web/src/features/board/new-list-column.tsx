@@ -9,7 +9,7 @@ import { ListComposer } from './list-composer';
 
 /**
  * The dashed column after the last list (design system kb-list--new):
- * « Ajouter une liste », which opens its field in place.
+ * "Add a list", which opens its field in place.
  */
 export function NewListColumn({
   buttonRef,
@@ -18,7 +18,7 @@ export function NewListColumn({
   onCompose,
   onCloseComposer,
 }: {
-  /** The « Ajouter une liste » button, for the page to give it the focus. */
+  /** The "Add a list" button, for the page to give it the focus. */
   buttonRef?: RefObject<HTMLButtonElement | null>;
   boardId: string;
   composing: boolean;

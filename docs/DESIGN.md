@@ -68,7 +68,7 @@ The user picks the colour of every board and list. These hues carry no meaning (
 
 - **Relief.** Cards, board tiles, the primary and secondary buttons, the avatar and a list's card count have a solid **edge** underneath: 3 px, or 1.5 to 2 px for small elements. A card's edge is neutral on purpose: a card changes lists, and while it is dragged (orange outline) or focused (turquoise ring) no other colour mixes in. A board tile's edge takes the board's colour.
 - **Movement.** A block lifts by 2 px on hover (its edge grows) and sinks by 2 px when pressed. Transitions take about 180 ms, and are removed when the system asks for reduced motion.
-- **Blurred shadows** only for what floats: the card window, menus, panels, toasts; and a very light one under blocks in relief. Never a shadow or an edge on text, a field or a content block such as a dialog or the sign-in card.
+- **Blurred shadows** only for what floats: the card window, dialogs, menus, panels, toasts; and a very light one under blocks in relief. Never a shadow or an edge on text, a field or a content block such as the sign-in card.
 
 ## Background: the dot grid
 
@@ -106,11 +106,11 @@ Line icons (Lucide), 1.75 px stroke, rounded ends, 16 px (14 px in a card's deta
 
 **Changes in one click show at once** and go back, with a toast, if they fail (see the [PRD](PRD.md#errors-and-network)). A toast never replaces a confirmation: nothing irreversible goes through it.
 
-**Confirmations** come before what cannot be undone: deleting a card, a list with cards, or a board. The dialog names what will be lost, offers the alternative when there is one ("archive it instead"), and its button says exactly what it does ("Delete card", never "OK"). The focus starts on Cancel, so a reflex Enter deletes nothing.
+**Confirmations** come before what cannot be undone: deleting a card, a list with cards, or a board. The dialog names what will be lost, offers the alternative when there is one ("archive it instead"), and its button says exactly what it does ("Delete the card", never "OK"). The focus starts on Cancel, so a reflex Enter deletes nothing.
 
 **Text in the interface.** Short sentences, concrete words, no superlatives. In French: formal "vous", actions in the infinitive ("Ajouter une carte"). In English: actions in the imperative ("Add a card"). Language names stay in their own language. Dates and numbers follow the chosen language ("2 déc." / "Dec 2").
 
-**Keyboard and screen readers.** Every action has a keyboard path; focus is always visible (a 2 px `brand` ring), moves into a window when it opens and comes back to what opened it when it closes. Moves made by drag and drop are announced to screen readers ("In progress, list 3 of 3").
+**Keyboard and screen readers.** Every action has a keyboard path; focus is always visible (a 2 px `brand` ring), moves into a window when it opens and comes back to what opened it when it closes. Moves made by drag and drop are announced to screen readers ("List In progress dropped, position 3 of 3.").
 
 ## Components
 
@@ -167,7 +167,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 **Board tile.** A board on "My boards", in a grid of columns at least 256 px wide, on the dot grid.
 
 - **Coloured band**: the top of the tile is the board's colour mixed with `card` (16 % in light, 26 % in dark), with fine diagonal hatching. **The title sits in it** (16 px / 700), at least 44 px high, growing if the title takes two lines.
-- **Below**: the creation date ("Created Nov 12, 2026", 12 px, muted), then the description if there is one (13 px, muted, two lines at most). Everything sticks to the top; when tiles in a row differ in height, the space goes to the bottom of the shorter one.
+- **Below**: the creation date ("Created on Nov 12, 2026", 12 px, muted), then the description if there is one (13 px, muted, two lines at most). Everything sticks to the top; when tiles in a row differ in height, the space goes to the bottom of the shorter one.
 - **The whole tile** opens the board. A "…" button in the band's corner opens Edit… and Delete.
 - **Relief**: `radius-lg` corners and a 3 px edge in the board's colour; the tile lifts on hover.
 - **No icon** ([why, in the PRD](PRD.md#boards)).
@@ -188,7 +188,7 @@ Above the grid, the page title is followed by the number of boards in a small bl
 
 ### The card window
 
-**Card window (modal).** Opens over the board on a dimmed background: `card` background, 800 px wide at most, 56 px from the top, scrolling with the page if it is taller. It is the only centred floating window with a shadow.
+**Card window (modal).** Opens over the board on a dimmed background: `card` background, 800 px wide at most, 56 px from the top, scrolling with the page if it is taller.
 
 - **Header**: the list the card is in ("In list **In progress**", with its slab), then the title, editable in place (22 px / 700, `column` background on hover), and a close button.
 - **Body**, in two columns that stack when space runs out: the description and the checklist on the left; on the right (208 px), Priority, List, Due date, then, under a line, Archive and Delete, kept 16 px apart so a thumb aimed at one doesn't hit the other.
@@ -220,13 +220,13 @@ Above the grid, the page title is followed by the number of boards in a small bl
 
 ### Dialogs, panels and messages
 
-**Dialog.** A small window (420 px) for confirmations and short forms.
+**Dialog.** A small window (420 px) for confirmations and short forms, with the same background, outline and shadow as the card window.
 
 - **Confirmation**: the question ("Delete the card?"), what will be lost and the alternative if there is one, then Cancel and a filled danger button with a precise label. Deleting a list states the exact number of cards, archived ones included ("Its 3 cards, 1 of them archived, will be deleted for good, with their checklists."). Deleting a board names it and says that its lists and cards go with it.
 - **With fields**: New board (title, description with a character counter, colour, and a sentence saying it starts with three lists), Edit board (the same, prefilled, with Save), Rename list (one prefilled, selected field). Enter submits; an unchanged name closes without sending anything.
 - **Failure**: a refusal of what was typed shows under the field; a technical problem shows a toast above the dialog, which stays open with what was typed.
 
-**Archives panel (drawer).** A panel sliding from the right over the whole height of the window, 400 px wide (full width on a phone), `card` background, with a shadow but **no dimmed background**, so the board stays visible and a restored card reappears in front of the user. It holds a title with the number of cards, a sentence explaining archives, a search on titles, and the archived cards in the board's order, each with its priority, its original list, Restore and Delete. The whole row opens the card's window, over the panel. Empty: "No archived card" and how to archive. Escape, the close button or a click beside it closes the panel and returns the focus to the Archives button.
+**Archives panel (drawer).** A panel sliding from the right over the whole height of the window, 400 px wide (full width on a phone), `card` background, with a shadow but **no dimmed background**, so the board stays visible and a restored card reappears in front of the user. It holds a title with the number of cards, a sentence explaining archives, a search on titles and descriptions, and the archived cards in the board's order, each with its priority, its original list, Restore and Delete. The whole row opens the card's window, over the panel. Empty: "No archived card" and how to archive. Escape, the close button or a click beside it closes the panel and returns the focus to the Archives button.
 
 **Toast.** A short message floating above the page without blocking it: `ink` background, `paper` text (inverted, so it reads on any background), 520 px wide at most.
 
@@ -241,8 +241,8 @@ A click in a toast never closes the window or panel behind it.
 
 **Error page.** A page that cannot be shown, next to the sidebar inside the app, alone elsewhere.
 
-- **Not found** (404): a large "404" in `brand-text`, a title and a sentence ("This address doesn't lead to any page." or, for a board, "It may have been deleted, or the link is wrong."), and one button, back to my boards. Another user's board shows the same page: the app never says it exists.
-- **Cannot load**: an icon instead of the code, a sentence by cause (no network: check your connection; server error: Kanbase isn't answering right now), Retry and My boards.
+- **Not found** (404): a large "404" in `brand-text`, a title and a sentence ("This address leads to no page. The link may be wrong." or, for a board, "It may have been deleted, or the link is wrong."), and one button, back to my boards. Another user's board shows the same page: the app never says it exists.
+- **Cannot load**: an icon instead of the code, a sentence by cause (no network: check your connection; server error: Kanbase isn't responding right now), Try again and My boards.
 
 No technical detail on screen.
 

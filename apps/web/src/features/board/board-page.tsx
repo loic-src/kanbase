@@ -44,7 +44,7 @@ import { useNotice } from '../../lib/use-notice';
 
 /**
  * After a card's modal, the focus goes back to the card, or to its list's
- * « Ajouter une carte » when the card is no longer shown (filtered out,
+ * "Add a card" when the card is no longer shown (filtered out,
  * archived, moved or deleted).
  */
 function focusCard(cardId: string, listId: string) {
@@ -66,8 +66,8 @@ function focusArchived(cardId: string) {
 }
 
 /**
- * A board's page: its title, « … » menu (Modifier…, Supprimer) and
- * description (plain text, edited in « Modifier… » only), the card filter
+ * A board's page: its title, "…" menu (Edit…, Delete) and
+ * description (plain text, edited in "Edit…" only), the card filter
  * (text, priority; not kept), then its lists as columns, where cards and
  * lists are added in place (one field open at a time). A card opens in a
  * modal at its own address (`?card=<id>`).
@@ -81,7 +81,7 @@ export function BoardPage({ id }: { id: string }) {
   const notice = useNotice();
   const tn = useTranslations('Notices');
   // The card the modal itself deleted or sent to another board: no
-  // « Cette carte n'existe plus. » when it disappears.
+  // "This card no longer exists." when it disappears.
   const leaving = useRef<string | null>(null);
   const [query, setQuery] = useState('');
   const [priority, setPriority] = useState<PriorityFilter>('ALL');
@@ -116,7 +116,7 @@ export function BoardPage({ id }: { id: string }) {
   const [archivesOpen, setArchivesOpen] = useState(false);
   const archivesButton = useRef<HTMLButtonElement>(null);
   const [deleting, setDeleting] = useState(false);
-  // The list whose « Renommer… » dialog is open (kept while it fades out).
+  // The list whose "Rename…" dialog is open (kept while it fades out).
   const [renaming, setRenaming] = useState<{ id: string; title: string }>();
   const [renameOpen, setRenameOpen] = useState(false);
   const changeList = useChangeList(id);
@@ -139,7 +139,7 @@ export function BoardPage({ id }: { id: string }) {
   const movingNow = useRef(false);
 
   // A list deleted from its menu takes the focused button with it: the
-  // focus goes to « Ajouter une liste » rather than to the page's top.
+  // focus goes to "Add a list" rather than to the page's top.
   const shownLists = board.data?.lists;
   useEffect(() => {
     const focused = document.activeElement;

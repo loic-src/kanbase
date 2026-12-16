@@ -5,7 +5,7 @@ import { Toaster as Sonner } from 'sonner';
 
 /**
  * Whether an interaction comes from a toast. A dialog open behind one
- * ignores it as « outside »: Retry must not close the box it retries for.
+ * ignores it as "outside": Retry must not close the box it retries for.
  */
 export function fromToast(event: Event): boolean {
   return (
