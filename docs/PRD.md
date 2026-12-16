@@ -165,10 +165,7 @@ Kanbase is available in **French and English**.
   - errors and network: immediate changes, offline notice, error pages (#45);
   - landing page and production deployment (#47, #51, #53, #54, #57, #60);
   - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52).
-
-### In progress
-
-- Bringing the mockups, the design system and the documentation up to date with the app (December 2026).
+- **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
 ### Next: passwords
 
@@ -186,6 +183,7 @@ There is no "confirm password" field at sign-up: the eye button already lets you
 - Attachments
 - A calendar view of due dates
 - Card statistics on board tiles
+- An open-source licence for the repository
 
 ## Open questions
 

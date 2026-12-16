@@ -58,7 +58,7 @@ The commands in this section and the next ones run in `apps/api`, or from the re
 
 | Command            | What runs                                                                                     |
 | ------------------ | --------------------------------------------------------------------------------------------- |
-| `npm test`         | unit tests (`src/**/*.spec.ts`): pure logic                                                   |
+| `npm test`         | unit tests (`*.spec.ts` in `src/` and `test/`): pure logic                                    |
 | `npm run test:e2e` | end-to-end tests (`test/**/*.e2e-spec.ts`): HTTP requests to the full app and a real database |
 
 End-to-end tests use their own database, `kanbase_test`, on the same Postgres server as the dev database. It is created and migrated before the suite if needed. As a safeguard, any database whose name does not end with `_test` is refused, since every test empties the tables. To target another server: `TEST_DATABASE_URL=postgresql://…/kanbase_test`.

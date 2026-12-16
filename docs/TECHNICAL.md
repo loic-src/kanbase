@@ -227,4 +227,4 @@ The next features ([PRD](PRD.md#next-passwords)) come with these decisions:
 
 ## How the project is built
 
-Kanbase is also an exercise in AI-assisted development with Claude Code. The specification and design came first; then each feature went through its own branch and reviewed pull request, with a plan agreed before any code and tests written before the code. A person frames the work and reviews every change; the AI never merges. The conventions and decisions taken along the way are kept in [CLAUDE.md](../CLAUDE.md) (in French).
+Kanbase is also an exercise in AI-assisted development with Claude Code. The specification and design came first; then each feature went through its own branch and reviewed pull request, with a plan agreed before any code and tests written before the code. A person frames the work and reviews every change; the AI never merges. The conventions and decisions taken along the way are kept in [CLAUDE.md](../CLAUDE.md).
