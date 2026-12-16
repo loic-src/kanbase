@@ -90,8 +90,8 @@ export function BoardForm({
   const colorName = useTranslations('Colors');
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
-  // The initial colour until one is chosen (it may change: see « Nouveau
-  // tableau », which follows the boards as they load).
+  // The initial colour until one is chosen (it may change: see "New
+  // board", which follows the boards as they load).
   const [chosen, setChosen] = useState<Color>();
   const color = chosen ?? initial.color;
   const [errors, setErrors] = useState<BoardErrors>({});

@@ -18,7 +18,7 @@ import { useDeleteBoard } from './queries';
 import { useOpenings } from './use-openings';
 
 /**
- * « Supprimer le tableau ? »: the board goes with its lists and cards. The
+ * "Delete board?": the board goes with its lists and cards. The
  * dialog waits for the API, then closes; a technical failure (network,
  * server) goes to a toast, and the dialog stays open.
  */

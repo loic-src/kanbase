@@ -14,7 +14,7 @@ export function initials(user: Named): string {
   return letters || firstLetter(user.email);
 }
 
-/** « Camille Martin », else the email. */
+/** "Camille Martin", else the email. */
 export function displayName(user: Named): string {
   return (
     `${user.firstName.trim()} ${user.lastName.trim()}`.trim() || user.email

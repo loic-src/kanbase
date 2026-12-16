@@ -45,10 +45,10 @@ function Slab({ color }: { color: Color }) {
 }
 
 /**
- * The « … » menu of a list: Renommer…, Couleur (a step of its own that
- * replaces the menu, the 8 colours of the palette), Déplacer vers la gauche
- * / la droite (greyed at the ends and while a move is on its way; the menu
- * stays open to move again), Supprimer la liste. Rename and delete get the
+ * The "…" menu of a list: Rename…, Colour (a step of its own that
+ * replaces the menu, the 8 colours of the palette), Move left
+ * / right (greyed at the ends and while a move is on its way; the menu
+ * stays open to move again), Delete list. Rename and delete get the
  * menu button, where the focus returns once their dialog closes.
  */
 export function ListActionsMenu({

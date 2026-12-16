@@ -18,7 +18,7 @@ const jakarta = Plus_Jakarta_Sans({
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Metadata');
   return {
-    // A page with a title of its own (a board) shows « … · Kanbase ».
+    // A page with a title of its own (a board) shows "… · Kanbase".
     title: { default: 'Kanbase', template: '%s · Kanbase' },
     description: t('description'),
     icons: '/favicon.svg',

@@ -23,7 +23,7 @@ import { useUpdateCard } from '../board/queries';
 import { CardSection } from './card-section';
 
 // The editor (Tiptap, ProseMirror) is the heaviest code of the board page:
-// loaded apart, from when a card opens (`loadEditor` in an effect), so « Edit » rarely
+// loaded apart, from when a card opens (`loadEditor` in an effect), so "Edit" rarely
 // waits. Meanwhile, an empty frame of the editor's size.
 const loadEditor = () =>
   import('../../components/ui/rich-text/rich-text-editor').then(
@@ -40,7 +40,7 @@ const RichTextEditor = dynamic(loadEditor, {
 
 /**
  * The card's description (design system Description), a rich text: shown
- * as is, with Edit; without one, « Ajouter une description… ». Edited in
+ * as is, with Edit; without one, "Add a description…". Edited in
  * the rich text editor: Save or Ctrl + Enter sends the document (emptied:
  * null; untouched: nothing; over 10 000 characters or refused by the API:
  * an error in the form),
@@ -63,7 +63,7 @@ export function CardDescription({
   // A text the API refused (not a technical failure): said in the form.
   const [refused, setRefused] = useState<unknown>(null);
   const editor = useRef<RichTextHandle | null>(null);
-  // The document as the editor first gave it: what « untouched » means.
+  // The document as the editor first gave it: what "untouched" means.
   const start = useRef<string | null>(null);
   // Back to what opened the editor once it closes. A new object per
   // request, so asking twice still runs.

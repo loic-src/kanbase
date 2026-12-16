@@ -15,7 +15,7 @@ import { useOpenings } from '../boards/use-openings';
 import { useDeleteCard } from '../board/queries';
 
 /**
- * « Supprimer la carte ? », from its modal or the archives (an archived
+ * "Delete the card?", from its modal or the archives (an archived
  * card is not advised to be archived). Waits for the API (a card
  * already gone counts as deleted): the board reloads without the card and
  * its modal closes, `onLeaving` having said it would. A failure goes to a

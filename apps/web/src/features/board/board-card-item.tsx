@@ -38,7 +38,7 @@ function CardTitle({ title }: { title: string }) {
 function CardMeta({ card }: { card: BoardCard }) {
   const t = useTranslations('Board');
   const format = useFormatter();
-  // Every minute: « En retard » appears at midnight on a page left open.
+  // Every minute: "Overdue" appears at midnight on a page left open.
   const now = useNow({ updateInterval: 60_000 });
   const timeZone = useTimeZone() ?? 'UTC';
   const done = card.checklist.filter((item) => item.done).length;

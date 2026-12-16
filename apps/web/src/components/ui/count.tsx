@@ -3,7 +3,7 @@ import { cn } from '../../lib/utils';
 
 /**
  * Design system kb-list__count: a small raised block holding a count, next
- * to a title (lists, Mes tableaux). Corners on the 4 px radius (the design
+ * to a title (lists, My boards). Corners on the 4 px radius (the design
  * system draws 6 px, outside the radius scale). 1 px of top padding centres
  * the digits, which sit high in their line box.
  */

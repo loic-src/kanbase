@@ -41,7 +41,7 @@ function GitHubMark() {
 }
 
 /**
- * The landing page (design system kb-lp, the « Landing page » mockup): a
+ * The landing page (design system kb-lp, the "Landing page" mockup): a
  * bar to sign in or up, the pitch, a board as Kanbase shows it (a picture
  * per language and theme, made by `npm run screenshots`), then the API's
  * documentation and the source code. At least as tall as the window: the

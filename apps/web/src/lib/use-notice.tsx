@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { InfoToast } from '../components/ui/toast';
 
 /**
- * Says what happened out of view (« Cette carte n'existe plus. ») in a
+ * Says what happened out of view ("This card no longer exists.") in a
  * toast that goes after 4 s. Stays the same across renders.
  */
 export function useNotice(): (message: string) => void {

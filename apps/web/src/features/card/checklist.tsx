@@ -42,7 +42,7 @@ export const ITEM_MAX = 500;
 
 /**
  * The card's checklist (design system Checklist): how many are done, the
- * items, then « Ajouter un élément ». A box answers the click at once; a
+ * items, then "Add an item". A box answers the click at once; a
  * text is renamed in place; Delete takes an item away at once. An item is
  * moved by its handle: dragged, or Alt + Up / Down from the keyboard (its
  * new place is announced); the move shows at once.

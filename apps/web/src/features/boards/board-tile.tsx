@@ -10,9 +10,9 @@ import { excerpt } from '../../lib/fold';
 import { BoardActionsMenu } from './board-actions-menu';
 
 /**
- * A board on « Mes tableaux » (design system BoardTile): its title in the
+ * A board on "My boards" (design system BoardTile): its title in the
  * tinted band of the board's colour (the whole tile opens the board), the
- * date and description below, and the « … » menu in the band's corner. The search's text is
+ * date and description below, and the "…" menu in the band's corner. The search's text is
  * marked in the title and the description, which then starts a little
  * before it when it comes too far for the two lines shown.
  */
@@ -38,8 +38,8 @@ export function BoardTile({
       style={colour}
       className="board-tile-relief relative flex min-h-28 flex-col overflow-hidden rounded-lg border border-edge bg-card px-4 pb-4 transition-[translate,box-shadow,border-color] duration-180 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-1 has-[a:focus-visible]:outline-brand hover:-translate-y-0.5 hover:border-edge-strong motion-reduce:transition-none"
     >
-      {/* The title in the band (« piste C »): it grows with a second line;
-          room on its right for the « … » menu. */}
+      {/* The title in the band ("option C"): it grows with a second line;
+          room on its right for the "…" menu. */}
       <div
         data-slot="board-cover"
         className="board-cover -mx-4 flex min-h-11 shrink-0 items-center py-2.5 pr-10 pl-4"

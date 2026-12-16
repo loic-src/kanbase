@@ -30,7 +30,7 @@ const PRIORITIES: readonly Priority[] = ['HIGH', 'MEDIUM', 'LOW'];
 
 /**
  * The card's priority (design system Menu, kb-select): optional. The menu
- * offers « Aucune », then Haute, Moyenne, Basse with their badge; choosing
+ * offers "None", then High, Medium, Low with their badge; choosing
  * saves it, shown at once (put back if it fails); the current one sends
  * nothing.
  */

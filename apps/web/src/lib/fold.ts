@@ -1,4 +1,4 @@
-/** Lower case, without accents: « Comptabilité » → « comptabilite ». */
+/** Lower case, without accents: "Café" → "cafe". */
 export function fold(text: string): string {
   return text
     .normalize('NFD')
@@ -54,7 +54,7 @@ export function highlights(text: string, query: string): [number, number][] {
 
 /**
  * The text from a few words before the first place the query shows, after
- * « … », when that place comes after `lead` characters (a clamped text
+ * "…", when that place comes after `lead` characters (a clamped text
  * would hide it); otherwise the whole text.
  */
 export function excerpt(

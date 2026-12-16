@@ -11,7 +11,7 @@ import { useUpdateList } from './queries';
 
 export const LIST_TITLE_MAX = 100;
 
-/** « Renommer la liste »: its name, filled in and selected. */
+/** "Rename list": its name, filled in and selected. */
 export function RenameListDialog({
   boardId,
   list,

@@ -3,10 +3,10 @@ import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
 export type TextareaFieldProps = ComponentProps<'textarea'> & {
-  /** The label, with anything after it (e.g. « (facultatif) »). */
+  /** The label, with anything after it (e.g. "(optional)"). */
   label: ReactNode;
   error?: ReactNode;
-  /** Shown under the field, on the right (kb-counter), e.g. « 81 / 280 ». */
+  /** Shown under the field, on the right (kb-counter), e.g. "81 / 280". */
   counter?: string;
 };
 

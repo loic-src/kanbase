@@ -22,7 +22,7 @@ export interface DeletedList {
 }
 
 /**
- * « Supprimer la liste « … » ? », for a list that has cards: it says how
+ * "Delete list “…”?", for a list that has cards: it says how
  * many go with it, archived ones included. Waits for the API, then closes;
  * a failure goes to a toast and the dialog stays open.
  */

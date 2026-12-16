@@ -7,7 +7,7 @@ const listeners = new Set<Listener>();
  * Whether Kanbase answers, as the last request found out: `apiFetch()`
  * marks it unreachable when a request gets no answer (no network, Wi-Fi
  * without internet, server down) and reachable on any answer. The browser's
- * own online state misses these cases (a phone on mobile data is « online »
+ * own online state misses these cases (a phone on mobile data is "online"
  * while the server it was using is out of reach).
  */
 export const connection = {

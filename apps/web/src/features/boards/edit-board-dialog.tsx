@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { BoardDialog, BoardForm } from './board-form';
 import { useUpdateBoard } from './queries';
 
-/** « Modifier le tableau »: its title and description. */
+/** "Edit board": its title and description. */
 export function EditBoardDialog({
   board,
   open,

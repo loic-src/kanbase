@@ -28,9 +28,9 @@ import { motion } from './drag-motion';
 /**
  * A list as a column (design system kb-list): its slab in its own colour
  * (it keeps it when it moves), title, count, then its cards and
- * « Ajouter une carte ». The caller passes the cards to show (filtered,
+ * "Add a card". The caller passes the cards to show (filtered,
  * without the archived ones) and says whether its field is the open one.
- * It is dragged by its header (pointer only: its « … » menu moves it from
+ * It is dragged by its header (pointer only: its "…" menu moves it from
  * the keyboard); its cards are dropped in it, even when it has none.
  * A chevron before its slab collapses it (`collapsed`, this browser's
  * choice), as on GitLab's boards: a narrow strip as tall as the board,
@@ -77,7 +77,7 @@ export function ListColumn({
   /** A card's address, which opens it. */
   cardHref: (cardId: string) => string;
   onOpenCard: (cardId: string) => void;
-  /** The list's « … » menu, at the end of its header. */
+  /** The list's "…" menu, at the end of its header. */
   actions?: ReactNode;
   /** Shown as a strip, without its cards (they are given as none). */
   collapsed?: boolean;
@@ -101,7 +101,7 @@ export function ListColumn({
     transition,
     isDragging,
   } = useSortable({ id: list.id, data: { type: 'list' } });
-  // Not the keyboard's: Space on the « … » button would pick the list up.
+  // Not the keyboard's: Space on the "…" button would pick the list up.
   const { onKeyDown: _keyboard, ...pointer } = listeners ?? {};
 
   useEffect(() => {

@@ -17,7 +17,7 @@ const LABELS = {
   name: 'sortName',
 } as const;
 
-/** « Trier : Plus récents ▾ » (design system Select), its options in a menu. */
+/** "Sort: Newest ▾" (design system Select), its options in a menu. */
 export function BoardSortMenu({
   sort,
   onSortChange,

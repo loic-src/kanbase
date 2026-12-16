@@ -82,14 +82,14 @@ describe('apiFetch', () => {
     stubFetch(new Response('<html>Bad gateway</html>', { status: 502 }));
     const error = await errorOf(apiFetch('/boards'));
     expect(error.status).toBe(502);
-    expect(error.message).toBe('Erreur 502');
+    expect(error.message).toBe('Error 502');
   });
 
   it('handles an empty error body', async () => {
     stubFetch(new Response(null, { status: 500 }));
     const error = await errorOf(apiFetch('/boards'));
     expect(error.status).toBe(500);
-    expect(error.message).toBe('Erreur 500');
+    expect(error.message).toBe('Error 500');
   });
 });
 

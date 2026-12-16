@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 
 /**
  * A page that cannot show what was asked (design system ErrorPage), on the
- * dotted background: a code (« 404 ») or an icon, a title, a text, then
+ * dotted background: a code ("404") or an icon, a title, a text, then
  * its actions.
  */
 export function ErrorPage({
