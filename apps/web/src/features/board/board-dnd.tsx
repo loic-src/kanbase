@@ -135,7 +135,7 @@ export function BoardDnd({
     : lists.map((list) => ({ list, cards: shown(list) }));
 
   // The arrows follow the board's order, not the cards' rectangles (the
-  // lifted card is tilted: its box overlaps its neighbours').
+  // lifted card is tilted: its box overlaps its neighbors').
   const keyboardCoordinates: KeyboardCoordinateGetter = (
     event,
     { context: { active, over, droppableRects, collisionRect } },
@@ -375,7 +375,7 @@ export function BoardDnd({
       );
     },
     onDragEnd: ({ active, over }) => {
-      if (!over) return t('dragCancelled');
+      if (!over) return t('dragCanceled');
       if (typeOf(active.data) === 'list') {
         const place = listPlace(active.id, over.id);
         return (
@@ -388,7 +388,7 @@ export function BoardDnd({
         place && t('dragCardDropped', { title: titleOf(active.id), ...place })
       );
     },
-    onDragCancel: () => t('dragCancelled'),
+    onDragCancel: () => t('dragCanceled'),
   };
 
   const dragged =
@@ -442,13 +442,13 @@ function ListPreview({
   column: Column;
   collapsedCount: number | null;
 }) {
-  const colour = {
+  const color = {
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
   if (collapsedCount !== null) {
     return (
       <div
-        style={colour}
+        style={color}
         className="list-dragging flex w-11 flex-col items-center gap-2.5 rounded-lg bg-column pt-[11px] pb-[13px] text-ink"
       >
         <span className="flex size-7 items-center justify-center text-ink-muted">
@@ -464,7 +464,7 @@ function ListPreview({
   }
   return (
     <div
-      style={colour}
+      style={color}
       className={cn(
         'flex w-72 flex-col gap-2.5 rounded-lg bg-column px-[11px] pt-[11px] pb-[13px] text-ink',
         'list-dragging',

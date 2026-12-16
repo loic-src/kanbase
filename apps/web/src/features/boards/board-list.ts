@@ -41,7 +41,7 @@ export function newestFirst(boards: readonly Board[]): Board[] {
 }
 
 /**
- * The colour a new board is offered: the one after the newest board's (ties
+ * The color a new board is offered: the one after the newest board's (ties
  * broken by id, as the API does), turquoise without boards.
  */
 export function nextBoardColor(boards: readonly Board[] | undefined): Color {

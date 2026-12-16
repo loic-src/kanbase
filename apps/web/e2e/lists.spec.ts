@@ -117,7 +117,7 @@ test('reports a network failure in a toast, then retries', async ({ page }) => {
   await expect(toast).toBeHidden();
 });
 
-test('a list keeps the colour chosen in its menu when it moves', async ({
+test('a list keeps the color chosen in its menu when it moves', async ({
   page,
 }) => {
   await signUp(page);

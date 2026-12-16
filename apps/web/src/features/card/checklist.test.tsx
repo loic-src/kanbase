@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe('Checklist', () => {
-  it('shows the items, ticked or not, and how many are done', () => {
+  it('shows the items, checked or not, and how many are done', () => {
     show();
     const section = screen.getByRole('region', { name: 'Checklist' });
     expect(section.textContent).toContain('1/2');
@@ -76,7 +76,7 @@ describe('Checklist', () => {
     ).toBeDefined();
   });
 
-  it('ticks and unticks an item', async () => {
+  it('checks and unchecks an item', async () => {
     show();
     fireEvent.click(box('Maquette'));
     await waitFor(() =>
@@ -94,14 +94,14 @@ describe('Checklist', () => {
     );
   });
 
-  it('shows the box ticked on the click itself, before any answer', () => {
+  it('shows the box checked on the click itself, before any answer', () => {
     api.mockReturnValue(new Promise(() => {}));
     show();
     fireEvent.click(box('Maquette'));
     expect(box('Maquette').checked).toBe(true);
   });
 
-  it('puts the box back once a tick fails', async () => {
+  it('puts the box back once a check fails', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     show();
     fireEvent.click(box('Maquette'));
@@ -109,7 +109,7 @@ describe('Checklist', () => {
     expect(box('Maquette').checked).toBe(false);
   });
 
-  it('says so in a toast when a tick fails, with Retry', async () => {
+  it('says so in a toast when a check fails, with Retry', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     show();
     fireEvent.click(box('Maquette'));

@@ -18,7 +18,7 @@ interface CardData {
   /** Days from today; negative: overdue. */
   due?: number;
   description?: string;
-  /** Checklist items; the first `done` are ticked. */
+  /** Checklist items; the first `done` are checked. */
   checklist?: { items: string[]; done: number };
   archived?: boolean;
 }

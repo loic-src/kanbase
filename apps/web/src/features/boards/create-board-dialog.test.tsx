@@ -198,7 +198,7 @@ describe('CreateBoardDialog', () => {
     expect(turquoise.checked).toBe(true);
   });
 
-  it("offers the colour after the newest board's, and sends the one chosen", async () => {
+  it("offers the color after the newest board's, and sends the one chosen", async () => {
     api.mockResolvedValue({ id: 'b2' });
     setup('fr', [
       {
@@ -233,7 +233,7 @@ describe('CreateBoardDialog', () => {
     const radio = (name: string) =>
       screen.getByRole<HTMLInputElement>('radio', { name });
 
-    it('offers the colour after the newest board once they arrive', async () => {
+    it('offers the color after the newest board once they arrive', async () => {
       const { queryClient } = renderIntl(
         <CreateBoardDialog open onOpenChange={() => {}} />,
       );
@@ -244,7 +244,7 @@ describe('CreateBoardDialog', () => {
       await waitFor(() => expect(radio('Vert').checked).toBe(true));
     });
 
-    it('keeps the colour chosen meanwhile', async () => {
+    it('keeps the color chosen meanwhile', async () => {
       const { queryClient } = renderIntl(
         <CreateBoardDialog open onOpenChange={() => {}} />,
       );

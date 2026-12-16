@@ -31,7 +31,7 @@ test('creates a first board, with its description', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('creates a board in the colour chosen, then shows it checked', async ({
+test('creates a board in the color chosen, then shows it checked', async ({
   page,
 }) => {
   await signUp(page);
@@ -55,7 +55,7 @@ test('creates a board in the colour chosen, then shows it checked', async ({
   await expect(edit.getByRole('radio', { name: 'Rose' })).toBeChecked();
   await edit.getByRole('button', { name: 'Annuler' }).click();
 
-  // The next board is offered the colour after pink.
+  // The next board is offered the color after pink.
   await appPage(page)
     .getByRole('button', { name: 'Nouveau tableau' })
     .first()

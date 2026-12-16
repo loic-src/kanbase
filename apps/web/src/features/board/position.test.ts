@@ -7,7 +7,7 @@ import {
 } from './position';
 
 describe('positionBetween', () => {
-  it('takes the middle of two neighbours', () => {
+  it('takes the middle of two neighbors', () => {
     expect(positionBetween(1, 2)).toBe(1.5);
   });
 
@@ -16,7 +16,7 @@ describe('positionBetween', () => {
     expect(positionBetween(3, undefined)).toBe(4);
   });
 
-  it('starts at 1 with no neighbour', () => {
+  it('starts at 1 with no neighbor', () => {
     expect(positionBetween(undefined, undefined)).toBe(1);
   });
 });
@@ -42,7 +42,7 @@ describe('droppedPosition', () => {
     { id: 'c', position: 3 },
   ];
 
-  it('goes between its new neighbours', () => {
+  it('goes between its new neighbors', () => {
     expect(droppedPosition(items, 'a', 1)).toBe(2.5);
   });
 
@@ -80,7 +80,7 @@ describe('cardDropPosition', () => {
     expect(cardDropPosition([], ['x'], 'x')).toBe(1);
   });
 
-  it('does not count the moved card as its own neighbour', () => {
+  it('does not count the moved card as its own neighbor', () => {
     // b moved from the bottom to between a and h.
     expect(cardDropPosition(cards, ['a', 'b'], 'b')).toBe(1.5);
   });

@@ -256,7 +256,7 @@ describe('ArchivesDrawer', () => {
     );
   });
 
-  it('gives the focus back to Delete when the confirmation is cancelled, even after a restore', async () => {
+  it('gives the focus back to Delete when the confirmation is canceled, even after a restore', async () => {
     api.mockResolvedValue({});
     const { rerender } = renderIntl(drawer(three));
     fireEvent.click(restoreButtons()[0]!);

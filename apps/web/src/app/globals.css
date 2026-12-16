@@ -1,6 +1,6 @@
 /*
  * Tailwind, driven by the design system tokens (../styles/ds, a verbatim copy).
- * Utilities only use these tokens: no hard-coded colours, radii or fonts.
+ * Utilities only use these tokens: no hard-coded colors, radii or fonts.
  */
 @import 'tailwindcss';
 @import '../styles/ds/kanbase-tokens.css';
@@ -31,7 +31,7 @@
 }
 
 @theme inline {
-  /* Design system colours */
+  /* Design system colors */
   --color-paper: var(--paper);
   --color-column: var(--column);
   /* Sidebar hover: halfway to column, never mistaken for the page shown. */
@@ -53,7 +53,7 @@
   --color-priority-low-bg: var(--priority-low-bg);
   --color-priority-low-text: var(--priority-low-text);
   --color-danger: var(--danger);
-  /* Board hues: the dark side of the palette, the board's stored colour (lib/colors.ts). */
+  /* Board hues: the dark side of the palette, the board's stored color (lib/colors.ts). */
   --color-board-1: var(--board-1);
   --color-board-2: var(--board-2);
   --color-board-3: var(--board-3);
@@ -62,7 +62,7 @@
   --color-board-6: var(--board-6);
   --color-board-7: var(--board-7);
   --color-board-8: var(--board-8);
-  /* List slabs: the vivid side of the palette, the list's stored colour (lib/colors.ts). */
+  /* List slabs: the vivid side of the palette, the list's stored color (lib/colors.ts). */
   --color-list-1: var(--list-1);
   --color-list-2: var(--list-2);
   --color-list-3: var(--list-3);
@@ -85,7 +85,7 @@
   /* Avatar (design system kb-avatar): a 2 px brand side. */
   --shadow-avatar: 0 2px 0 color-mix(in srgb, var(--brand) 64%, #000);
   /* Board badge in the sidebar rail (design system kb-sidebar__badge): a
-     2 px side in its colour (--badge); the open board ringed in ink. */
+     2 px side in its color (--badge); the open board ringed in ink. */
   --shadow-badge: 0 2px 0 color-mix(in srgb, var(--badge) 64%, #000);
   --shadow-badge-current: 0 0 0 2px var(--card), 0 0 0 4px var(--ink);
   /* Floating panels: menus (design system kb-menu). */
@@ -142,7 +142,7 @@
 
 /*
  * The landing page's stage (design system kb-lp__stage): a halo of the
- * logo's three colours under the picture of the app, softer in dark.
+ * logo's three colors under the picture of the app, softer in dark.
  */
 @utility landing-halo {
   background:
@@ -199,7 +199,7 @@
 }
 
 /*
- * Board colour (design system BoardTile, BoardBadge): elements below set
+ * Board color (design system BoardTile, BoardBadge): elements below set
  * --board-color to one of the board-N tokens; these derive the rest from it.
  */
 @utility board-tile-relief {
@@ -228,9 +228,9 @@
 }
 
 /*
- * Colour swatch (design system ColorPicker, kb-swatch), right after its
+ * Color swatch (design system ColorPicker, kb-swatch), right after its
  * radio button: --swatch-color is one of the board-N tokens. Raised by a
- * darker edge; once checked, its tick and an ink ring set 2px off by the card.
+ * darker edge; once checked, its check mark and an ink ring set 2px off by the card.
  */
 @utility color-swatch {
   background: var(--swatch-color);
@@ -253,7 +253,7 @@
 /*
  * List slab (design system kb-list__dot): the logo's middle slab, rounded
  * and seen in isometric view, its top in --list-color, its thick edge the
- * same colour darkened by a quarter, as in the logo. Decorative.
+ * same color darkened by a quarter, as in the logo. Decorative.
  */
 @utility list-slab {
   position: relative;

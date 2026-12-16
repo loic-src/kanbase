@@ -39,7 +39,7 @@ const disabled = (name: string | RegExp) =>
   item(name).getAttribute('aria-disabled');
 
 describe('ListActionsMenu', () => {
-  it('offers rename, colour, move left or right, delete', () => {
+  it('offers rename, color, move left or right, delete', () => {
     setup();
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Renommer…',
@@ -90,23 +90,22 @@ describe('ListActionsMenu', () => {
     expect(onDelete).toHaveBeenCalledWith(button);
   });
 
-  describe('colour', () => {
+  describe('color', () => {
     const line = () => item(/^Couleur/);
-    const openColours = () => fireEvent.click(line());
-    const colour = (name: string) =>
-      screen.getByRole('menuitemradio', { name });
+    const openColors = () => fireEvent.click(line());
+    const color = (name: string) => screen.getByRole('menuitemradio', { name });
 
-    it('shows the current colour on its line', () => {
+    it('shows the current color on its line', () => {
       setup();
       expect(line().textContent).toBe('CouleurRouge');
     });
 
-    it('opens its own step: back, then the 8 colours, the current one checked and focused', () => {
+    it('opens its own step: back, then the 8 colors, the current one checked and focused', () => {
       setup();
-      openColours();
+      openColors();
       expect(item('Retour')).toBeTruthy();
-      const colours = screen.getAllByRole('menuitemradio');
-      expect(colours.map((c) => c.textContent)).toEqual([
+      const colors = screen.getAllByRole('menuitemradio');
+      expect(colors.map((c) => c.textContent)).toEqual([
         'Turquoise',
         'Rouge',
         'Orange',
@@ -116,21 +115,21 @@ describe('ListActionsMenu', () => {
         'Rose',
         'Gris',
       ]);
-      expect(colour('Rouge').getAttribute('aria-checked')).toBe('true');
-      expect(document.activeElement).toBe(colour('Rouge'));
+      expect(color('Rouge').getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(color('Rouge'));
     });
 
     it('comes back to the main step, on Couleur', () => {
       setup();
-      openColours();
+      openColors();
       fireEvent.click(item('Retour'));
       expect(document.activeElement).toBe(line());
     });
 
-    it('chooses a colour and stays open, back on the main step', () => {
+    it('chooses a color and stays open, back on the main step', () => {
       const { onColor } = setup();
-      openColours();
-      fireEvent.click(colour('Bleu'));
+      openColors();
+      fireEvent.click(color('Bleu'));
       expect(onColor).toHaveBeenCalledWith('BLUE');
       expect(line()).toBeTruthy();
     });

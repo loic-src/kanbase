@@ -14,10 +14,10 @@ npm run dev -w @kanbase/web     # http://localhost:3001
 
 To try it on a phone on the same network, open `http://<this machine's IP>:3001`. `next dev` only serves its scripts to `localhost` and to the hosts listed in `allowedDevOrigins`; `next.config.ts` lists this machine's own name and network addresses, read at startup. Without them, the page would show but nothing on it would respond.
 
-| Variable  | Default                 | Purpose                                                                                                         |
-| --------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `API_URL` | `http://localhost:3000` | where the `/api/*` relay sends requests. Server-side only, read at runtime; required in production (no default) |
-| `RELAY_SECRET` | | the API's `RELAY_SECRET` (same value): the relay vouches with it for the visitor's IP. Server-side only; required on Vercel, optional in development |
+| Variable       | Default                 | Purpose                                                                                                                                              |
+| -------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_URL`      | `http://localhost:3000` | where the `/api/*` relay sends requests. Server-side only, read at runtime; required in production (no default)                                      |
+| `RELAY_SECRET` |                         | the API's `RELAY_SECRET` (same value): the relay vouches with it for the visitor's IP. Server-side only; required on Vercel, optional in development |
 
 To change them, copy `.env.example` to `.env.local`.
 
@@ -25,7 +25,7 @@ To change them, copy `.env.example` to `.env.local`.
 
 - **Calling the API**: always through `apiFetch()` (`src/lib/api.ts`), which calls `/api/*` on the same site and throws an `ApiError`.
 - **Adding a text**: add its key to both `messages/fr.json` and `messages/en.json` (a test checks they match), then use `t('key')`. No interface text is written directly in a component.
-- **Styles**: Tailwind utilities generated from the design system tokens, never a hard-coded colour, radius or font. `src/styles/ds/kanbase-tokens.css` is a copy of the design system's tokens: never edit it here (see [DESIGN.md](../../docs/DESIGN.md#in-the-code)).
+- **Styles**: Tailwind utilities generated from the design system tokens, never a hard-coded color, radius or font. `src/styles/ds/kanbase-tokens.css` is a copy of the design system's tokens: never edit it here (see [DESIGN.md](../../docs/DESIGN.md#in-the-code)).
 - **Components**: generic ones in `src/components/ui/`, the rest in `src/features/<feature>/`. shadcn/ui only for complex interactive components: `npx shadcn@4.24.1 add <name>`, then review and restyle what it wrote.
 
 ## Tests
@@ -42,13 +42,13 @@ Playwright starts the built API on port 3100, with its own database (`kanbase_we
 
 Run in `apps/web`, or from the repository root with `-w @kanbase/web`.
 
-| Command                           | Effect                                                                                                     |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `npm run build`                   | production build                                                                                           |
-| `npm run start`                   | runs the build on port 3001                                                                                |
-| `npm run lint`                    | oxlint, with type-aware rules                                                                              |
-| `npm run typecheck`               | `next typegen && tsc --noEmit` (route types such as `PageProps` come from Next, generated without a build) |
-| `npm run format` / `format:check` | Prettier                                                                                                   |
+| Command                           | Effect                                                                                                                                                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`                   | production build                                                                                                                                                                                                  |
+| `npm run start`                   | runs the build on port 3001                                                                                                                                                                                       |
+| `npm run lint`                    | oxlint, with type-aware rules                                                                                                                                                                                     |
+| `npm run typecheck`               | `next typegen && tsc --noEmit` (route types such as `PageProps` come from Next, generated without a build)                                                                                                        |
+| `npm run format` / `format:check` | Prettier                                                                                                                                                                                                          |
 | `npm run screenshots`             | after `npm run build`: rebuilds the landing page's board screenshots (French and English, light and dark) through the real API, on the test servers. Run it again whenever the board page or the sidebar changes. |
 
 ## Layout

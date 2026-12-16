@@ -1,7 +1,7 @@
 import type { Locale } from '@kanbase/shared';
 
 /*
- * Flags of the languages (design system Menu fiche). Their colours are the
+ * Flags of the languages (design system Menu fiche). Their colors are the
  * flags' own, outside the tokens, as the fiche says. Decorative: the
  * language's name is written next to them.
  */

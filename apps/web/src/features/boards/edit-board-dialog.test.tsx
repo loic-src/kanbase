@@ -129,7 +129,7 @@ describe('EditBoardDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('shows the colour of the board and saves another one', async () => {
+  it('shows the color of the board and saves another one', async () => {
     api.mockResolvedValue(compta);
     setup({ ...compta, color: 'BLUE' });
     const blue = screen.getByRole<HTMLInputElement>('radio', { name: 'Bleu' });

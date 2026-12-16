@@ -40,7 +40,7 @@ describe('Tailwind theme', () => {
     }
   });
 
-  it('exposes every DS colour token as a Tailwind colour', () => {
+  it('exposes every DS color token as a Tailwind color', () => {
     const names = [
       ...block(tokens, '[data-theme="dark"]').matchAll(/--([\w-]+):/g),
     ].map((match) => match[1]);
@@ -53,8 +53,8 @@ describe('Tailwind theme', () => {
 });
 
 describe('components', () => {
-  it('take their colours from the tokens, never literal values', () => {
-    // The flags keep their own colours (design system Menu sheet).
+  it('take their colors from the tokens, never literal values', () => {
+    // The flags keep their own colors (design system Menu sheet).
     const allowed = new Set(['features/account/flags.tsx']);
     // Tests run from apps/web.
     const root = join(process.cwd(), 'src');

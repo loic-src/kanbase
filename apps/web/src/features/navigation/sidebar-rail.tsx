@@ -23,7 +23,7 @@ const itemClass =
 /**
  * The collapsed sidebar on a computer (design system Sidebar, the rail):
  * the logo, `expandButton`, "My boards", "+", one badge per board
- * (its colour and two initials) in the order of "My boards", the
+ * (its color and two initials) in the order of "My boards", the
  * account at the foot. Each entry is named in a tooltip, a badge by the
  * board's full title.
  */

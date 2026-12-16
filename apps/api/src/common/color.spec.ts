@@ -1,7 +1,7 @@
 import { COLORS, nextColor } from '@kanbase/shared';
 
 describe('palette', () => {
-  it('lists the 8 colours in the palette order', () => {
+  it('lists the 8 colors in the palette order', () => {
     expect(COLORS).toEqual([
       'TURQUOISE',
       'RED',
@@ -14,7 +14,7 @@ describe('palette', () => {
     ]);
   });
 
-  it('gives the next colour, back to turquoise after gray', () => {
+  it('gives the next color, back to turquoise after gray', () => {
     expect(nextColor('TURQUOISE')).toBe('RED');
     expect(nextColor('PINK')).toBe('GRAY');
     expect(nextColor('GRAY')).toBe('TURQUOISE');

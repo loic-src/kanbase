@@ -19,7 +19,7 @@ export const TOP_TOASTER = 'top';
 
 /**
  * Where the toasts stack (design system kb-toasts): bottom left, 24 px from
- * the edges; the network's state at the top, centred (kb-toasts--top).
+ * the edges; the network's state at the top, centered (kb-toasts--top).
  * Sonner only places them: each toast draws itself.
  */
 export function Toaster() {
@@ -54,7 +54,7 @@ export function Toaster() {
 }
 
 /**
- * A failed action (design system kb-toast): inverted colours (ink on paper
+ * A failed action (design system kb-toast): inverted colors (ink on paper
  * in light and dark alike), the action that failed, Retry, then Close.
  */
 export function FailureToast({
@@ -102,7 +102,7 @@ export function FailureToast({
 
 /**
  * Something that happened elsewhere than in view, without error (design
- * system kb-toast--plain): inverted colours, no button, announced politely.
+ * system kb-toast--plain): inverted colors, no button, announced politely.
  */
 export function InfoToast({ message }: { message: string }) {
   return (

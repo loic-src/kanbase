@@ -26,7 +26,7 @@ import { CardComposer } from './card-composer';
 import { motion } from './drag-motion';
 
 /**
- * A list as a column (design system kb-list): its slab in its own colour
+ * A list as a column (design system kb-list): its slab in its own color
  * (it keeps it when it moves), title, count, then its cards and
  * "Add a card". The caller passes the cards to show (filtered,
  * without the archived ones) and says whether its field is the open one.
@@ -88,7 +88,7 @@ export function ListColumn({
 }) {
   const t = useTranslations('Board');
   const titleId = useId();
-  const colour = {
+  const color = {
     '--list-color': `var(--list-${colorHue(list.color)})`,
   } as CSSProperties;
   const addButton = useRef<HTMLButtonElement>(null);
@@ -112,7 +112,7 @@ export function ListColumn({
   }, [composing]);
 
   const style = {
-    ...colour,
+    ...color,
     transform: CSS.Translate.toString(transform),
     transition: motion() ? transition : undefined,
   };
