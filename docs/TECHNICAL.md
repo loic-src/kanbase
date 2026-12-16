@@ -181,7 +181,7 @@ Test databases must have a name ending in `_test`; the setup refuses any other, 
 
 There is no custom domain yet: the front end relays API calls so the session cookie stays on its own domain. A domain can be added later without changing application code.
 
-**Docker images.** `apps/api/Dockerfile` builds from the repository root (to include `packages/shared`) and produces two images: `runtime`, the API alone (about 340 MB, without the Prisma command-line tool), and `migrate`, which applies the migrations and exits. Both run with Node alone: npm, npx, corepack and yarn are removed, since security scans kept flagging them.
+**Docker images.** `apps/api/Dockerfile` builds from the repository root (to include `packages/shared`) and produces two images: `runtime`, the API alone (about 340 MB, without the Prisma command-line tool), and `migrate`, which applies the migrations and exits. Both run with Node alone: npm, npx, corepack and yarn are removed, since security scans kept flagging them, and so is the linter, which neither image uses.
 
 **Migrations.** Railway has no pre-deploy command, so the CI applies migrations to the production database on every push to `main`, once the quality, test and build jobs pass (the dependency audit and CodeQL are required to merge a pull request, but do not hold back the migration); Railway waits for a green CI before deploying. If a migration fails, nothing is deployed and the previous version stays online. Railway's health check calls `/health`, so a version that cannot reach the database is never put online. Railway's start command must stay the image's own: overriding it in Railway's settings would break the deploy.
 

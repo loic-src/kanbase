@@ -11,7 +11,11 @@ COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
 # Scripts are skipped: the root postinstall needs sources not copied yet.
-RUN npm ci --ignore-scripts
+# The linter goes: neither the build nor the migrate image (made from this
+# stage) runs it, and its Go binary brings CVEs of its own.
+RUN npm ci --ignore-scripts \
+ && rm -rf node_modules/oxlint node_modules/oxlint-tsgolint \
+  node_modules/@oxlint node_modules/@oxlint-tsgolint
 
 COPY packages/shared packages/shared
 COPY apps/api apps/api
