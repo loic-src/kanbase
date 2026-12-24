@@ -1,4 +1,10 @@
-import type { AuthCredentials, RegisterRequest } from '@kanbase/shared';
+import type {
+  AuthCredentials,
+  ChangeEmailRequest,
+  ChangePasswordRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+} from '@kanbase/shared';
 
 /** The API's limits (apps/api: auth DTOs). */
 export const NAME_MAX = 50;
@@ -15,7 +21,11 @@ export type FieldErrorKey =
   | 'passwordTooShort'
   | 'tooLong'
   /** Set from the API's 409, never by validation. */
-  | 'emailTaken';
+  | 'emailTaken'
+  /** The same, for someone signed in: no link to the sign-in page. */
+  | 'emailUsed'
+  /** Set from the API's 403, never by validation. */
+  | 'wrongPassword';
 
 export interface FieldError {
   key: FieldErrorKey;
@@ -46,6 +56,21 @@ function checkEmail(value: string): FieldError | undefined {
   return undefined;
 }
 
+/** A password already chosen is only checked to be filled. */
+function checkFilled(password: string): FieldError | undefined {
+  return password ? undefined : { key: 'passwordRequired' };
+}
+
+function checkNewPassword(password: string): FieldError | undefined {
+  if (password.length > 0 && password.length < PASSWORD_MIN) {
+    const missing = PASSWORD_MIN - password.length;
+    return { key: 'passwordTooShort', values: { missing } };
+  }
+  if (password.length > PASSWORD_MAX)
+    return { key: 'tooLong', values: { max: PASSWORD_MAX } };
+  return checkFilled(password);
+}
+
 /** Only the defined errors, so a valid form gives {}. */
 function compact<T>(errors: FieldErrors<T>): FieldErrors<T> {
   return Object.fromEntries(
@@ -56,21 +81,38 @@ function compact<T>(errors: FieldErrors<T>): FieldErrors<T> {
 export function validateSignUp(
   values: RegisterRequest,
 ): FieldErrors<RegisterRequest> {
-  const { password } = values;
   return compact<RegisterRequest>({
     firstName: checkName(values.firstName, 'firstNameRequired'),
     lastName: checkName(values.lastName, 'lastNameRequired'),
     email: checkEmail(values.email),
-    password: !password
-      ? { key: 'passwordRequired' }
-      : password.length < PASSWORD_MIN
-        ? {
-            key: 'passwordTooShort',
-            values: { missing: PASSWORD_MIN - password.length },
-          }
-        : password.length > PASSWORD_MAX
-          ? { key: 'tooLong', values: { max: PASSWORD_MAX } }
-          : undefined,
+    password: checkNewPassword(values.password),
+  });
+}
+
+export function validateProfile(
+  values: UpdateProfileRequest,
+): FieldErrors<UpdateProfileRequest> {
+  return compact<UpdateProfileRequest>({
+    firstName: checkName(values.firstName, 'firstNameRequired'),
+    lastName: checkName(values.lastName, 'lastNameRequired'),
+  });
+}
+
+export function validateEmailChange(
+  values: ChangeEmailRequest,
+): FieldErrors<ChangeEmailRequest> {
+  return compact<ChangeEmailRequest>({
+    email: checkEmail(values.email),
+    currentPassword: checkFilled(values.currentPassword),
+  });
+}
+
+export function validatePasswordChange(
+  values: ChangePasswordRequest,
+): FieldErrors<ChangePasswordRequest> {
+  return compact<ChangePasswordRequest>({
+    currentPassword: checkFilled(values.currentPassword),
+    newPassword: checkNewPassword(values.newPassword),
   });
 }
 
@@ -80,6 +122,6 @@ export function validateLogin(
 ): FieldErrors<AuthCredentials> {
   return compact<AuthCredentials>({
     email: checkEmail(values.email),
-    password: values.password ? undefined : { key: 'passwordRequired' },
+    password: checkFilled(values.password),
   });
 }

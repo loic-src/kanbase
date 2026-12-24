@@ -43,6 +43,9 @@ Each requirement below is written as a user story, followed by the details decid
 **I can create an account, sign in and sign out.**
 Signing up asks for a first name, a last name, an email and a password. The initials of the name are used as the avatar. After signing up, the session is open and the user lands on their (empty) list of boards. A wrong email or password gives the same answer either way, so nobody can find out which emails have an account. Repeated failed sign-ins are blocked for a while (see [Product rules](#product-rules)).
 
+**I can change my name, my email and my password.**
+A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar. Other devices stay signed in after a password change.
+
 **I only ever see my own boards.**
 Another user's board, list or card is treated exactly like one that doesn't exist: the app never reveals that it is there.
 
@@ -59,7 +62,7 @@ A board has a title, an optional short description in plain text, and a color fr
 ### Navigation
 
 **I go from board to board from a sidebar.**
-A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, every board in the order chosen on "My boards" (each marked with its color), a search on board titles, a "+" to create a board, and the account menu at the bottom (theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
+A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, every board in the order chosen on "My boards" (each marked with its color), a search on board titles, a "+" to create a board, and the account menu at the bottom (my account, theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
 
 ### Lists
 
@@ -131,7 +134,7 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 **Passwords** are 8 to 128 characters long.
 
-**Failed sign-ins**: five failed attempts within 15 minutes, for the same email from the same connection, block signing in for 15 minutes, and the form says how long to wait. Only failures count: a successful sign-in resets the count, so someone who signs in and out often is never blocked.
+**Failed sign-ins**: five failed attempts within 15 minutes, for the same email from the same connection, block signing in for 15 minutes, and the form says how long to wait. Only failures count: a successful sign-in resets the count, so someone who signs in and out often is never blocked. A wrong current password on the "My account" page counts as a failed attempt too, in the same count.
 
 **Colors**: boards and lists take one of eight colors, always in this order: turquoise, red, orange, violet, blue, green, pink, gray. Free colors are not offered: these eight go together and stay readable in both themes. The colors carry no meaning: not priority, not lateness. Without a choice, a new board takes the color after the last board created, and a new list the color after the last list of its board; after gray comes turquoise again. A new board's three lists are turquoise, red and orange.
 
@@ -164,15 +167,15 @@ Kanbase is available in **French and English**.
   - archives (#43, #44);
   - errors and network: immediate changes, offline notice, error pages (#45);
   - landing page and production deployment (#47, #51, #53, #54, #57, #60);
-  - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52).
+  - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52);
+  - "My account": change one's name, email and password.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
-### Next: passwords
+### Next: forgotten passwords
 
-Without these, a forgotten or mistyped password locks the user out of their boards.
+Without this, a forgotten or mistyped password locks the user out of their boards.
 
-- **Change my password** from the account menu, once signed in: current password, then the new one. Same attempt limit as signing in. No email needed.
-- **Reset a forgotten password**: a "Forgot password?" link on the sign-in page sends an email with a single-use link valid for one hour. The answer is the same whether the email has an account or not. This needs an email-sending service and a configured sending domain. The technical decisions already taken are in the [technical design](TECHNICAL.md#planned-passwords).
+- **Reset a forgotten password**: a "Forgot password?" link on the sign-in page sends an email with a single-use link valid for one hour. The answer is the same whether the email has an account or not. This needs an email-sending service and a configured sending domain. The technical decisions already taken are in the [technical design](TECHNICAL.md#planned-forgotten-passwords).
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
 

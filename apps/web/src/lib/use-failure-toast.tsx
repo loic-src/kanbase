@@ -29,6 +29,9 @@ export type FailureId =
   | 'boardCreate'
   | 'boardEdit'
   | 'boardDelete'
+  | 'accountName'
+  | 'accountEmail'
+  | 'accountPassword'
   | 'login'
   | 'signOut'
   | 'signup';

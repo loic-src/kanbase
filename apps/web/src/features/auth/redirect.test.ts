@@ -42,6 +42,9 @@ describe('protectedRedirect', () => {
     expect(protectedRedirect('/boards/42', '?q=1', false)).toBe(
       '/login?next=%2Fboards%2F42%3Fq%3D1',
     );
+    expect(protectedRedirect('/account', '', false)).toBe(
+      '/login?next=%2Faccount',
+    );
   });
 
   it('lets a session through', () => {
@@ -53,6 +56,7 @@ describe('protectedRedirect', () => {
     expect(protectedRedirect('/login', '', false)).toBeNull();
     expect(protectedRedirect('/signup', '', false)).toBeNull();
     expect(protectedRedirect('/boardsx', '', false)).toBeNull();
+    expect(protectedRedirect('/accounts', '', false)).toBeNull();
   });
 });
 

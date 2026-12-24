@@ -1,8 +1,15 @@
 'use client';
 
 import { LOCALES, type Locale, type User } from '@kanbase/shared';
-import { ChevronDown, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  UserRound,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../components/ui/avatar';
 import { WithTooltip } from '../../components/ui/tooltip';
@@ -39,15 +46,17 @@ const segOption =
  * The account menu (design system Menu), opened upwards from the
  * sidebar's foot (kb-sidebar__account: avatar, name, chevron): who is
  * signed in, the theme, the language (a step of its own that replaces the
- * menu), signing out. `compact` (the sidebar rail): the avatar alone,
- * named in a tooltip, the menu opening to its right.
+ * menu), the account page, signing out. `compact` (the sidebar rail): the avatar alone,
+ * named in a tooltip, the menu opening to its right. `onNavigate`: the account page's link was followed.
  */
 export function AccountMenu({
   user,
   compact = false,
+  onNavigate,
 }: {
   user: User;
   compact?: boolean;
+  onNavigate?: () => void;
 }) {
   const t = useTranslations('Account');
   const locale = useLocale() as Locale;
@@ -124,6 +133,17 @@ export function AccountMenu({
                 <span className="truncate">{user.email}</span>
               </span>
             </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild onSelect={onNavigate}>
+              <Link href="/account" className="no-underline">
+                <span className="flex-1">{t('title')}</span>
+                <UserRound
+                  aria-hidden
+                  strokeWidth={1.75}
+                  className="text-ink-muted"
+                />
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t('theme')}</DropdownMenuLabel>
             <DropdownMenuRadioGroup

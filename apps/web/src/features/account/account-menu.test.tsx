@@ -85,6 +85,16 @@ describe('AccountMenu', () => {
     expect(menu.textContent).toContain('camille.martin@example.com');
   });
 
+  it('leads to the account page, saying so when followed', () => {
+    const onNavigate = vi.fn();
+    renderIntl(<AccountMenu user={camille} onNavigate={onNavigate} />);
+    open();
+    const link = screen.getByRole('menuitem', { name: 'My account' });
+    expect(link.getAttribute('href')).toBe('/account');
+    fireEvent.click(link);
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
   it('follows the system theme until another is chosen', () => {
     renderIntl(<AccountMenu user={camille} />);
     open();

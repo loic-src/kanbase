@@ -181,7 +181,7 @@ export function SidebarPanel({
         </ul>
       )}
       <div className="shrink-0 border-t border-line p-3">
-        <AccountMenu user={user} />
+        <AccountMenu user={user} onNavigate={onNavigate} />
       </div>
       <CreateBoardDialog
         open={creating}

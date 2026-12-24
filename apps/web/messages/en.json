@@ -56,6 +56,7 @@
       "lastNameRequired": "Enter your last name.",
       "emailRequired": "Enter your email.",
       "emailInvalid": "This email isn't valid.",
+      "wrongPassword": "This is not your current password.",
       "passwordRequired": "Enter your password.",
       "passwordTooShort": "8 characters minimum: {missing} more needed.",
       "tooLong": "{max} characters maximum."
@@ -82,6 +83,23 @@
     "sortName": "Name (A → Z)"
   },
   "Account": {
+    "title": "My account",
+    "name": "Name",
+    "noName": "Not set",
+    "edit": "Edit",
+    "editName": "Edit name",
+    "editEmail": "Edit email",
+    "editPassword": "Edit password",
+    "cancel": "Cancel",
+    "save": "Save",
+    "nameSaved": "Your name is saved.",
+    "email": "Email",
+    "newEmail": "New email",
+    "emailSaved": "Your email is changed.",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "passwordSaved": "Your password is changed.",
     "menuLabel": "Account of {name}",
     "theme": "Theme",
     "themeLight": "Light",
@@ -171,6 +189,9 @@
     "expandList": "Expand list {title}"
   },
   "Failures": {
+    "accountName": "Your name couldn’t be saved.",
+    "accountEmail": "Your email couldn’t be changed.",
+    "accountPassword": "Your password couldn’t be changed.",
     "cardAdd": "The card couldn’t be added.",
     "listAdd": "The list couldn’t be added.",
     "listRename": "The list couldn’t be renamed.",

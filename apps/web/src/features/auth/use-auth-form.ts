@@ -6,17 +6,21 @@ import type { FieldErrors } from './validation';
 type Values = Record<string, string>;
 
 /**
- * Field state shared by the sign-in and sign-up forms: a field is checked
- * when left and on submit; an error goes as soon as the field is valid.
+ * Field state shared by the sign-in, sign-up and account forms: a field is
+ * checked when left and on submit; an error goes as soon as the field is valid.
  * On submit, focus goes to the first invalid field (in `order`).
+ * `checkUntouched: false`: until something is typed, leaving a field checks
+ * nothing (a form someone may open, then cancel).
  */
 export function useAuthForm<T extends Values>(
   initial: T,
   validate: (values: T) => FieldErrors<T>,
   order: (keyof T)[],
+  { checkUntouched = true } = {},
 ) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors<T>>({});
+  const touched = useRef(false);
   const inputs = useRef<Partial<Record<keyof T, HTMLInputElement | null>>>({});
 
   function check(name: keyof T, next: T) {
@@ -31,11 +35,14 @@ export function useAuthForm<T extends Values>(
         inputs.current[name] = input;
       },
       onChange: (event: { target: { value: string } }) => {
+        touched.current = true;
         const next = { ...values, [name]: event.target.value };
         setValues(next);
         if (errors[name]) check(name, next);
       },
-      onBlur: () => check(name, values),
+      onBlur: () => {
+        if (checkUntouched || touched.current) check(name, values);
+      },
     };
   }
 

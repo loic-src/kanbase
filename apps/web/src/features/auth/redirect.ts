@@ -2,7 +2,8 @@ import { ApiError } from '../../lib/api';
 
 /** Where to go after signing in when `next` is missing or unsafe. */
 export const HOME = '/boards';
-export const PROTECTED = '/boards';
+/** Pages that need a session, with everything under them. */
+export const PROTECTED = ['/boards', '/account'];
 const AUTH_PAGES = ['/login', '/signup'];
 
 function isAuthPage(path: string): boolean {
@@ -41,8 +42,9 @@ export function protectedRedirect(
   search: string,
   hasSession: boolean,
 ): string | null {
-  const isProtected =
-    pathname === PROTECTED || pathname.startsWith(`${PROTECTED}/`);
+  const isProtected = PROTECTED.some(
+    (page) => pathname === page || pathname.startsWith(`${page}/`),
+  );
   if (!isProtected || hasSession) return null;
   return `/login?next=${encodeURIComponent(pathname + search)}`;
 }
