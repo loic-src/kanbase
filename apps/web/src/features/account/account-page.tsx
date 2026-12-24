@@ -58,13 +58,13 @@ export function AccountPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="border-b border-line bg-paper px-6 py-5 max-[480px]:px-4">
-        <h1 className="mx-auto my-0 max-w-160 text-2xl/9 font-extrabold tracking-tight">
+      <div className="border-b border-line bg-paper px-6 py-5">
+        <h1 className="m-0 text-2xl/9 font-extrabold tracking-tight">
           {t('title')}
         </h1>
       </div>
-      <main className="flex-1 bg-dots px-6 pt-6 pb-10 max-[480px]:px-4">
-        <div className="mx-auto max-w-160 rounded-lg border border-line bg-card text-ink">
+      <main className="flex-1 bg-dots px-6 pt-6 pb-10">
+        <div className="max-w-160 rounded-lg border border-line bg-card text-ink">
           <div className="flex items-center gap-3 px-6 py-5 max-[480px]:px-4">
             <Avatar initials={initials(user)} size="lg" />
             <div className="flex min-w-0 flex-col">
