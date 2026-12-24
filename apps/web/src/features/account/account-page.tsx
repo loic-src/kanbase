@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { ApiError } from '../../lib/api';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
+import { AccountSection } from './account-section';
+import { ProfileForm } from './profile-form';
 
 /** "My account": the name, the email and the password, each saved apart. */
 export function AccountPage() {
@@ -28,7 +30,11 @@ export function AccountPage() {
         </h1>
       </div>
       <main className="flex-1 bg-dots px-6 pt-6 pb-10 max-[480px]:px-4">
-        <div className="flex max-w-140 flex-col gap-4" />
+        <div className="flex max-w-140 flex-col gap-4">
+          <AccountSection title={t('profile')}>
+            <ProfileForm user={user} />
+          </AccountSection>
+        </div>
       </main>
     </div>
   );

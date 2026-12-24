@@ -1,4 +1,8 @@
-import type { AuthCredentials, RegisterRequest } from '@kanbase/shared';
+import type {
+  AuthCredentials,
+  RegisterRequest,
+  UpdateProfileRequest,
+} from '@kanbase/shared';
 
 /** The API's limits (apps/api: auth DTOs). */
 export const NAME_MAX = 50;
@@ -71,6 +75,15 @@ export function validateSignUp(
         : password.length > PASSWORD_MAX
           ? { key: 'tooLong', values: { max: PASSWORD_MAX } }
           : undefined,
+  });
+}
+
+export function validateProfile(
+  values: UpdateProfileRequest,
+): FieldErrors<UpdateProfileRequest> {
+  return compact<UpdateProfileRequest>({
+    firstName: checkName(values.firstName, 'firstNameRequired'),
+    lastName: checkName(values.lastName, 'lastNameRequired'),
   });
 }
 

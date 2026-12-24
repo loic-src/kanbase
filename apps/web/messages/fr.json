@@ -56,6 +56,7 @@
       "lastNameRequired": "Indiquez votre nom.",
       "emailRequired": "Indiquez votre email.",
       "emailInvalid": "Cet email n'est pas valide.",
+      "wrongPassword": "Ce n’est pas votre mot de passe actuel.",
       "passwordRequired": "Indiquez votre mot de passe.",
       "passwordTooShort": "8 caractères minimum : il en manque {missing}.",
       "tooLong": "{max} caractères maximum."
@@ -83,6 +84,17 @@
   },
   "Account": {
     "title": "Mon compte",
+    "profile": "Informations",
+    "nameSubmit": "Enregistrer",
+    "nameSaved": "Votre nom est enregistré.",
+    "email": "Email",
+    "emailSubmit": "Changer l’email",
+    "emailSaved": "Votre email est modifié.",
+    "password": "Mot de passe",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "passwordSubmit": "Changer le mot de passe",
+    "passwordSaved": "Votre mot de passe est modifié.",
     "menuLabel": "Compte de {name}",
     "theme": "Thème",
     "themeLight": "Clair",
@@ -172,6 +184,9 @@
     "expandList": "Déplier la liste {title}"
   },
   "Failures": {
+    "accountName": "Votre nom n’a pas pu être enregistré.",
+    "accountEmail": "Votre email n’a pas pu être modifié.",
+    "accountPassword": "Votre mot de passe n’a pas pu être modifié.",
     "cardAdd": "La carte n’a pas pu être ajoutée.",
     "listAdd": "La liste n’a pas pu être ajoutée.",
     "listRename": "La liste n’a pas pu être renommée.",

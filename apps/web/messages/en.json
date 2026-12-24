@@ -56,6 +56,7 @@
       "lastNameRequired": "Enter your last name.",
       "emailRequired": "Enter your email.",
       "emailInvalid": "This email isn't valid.",
+      "wrongPassword": "This is not your current password.",
       "passwordRequired": "Enter your password.",
       "passwordTooShort": "8 characters minimum: {missing} more needed.",
       "tooLong": "{max} characters maximum."
@@ -83,6 +84,17 @@
   },
   "Account": {
     "title": "My account",
+    "profile": "Information",
+    "nameSubmit": "Save",
+    "nameSaved": "Your name is saved.",
+    "email": "Email",
+    "emailSubmit": "Change email",
+    "emailSaved": "Your email is changed.",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "passwordSubmit": "Change password",
+    "passwordSaved": "Your password is changed.",
     "menuLabel": "Account of {name}",
     "theme": "Theme",
     "themeLight": "Light",
@@ -172,6 +184,9 @@
     "expandList": "Expand list {title}"
   },
   "Failures": {
+    "accountName": "Your name couldn’t be saved.",
+    "accountEmail": "Your email couldn’t be changed.",
+    "accountPassword": "Your password couldn’t be changed.",
     "cardAdd": "The card couldn’t be added.",
     "listAdd": "The list couldn’t be added.",
     "listRename": "The list couldn’t be renamed.",
