@@ -135,3 +135,47 @@ test.describe('with an English browser', () => {
     await expect(page).toHaveTitle('Connexion · Kanbase');
   });
 });
+
+for (const { path, button, fields } of [
+  { path: '/login', button: 'Sign in', fields: ['Email'] },
+  {
+    path: '/signup',
+    button: 'Create my account',
+    fields: ['First name', 'Last name', 'Email'],
+  },
+])
+  test(`keeps the password out of the address when ${path} is sent before its scripts load`, async ({
+    page,
+  }) => {
+    const email = uniqueEmail();
+    if (path === '/login') {
+      await signUp(page, email);
+      await page.context().clearCookies();
+    }
+    const leaks: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes(PASSWORD)) leaks.push(request.url());
+    });
+    // A slow network: the page is there, its scripts are not.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/*.js*', async (route) => {
+      await released;
+      await route.continue();
+    });
+    await page.goto(path, { waitUntil: 'commit' });
+    for (const label of fields)
+      await page
+        .getByLabel(label, { exact: true })
+        .fill(label === 'Email' ? email : 'Camille');
+    const password = page.getByLabel('Password', { exact: true });
+    await password.fill(PASSWORD);
+    await password.press('Enter');
+    await expect(page.getByRole('button', { name: button })).toBeDisabled();
+
+    // Once they are, what was typed is still there and can be sent.
+    release();
+    await page.getByRole('button', { name: button }).click();
+    await expect(page).toHaveURL('/boards');
+    expect(leaks).toEqual([]);
+  });

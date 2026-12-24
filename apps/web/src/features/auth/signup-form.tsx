@@ -9,6 +9,7 @@ import { TextField } from '../../components/ui/text-field';
 import { ApiError } from '../../lib/api';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
+import { useHydrated } from '../../lib/use-hydrated';
 import { RequestAlert, useFieldMessage } from './form-errors';
 import { useSignUp } from './session';
 import { useAuthForm } from './use-auth-form';
@@ -18,6 +19,7 @@ export function SignUpForm({ onSuccess }: { onSuccess: () => void }) {
   const t = useTranslations('Auth');
   const message = useFieldMessage();
   const signUp = useSignUp();
+  const hydrated = useHydrated();
   const { fail, clear } = useFailureToast();
   const { values, errors, field, validateAll, setServerError } = useAuthForm(
     { firstName: '', lastName: '', email: '', password: '' },
@@ -64,7 +66,14 @@ export function SignUpForm({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    // Before the scripts load, the browser would send the form by itself, the
+    // password in the address: the button waits, and post keeps it out anyway.
+    <form
+      method="post"
+      noValidate
+      onSubmit={submit}
+      className="flex flex-col gap-4"
+    >
       {failure !== null && <RequestAlert error={failure} />}
       <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
         <TextField
@@ -100,7 +109,13 @@ export function SignUpForm({ onSuccess }: { onSuccess: () => void }) {
         hint={t('fields.passwordHint')}
         error={message(errors.password)}
       />
-      <Button type="submit" variant="primary" size="lg" busy={signUp.isPending}>
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        busy={signUp.isPending}
+        disabled={!hydrated}
+      >
         {signUp.isPending ? t('signup.busy') : t('signup.submit')}
       </Button>
     </form>
