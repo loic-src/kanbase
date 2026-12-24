@@ -111,6 +111,24 @@ export interface RegisterRequest extends AuthCredentials {
   lastName: string;
 }
 
+/** PATCH /auth/me. */
+export interface UpdateProfileRequest {
+  firstName: string;
+  lastName: string;
+}
+
+/** PATCH /auth/email. A wrong current password answers 403. */
+export interface ChangeEmailRequest {
+  email: string;
+  currentPassword: string;
+}
+
+/** PATCH /auth/password. A wrong current password answers 403. */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface CreateBoardRequest {
   title: string;
   /** Trimmed; blank or null means no description. */
