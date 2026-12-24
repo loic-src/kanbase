@@ -44,10 +44,10 @@ const segOption =
 
 /**
  * The account menu (design system Menu), opened upwards from the
- * sidebar's foot (kb-sidebar__account: avatar, name, chevron): the account
- * page, the preferences (theme, then language, a step of its own that
- * replaces the menu), signing out. The button already names the person, and
- * the email is on the account page: the menu repeats neither. `compact` (the
+ * sidebar's foot (kb-sidebar__account: avatar, name, chevron): the email,
+ * which tells which account is open, and the account page; the preferences
+ * (theme, then language, a step of its own that replaces the menu); signing
+ * out. The name is already on the button: no need to repeat it. `compact` (the
  * sidebar rail): the avatar alone, named in a tooltip, the menu opening to
  * its right. `onNavigate`: the account page's link was followed.
  */
@@ -123,6 +123,9 @@ export function AccountMenu({
       >
         {step === 'main' ? (
           <>
+            <DropdownMenuLabel className="truncate font-normal">
+              {user.email}
+            </DropdownMenuLabel>
             <DropdownMenuItem asChild onSelect={onNavigate}>
               <Link href="/account" className="no-underline">
                 <span className="flex-1">{t('title')}</span>

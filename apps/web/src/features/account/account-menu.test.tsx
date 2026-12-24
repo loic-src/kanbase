@@ -79,6 +79,14 @@ describe('AccountMenu', () => {
     expect(button.textContent).toContain('Z');
   });
 
+  it('shows the email of the account that is open', () => {
+    renderIntl(<AccountMenu user={camille} />);
+    open();
+    expect(screen.getByRole('menu').textContent).toContain(
+      'camille.martin@example.com',
+    );
+  });
+
   it('leads to the account page, saying so when followed', () => {
     const onNavigate = vi.fn();
     renderIntl(<AccountMenu user={camille} onNavigate={onNavigate} />);
