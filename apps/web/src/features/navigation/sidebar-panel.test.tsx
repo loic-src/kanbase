@@ -201,6 +201,5 @@ describe('SidebarPanel', () => {
     expect(account.textContent).toContain('Camille Martin');
     fireEvent.keyDown(account, { key: 'Enter' });
     expect(await screen.findByRole('menu')).toBeTruthy();
-    expect(screen.getByText('camille@example.com')).toBeTruthy();
   });
 });

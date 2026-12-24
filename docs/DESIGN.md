@@ -215,7 +215,7 @@ Above the grid, the page title is followed by the number of boards in a small bl
 
 - **Priority**: "None" first, then High, Medium, Low with their badges. Without a priority, the closed select reads "No priority", muted.
 - **List**, in three steps within the same menu, to stay short with many boards: this board's lists, then "Other board…" (a search and the other boards, newest first), then that board's lists. Moving to another board closes the window and a message says where the card went.
-- **Account menu**: the avatar, name and email; "My account", which opens the page; the theme; "Language", a step listing Français and English, each with its flag (France, United Kingdom) and the language name always written; Sign out. Choosing a language translates everything at once and returns to the menu, already translated.
+- **Account menu**, three groups separated by a line: "My account", which opens the page; the preferences, with the theme, then "Language", a step listing Français and English, each with its flag (France, United Kingdom) and the language name always written; "Sign out". It repeats neither the name, already on the button that opens it, nor the email, shown on the "My account" page. Choosing a language translates everything at once and returns to the menu, already translated.
 - **Keyboard**: arrows to move, Enter to choose or open the next step, Backspace or Left to go back a step, Escape to close and return the focus to the button.
 
 ### Dialogs, panels and messages

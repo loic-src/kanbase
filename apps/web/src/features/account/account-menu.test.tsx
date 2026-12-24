@@ -57,7 +57,9 @@ describe('AccountMenu', () => {
     });
     expect(button.textContent).toBe('CM');
     open();
-    expect(await screen.findByText('camille.martin@example.com')).toBeTruthy();
+    expect(
+      await screen.findByRole('menuitem', { name: 'My account' }),
+    ).toBeTruthy();
   });
 
   it('uses the email for an account without names', () => {
@@ -75,14 +77,6 @@ describe('AccountMenu', () => {
       name: 'Account of zoe@example.com',
     });
     expect(button.textContent).toContain('Z');
-  });
-
-  it('shows who is signed in', () => {
-    renderIntl(<AccountMenu user={camille} />);
-    open();
-    const menu = screen.getByRole('menu');
-    expect(menu.textContent).toContain('Camille Martin');
-    expect(menu.textContent).toContain('camille.martin@example.com');
   });
 
   it('leads to the account page, saying so when followed', () => {

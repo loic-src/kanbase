@@ -168,7 +168,7 @@ describe('SidebarRail', () => {
     });
     expect(account.textContent).toBe('CM');
     fireEvent.keyDown(account, { key: 'Enter' });
-    expect(await screen.findByText('camille@example.com')).toBeTruthy();
+    expect(await screen.findByRole('menu')).toBeTruthy();
   });
 
   it('follows a board renamed', async () => {

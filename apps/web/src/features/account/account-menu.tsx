@@ -44,10 +44,12 @@ const segOption =
 
 /**
  * The account menu (design system Menu), opened upwards from the
- * sidebar's foot (kb-sidebar__account: avatar, name, chevron): who is
- * signed in, the theme, the language (a step of its own that replaces the
- * menu), the account page, signing out. `compact` (the sidebar rail): the avatar alone,
- * named in a tooltip, the menu opening to its right. `onNavigate`: the account page's link was followed.
+ * sidebar's foot (kb-sidebar__account: avatar, name, chevron): the account
+ * page, the preferences (theme, then language, a step of its own that
+ * replaces the menu), signing out. The button already names the person, and
+ * the email is on the account page: the menu repeats neither. `compact` (the
+ * sidebar rail): the avatar alone, named in a tooltip, the menu opening to
+ * its right. `onNavigate`: the account page's link was followed.
  */
 export function AccountMenu({
   user,
@@ -87,7 +89,6 @@ export function AccountMenu({
     (step === 'main' ? languageLine : chosenLanguage).current?.focus();
   }, [step]);
   const name = displayName(user);
-  const hasName = name !== user.email;
   const label = t('menuLabel', { name });
 
   return (
@@ -122,18 +123,6 @@ export function AccountMenu({
       >
         {step === 'main' ? (
           <>
-            <div className="flex items-center gap-3 p-2">
-              <Avatar initials={initials(user)} size="lg" />
-              <span className="flex min-w-0 flex-col text-[13px]/[18px] text-ink-muted">
-                {hasName && (
-                  <strong className="truncate text-sm/5 font-semibold text-ink">
-                    {name}
-                  </strong>
-                )}
-                <span className="truncate">{user.email}</span>
-              </span>
-            </div>
-            <DropdownMenuSeparator />
             <DropdownMenuItem asChild onSelect={onNavigate}>
               <Link href="/account" className="no-underline">
                 <span className="flex-1">{t('title')}</span>
@@ -163,7 +152,6 @@ export function AccountMenu({
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
             <DropdownMenuItem
               ref={languageLine}
               onSelect={(event) => {
