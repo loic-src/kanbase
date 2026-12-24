@@ -5,6 +5,8 @@ import { ApiError } from '../../lib/api';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
 import { AccountSection } from './account-section';
+import { EmailForm } from './email-form';
+import { PasswordForm } from './password-form';
 import { ProfileForm } from './profile-form';
 
 /** "My account": the name, the email and the password, each saved apart. */
@@ -33,6 +35,12 @@ export function AccountPage() {
         <div className="flex max-w-140 flex-col gap-4">
           <AccountSection title={t('profile')}>
             <ProfileForm user={user} />
+          </AccountSection>
+          <AccountSection title={t('email')}>
+            <EmailForm user={user} />
+          </AccountSection>
+          <AccountSection title={t('password')}>
+            <PasswordForm email={user.email} />
           </AccountSection>
         </div>
       </main>

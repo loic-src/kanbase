@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { PasswordField } from '../../components/ui/password-field';
@@ -12,6 +12,7 @@ import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert, useFieldMessage } from './form-errors';
 import { useLogin } from './session';
 import { useAuthForm } from './use-auth-form';
+import { useRequestFailure } from './use-request-failure';
 import { validateLogin } from './validation';
 
 export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
@@ -24,18 +25,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     validateLogin,
     ['email', 'password'],
   );
-  const [failure, setFailure] = useState<unknown>(null);
-  // After a 429, the button waits as long as the API asked.
-  const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (blockedUntil === null) return;
-    const timer = setTimeout(() => {
-      setBlockedUntil(null);
-      setFailure(null);
-    }, blockedUntil - Date.now());
-    return () => clearTimeout(timer);
-  }, [blockedUntil]);
+  const { failure, waiting, show, hide } = useRequestFailure();
 
   function submit(event: FormEvent) {
     if (!validateAll(event)) return;
@@ -43,7 +33,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   }
 
   function send(credentials: { email: string; password: string }) {
-    setFailure(null);
+    hide();
     login.mutate(credentials, {
       onSuccess: () => {
         clear('login');
@@ -61,11 +51,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           setServerError('email', { key: 'emailInvalid' });
           return;
         }
-        setFailure(error);
-        // A wait already over (0) disables nothing: the alert just stays.
-        if (error instanceof ApiError && error.retryAfter) {
-          setBlockedUntil(Date.now() + error.retryAfter * 1000);
-        }
+        show(error);
       },
     });
   }
@@ -100,7 +86,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         variant="primary"
         size="lg"
         busy={login.isPending}
-        disabled={blockedUntil !== null}
+        disabled={waiting}
       >
         {login.isPending ? t('login.busy') : t('login.submit')}
       </Button>

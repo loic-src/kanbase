@@ -22,6 +22,7 @@ export function useFieldMessage(): (error?: FieldError) => ReactNode {
         </span>
       );
     }
+    if (error.key === 'emailUsed') return t('emailTaken');
     return t(error.key, error.values);
   };
 }

@@ -1,11 +1,12 @@
 'use client';
 
 import type { UseMutationResult } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { ApiError } from '../../lib/api';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast, type FailureId } from '../../lib/use-failure-toast';
 import { useNotice } from '../../lib/use-notice';
+import { useRequestFailure } from '../auth/use-request-failure';
 
 /**
  * Sends one block of the account page. Saved: a message says so. No network,
@@ -28,11 +29,11 @@ export function useAccountSave<Answer, Request>(
 ) {
   const { fail, clear } = useFailureToast();
   const notify = useNotice();
-  const [failure, setFailure] = useState<unknown>(null);
+  const { failure, waiting, show, hide } = useRequestFailure();
   useEffect(() => () => clear(id), [clear, id]);
 
   function send(request: Request) {
-    setFailure(null);
+    hide();
     mutation.mutate(request, {
       onSuccess: (answer) => {
         clear(id);
@@ -46,10 +47,10 @@ export function useAccountSave<Answer, Request>(
         }
         clear(id);
         if (error instanceof ApiError && onRefused?.(error)) return;
-        setFailure(error);
+        show(error);
       },
     });
   }
 
-  return { send, failure, busy: mutation.isPending };
+  return { send, failure, waiting, busy: mutation.isPending };
 }

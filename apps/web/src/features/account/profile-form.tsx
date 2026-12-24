@@ -20,6 +20,7 @@ export function ProfileForm({ user }: { user: User }) {
     { firstName: user.firstName, lastName: user.lastName },
     validateProfile,
     ['firstName', 'lastName'],
+    { checkUntouched: false },
   );
   const { send, failure, busy } = useAccountSave(
     useUpdateProfile(),
