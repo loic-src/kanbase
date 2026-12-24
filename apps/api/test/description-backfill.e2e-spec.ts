@@ -48,15 +48,15 @@ describe('Rich text description migrations (e2e)', () => {
     async (migration) => {
       const board = await createBoard(await signUp(app));
       const listId = board.lists[0].id;
-      const kept = { type: 'doc', content: [paragraph('Déjà là')] };
+      const kept = { type: 'doc', content: [paragraph('Already there')] };
       const rows = [
         {
           title: 'Markdown',
-          markdown: '## Contexte\n\n- point **important**\n',
+          markdown: '## Context\n\n- point **important**\n',
         },
-        { title: 'Aucune', markdown: null },
-        { title: 'Blanche', markdown: '  \n ' },
-        { title: 'Déjà', markdown: 'Ancien', description: kept },
+        { title: 'None', markdown: null },
+        { title: 'Blank', markdown: '  \n ' },
+        { title: 'Already', markdown: 'Old', description: kept },
       ];
       for (const [position, { markdown, ...row }] of rows.entries()) {
         const card = await prisma.card.create({
@@ -76,7 +76,7 @@ describe('Rich text description migrations (e2e)', () => {
         {
           type: 'doc',
           content: [
-            paragraph('## Contexte'),
+            paragraph('## Context'),
             paragraph('- point **important**'),
           ],
         },

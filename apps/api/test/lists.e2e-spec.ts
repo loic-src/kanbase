@@ -46,31 +46,31 @@ describe('Lists (e2e)', () => {
     it('appends the list after the last one by default', async () => {
       const res = await ada
         .post('/lists')
-        .send({ boardId: board.id, title: 'Bloqué' })
+        .send({ boardId: board.id, title: 'Blocked' })
         .expect(201);
 
       expect(res.body).toEqual({
         id: expect.any(String),
         boardId: board.id,
-        title: 'Bloqué',
+        title: 'Blocked',
         position: 4,
         color: 'VIOLET',
       });
       expect(titles(await getBoard(ada, board.id))).toEqual([
-        'À faire',
-        'En cours',
-        'Terminé',
-        'Bloqué',
+        'To do',
+        'In progress',
+        'Done',
+        'Blocked',
       ]);
     });
 
     it('inserts the list at the given position', async () => {
       await ada
         .post('/lists')
-        .send({ boardId: board.id, title: 'Idées', position: 0.5 })
+        .send({ boardId: board.id, title: 'Ideas', position: 0.5 })
         .expect(201);
 
-      expect(titles(await getBoard(ada, board.id))[0]).toBe('Idées');
+      expect(titles(await getBoard(ada, board.id))[0]).toBe('Ideas');
     });
 
     it("returns 404 for another user's board", async () => {
@@ -78,11 +78,11 @@ describe('Lists (e2e)', () => {
 
       await ada
         .post('/lists')
-        .send({ boardId: graceBoard.id, title: 'Intrus' })
+        .send({ boardId: graceBoard.id, title: 'Intruder' })
         .expect(404);
 
       expect(titles(await getBoard(grace, graceBoard.id))).not.toContain(
-        'Intrus',
+        'Intruder',
       );
     });
 
@@ -127,7 +127,7 @@ describe('Lists (e2e)', () => {
 
     it('reorders the list by changing its position', async () => {
       const [todo, doing] = board.lists;
-      // Move "Terminé" between "À faire" and "En cours".
+      // Move "Done" between "To do" and "In progress".
       const done = board.lists[2];
 
       await ada
@@ -136,14 +136,14 @@ describe('Lists (e2e)', () => {
         .expect(200);
 
       expect(titles(await getBoard(ada, board.id))).toEqual([
-        'À faire',
-        'Terminé',
-        'En cours',
+        'To do',
+        'Done',
+        'In progress',
       ]);
     });
 
     it('cannot move the list to another board', async () => {
-      const other = await createBoard(ada, 'Autre');
+      const other = await createBoard(ada, 'Other');
 
       await ada
         .patch(`/lists/${board.lists[0].id}`)
@@ -156,10 +156,10 @@ describe('Lists (e2e)', () => {
 
       await ada
         .patch(`/lists/${graceBoard.lists[0].id}`)
-        .send({ title: 'Piraté' })
+        .send({ title: 'Hacked' })
         .expect(404);
 
-      expect(titles(await getBoard(grace, graceBoard.id))[0]).toBe('À faire');
+      expect(titles(await getBoard(grace, graceBoard.id))[0]).toBe('To do');
     });
 
     it.each([
@@ -178,7 +178,7 @@ describe('Lists (e2e)', () => {
     const add = (body: object = {}) =>
       ada
         .post('/lists')
-        .send({ boardId: board.id, title: 'Nouvelle', ...body })
+        .send({ boardId: board.id, title: 'New', ...body })
         .expect(201)
         .then((res) => res.body as { id: string; color: string });
     const recolor = (id: string, body: object) =>
@@ -268,14 +268,14 @@ describe('Lists (e2e)', () => {
       const list = board.lists[0];
       await ada
         .post('/cards')
-        .send({ listId: list.id, title: 'Carte' })
+        .send({ listId: list.id, title: 'Card' })
         .expect(201);
 
       await ada.delete(`/lists/${list.id}`).expect(204);
 
       expect(titles(await getBoard(ada, board.id))).toEqual([
-        'En cours',
-        'Terminé',
+        'In progress',
+        'Done',
       ]);
     });
 

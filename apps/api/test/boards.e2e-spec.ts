@@ -26,7 +26,7 @@ describe('Boards (e2e)', () => {
     await app.close();
   });
 
-  async function createBoard(agent: TestAgent, title = 'Projet') {
+  async function createBoard(agent: TestAgent, title = 'Project') {
     const res = await agent.post('/boards').send({ title }).expect(201);
     return res.body as {
       id: string;
@@ -63,10 +63,10 @@ describe('Boards (e2e)', () => {
     it('creates a board with a description, trimmed', async () => {
       const res = await ada
         .post('/boards')
-        .send({ title: 'Freelance', description: '  Les clients de 2026.  ' })
+        .send({ title: 'Freelance', description: '  The clients of 2026.  ' })
         .expect(201);
 
-      expect(res.body.description).toBe('Les clients de 2026.');
+      expect(res.body.description).toBe('The clients of 2026.');
     });
 
     it('creates the default lists in English without a locale', async () => {
@@ -89,7 +89,7 @@ describe('Boards (e2e)', () => {
       async (_label, locale, expected) => {
         const created = await ada
           .post('/boards')
-          .send({ title: 'Perso', locale })
+          .send({ title: 'Personal', locale })
           .expect(201);
 
         const res = await ada.get(`/boards/${created.body.id}`).expect(200);
@@ -101,8 +101,8 @@ describe('Boards (e2e)', () => {
     );
 
     it('trims the title', async () => {
-      const board = await createBoard(ada, '  Perso  ');
-      expect(board.title).toBe('Perso');
+      const board = await createBoard(ada, '  Personal  ');
+      expect(board.title).toBe('Personal');
     });
 
     it.each([
@@ -125,15 +125,15 @@ describe('Boards (e2e)', () => {
 
   describe('GET /boards', () => {
     it('lists only my boards, oldest first', async () => {
-      await createBoard(ada, 'Premier');
+      await createBoard(ada, 'First');
       await createBoard(ada, 'Second');
       const grace = await signUp(app, 'grace@example.com');
-      await createBoard(grace, 'Celui de Grace');
+      await createBoard(grace, "Grace's board");
 
       const res = await ada.get('/boards').expect(200);
 
       expect(res.body.map((b: { title: string }) => b.title)).toEqual([
-        'Premier',
+        'First',
         'Second',
       ]);
     });
@@ -141,7 +141,7 @@ describe('Boards (e2e)', () => {
     it('includes the description of each board', async () => {
       await ada
         .post('/boards')
-        .send({ title: 'Freelance', description: 'Les clients.' })
+        .send({ title: 'Freelance', description: 'The clients.' })
         .expect(201);
 
       const res = await ada.get('/boards').expect(200);
@@ -149,7 +149,7 @@ describe('Boards (e2e)', () => {
       expect(res.body[0]).toEqual({
         id: expect.any(String),
         title: 'Freelance',
-        description: 'Les clients.',
+        description: 'The clients.',
         color: 'TURQUOISE',
         createdAt: expect.any(String),
       });
@@ -164,7 +164,7 @@ describe('Boards (e2e)', () => {
 
       expect(res.body).toMatchObject({
         id: board.id,
-        title: 'Projet',
+        title: 'Project',
         description: null,
         createdAt: board.createdAt,
       });
@@ -205,10 +205,10 @@ describe('Boards (e2e)', () => {
 
       const res = await ada
         .patch(`/boards/${board.id}`)
-        .send({ title: 'Renommé' })
+        .send({ title: 'Renamed' })
         .expect(200);
 
-      expect(res.body).toEqual({ ...board, title: 'Renommé' });
+      expect(res.body).toEqual({ ...board, title: 'Renamed' });
     });
 
     it('sets the description, then clears it with null', async () => {
@@ -216,11 +216,11 @@ describe('Boards (e2e)', () => {
 
       const set = await ada
         .patch(`/boards/${board.id}`)
-        .send({ description: 'Site vitrine du studio.' })
+        .send({ description: 'Showcase site for the studio.' })
         .expect(200);
       expect(set.body).toEqual({
         ...board,
-        description: 'Site vitrine du studio.',
+        description: 'Showcase site for the studio.',
       });
 
       const cleared = await ada
@@ -245,7 +245,7 @@ describe('Boards (e2e)', () => {
       const board = await createBoard(ada);
       await ada
         .patch(`/boards/${board.id}`)
-        .send({ description: 'Texte' })
+        .send({ description: 'Text' })
         .expect(200);
 
       const res = await ada
@@ -266,15 +266,15 @@ describe('Boards (e2e)', () => {
 
     it("returns 404 for another user's board and leaves it unchanged", async () => {
       const grace = await signUp(app, 'grace@example.com');
-      const board = await createBoard(grace, 'Intouchable');
+      const board = await createBoard(grace, 'Untouchable');
 
       await ada
         .patch(`/boards/${board.id}`)
-        .send({ title: 'Piraté' })
+        .send({ title: 'Hacked' })
         .expect(404);
 
       const res = await grace.get(`/boards/${board.id}`).expect(200);
-      expect(res.body.title).toBe('Intouchable');
+      expect(res.body.title).toBe('Untouchable');
     });
 
     it('returns 400 for an empty title', async () => {
@@ -291,11 +291,11 @@ describe('Boards (e2e)', () => {
       const board = await createBoard(ada);
       await ada
         .patch(`/boards/${board.id}`)
-        .send({ title: 'Renommé', locale: 'en' })
+        .send({ title: 'Renamed', locale: 'en' })
         .expect(400);
 
       const res = await ada.get(`/boards/${board.id}`).expect(200);
-      expect(res.body.title).toBe('Projet');
+      expect(res.body.title).toBe('Project');
     });
   });
 
@@ -303,7 +303,7 @@ describe('Boards (e2e)', () => {
     const create = (agent: TestAgent, body: object) =>
       agent
         .post('/boards')
-        .send({ title: 'Projet', ...body })
+        .send({ title: 'Project', ...body })
         .expect(201)
         .then((res) => res.body as { id: string; color: string });
 

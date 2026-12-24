@@ -61,7 +61,7 @@ describe('Optional priority migration (e2e)', () => {
     const board = await createBoard(await signUp(app));
 
     const card = await prisma.card.create({
-      data: { listId: board.lists[0].id, title: 'Nouvelle', position: 1 },
+      data: { listId: board.lists[0].id, title: 'New', position: 1 },
     });
 
     expect(card.priority).toBeNull();

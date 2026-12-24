@@ -33,7 +33,7 @@ describe('Checklist (e2e)', () => {
     const board = await createBoard(agent);
     const card = await agent
       .post('/cards')
-      .send({ listId: board.lists[0].id, title: 'Carte' })
+      .send({ listId: board.lists[0].id, title: 'Card' })
       .expect(201);
     return { boardId: board.id, cardId: card.body.id as string };
   }
@@ -60,7 +60,7 @@ describe('Checklist (e2e)', () => {
 
   describe('POST /cards/:id/checklist', () => {
     it('adds an unchecked item at the end of the checklist', async () => {
-      await addItem('Premier');
+      await addItem('First');
 
       const res = await ada
         .post(`/cards/${cardId}/checklist`)
@@ -75,7 +75,7 @@ describe('Checklist (e2e)', () => {
         position: 2,
       });
       expect((await checklist()).map((i) => i.text)).toEqual([
-        'Premier',
+        'First',
         'Second',
       ]);
     });
@@ -85,7 +85,7 @@ describe('Checklist (e2e)', () => {
 
       await ada
         .post(`/cards/${graceCard.cardId}/checklist`)
-        .send({ text: 'Intrus' })
+        .send({ text: 'Intruder' })
         .expect(404);
 
       expect(await checklist(grace, graceCard.boardId)).toEqual([]);
@@ -110,7 +110,7 @@ describe('Checklist (e2e)', () => {
 
   describe('PATCH /checklist/:id', () => {
     it('checks and unchecks an item', async () => {
-      const item = await addItem('Tâche');
+      const item = await addItem('Task');
 
       const checked = await ada
         .patch(`/checklist/${item.id}`)
@@ -126,14 +126,14 @@ describe('Checklist (e2e)', () => {
     });
 
     it('edits the text', async () => {
-      const item = await addItem('Brouillon');
+      const item = await addItem('Draft');
 
       const res = await ada
         .patch(`/checklist/${item.id}`)
-        .send({ text: 'Version finale' })
+        .send({ text: 'Final version' })
         .expect(200);
 
-      expect(res.body.text).toBe('Version finale');
+      expect(res.body.text).toBe('Final version');
     });
 
     it('reorders an item', async () => {
@@ -162,14 +162,14 @@ describe('Checklist (e2e)', () => {
       ['a null text', { text: null }],
       ['a cardId (items cannot change card)', { cardId: UNKNOWN_ID }],
     ])('returns 400 for %s', async (_label, body) => {
-      const item = await addItem('Tâche');
+      const item = await addItem('Task');
       await ada.patch(`/checklist/${item.id}`).send(body).expect(400);
     });
   });
 
   describe('DELETE /checklist/:id', () => {
     it('deletes the item', async () => {
-      const item = await addItem('Tâche');
+      const item = await addItem('Task');
 
       await ada.delete(`/checklist/${item.id}`).expect(204);
 
