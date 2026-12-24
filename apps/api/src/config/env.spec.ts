@@ -68,4 +68,24 @@ describe('validateEnv', () => {
       validateEnv({ ...required, RELAY_SECRET: 'too-short' }),
     ).toThrow(/RELAY_SECRET/);
   });
+
+  it('accepts a Resend key with a sender, or neither', () => {
+    expect(validateEnv(required).RESEND_API_KEY).toBeUndefined();
+    expect(
+      validateEnv({
+        ...required,
+        RESEND_API_KEY: 're_test',
+        EMAIL_FROM: 'Kanbase <hello@example.com>',
+      }).EMAIL_FROM,
+    ).toBe('Kanbase <hello@example.com>');
+  });
+
+  it('rejects a Resend key without a sender, and the reverse', () => {
+    expect(() =>
+      validateEnv({ ...required, RESEND_API_KEY: 're_test' }),
+    ).toThrow(/EMAIL_FROM/);
+    expect(() =>
+      validateEnv({ ...required, EMAIL_FROM: 'hello@example.com' }),
+    ).toThrow(/RESEND_API_KEY/);
+  });
 });

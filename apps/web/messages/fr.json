@@ -30,7 +30,8 @@
       "submit": "Se connecter",
       "busy": "Connexion…",
       "noAccount": "Pas encore de compte ?",
-      "signUpLink": "Créer un compte"
+      "signUpLink": "Créer un compte",
+      "forgotLink": "Mot de passe oublié ?"
     },
     "signup": {
       "title": "Créer un compte",
@@ -40,13 +41,34 @@
       "haveAccount": "Déjà un compte ?",
       "loginLink": "Se connecter"
     },
+    "forgot": {
+      "title": "Mot de passe oublié ?",
+      "subtitle": "Indiquez votre email : nous vous enverrons un lien pour en choisir un nouveau.",
+      "submit": "Envoyer le lien",
+      "busy": "Envoi…",
+      "sent": "Si un compte existe pour {email}, un lien vient de partir. Il est valable une heure. Rien après quelques minutes ? Regardez dans vos spams.",
+      "backToLogin": "Retour à la connexion"
+    },
+    "reset": {
+      "title": "Choisir un nouveau mot de passe",
+      "subtitle": "Toutes vos sessions ouvertes seront fermées.",
+      "submit": "Enregistrer le mot de passe",
+      "busy": "Enregistrement…",
+      "doneTitle": "Mot de passe modifié",
+      "done": "Vous pouvez vous connecter avec votre nouveau mot de passe.",
+      "signIn": "Se connecter",
+      "refusedTitle": "Ce lien ne fonctionne plus",
+      "refused": "Il a expiré, a déjà servi ou a été remplacé par un plus récent.",
+      "askAgain": "Demander un nouveau lien"
+    },
     "fields": {
       "firstName": "Prénom",
       "lastName": "Nom",
       "email": "Email",
       "emailPlaceholder": "vous@exemple.fr",
       "password": "Mot de passe",
-      "passwordHint": "8 caractères minimum"
+      "passwordHint": "8 caractères minimum",
+      "newPassword": "Nouveau mot de passe"
     },
     "errors": {
       "invalidCredentials": "Email ou mot de passe incorrect.",
@@ -218,7 +240,9 @@
     "checklistCheck": "L’élément n’a pas pu être coché ou décoché.",
     "checklistRename": "L’élément n’a pas pu être renommé.",
     "checklistDelete": "L’élément n’a pas pu être supprimé.",
-    "checklistMove": "L’élément n’a pas pu être déplacé."
+    "checklistMove": "L’élément n’a pas pu être déplacé.",
+    "forgotPassword": "Le lien n’a pas pu être envoyé.",
+    "resetPassword": "Votre mot de passe n’a pas pu être modifié."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",

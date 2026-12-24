@@ -4,7 +4,7 @@ import { ApiError } from '../../lib/api';
 export const HOME = '/boards';
 /** Pages that need a session, with everything under them. */
 export const PROTECTED = ['/boards', '/account'];
-const AUTH_PAGES = ['/login', '/signup'];
+const AUTH_PAGES = ['/login', '/signup', '/forgot-password', '/reset-password'];
 
 function isAuthPage(path: string): boolean {
   const pathname = path.split(/[?#]/)[0]!;

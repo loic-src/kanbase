@@ -5,12 +5,13 @@ import { defineConfig, devices } from '@playwright/test';
  * Run from the repo root with `npm run build && npm run test:e2e:web`:
  * both servers start from their builds.
  *
- * Ports 3100 (API) and 3101 (web), not the dev ones: locally, an already
+ * Ports 3100 (API), 3101 (web) and 3102 (emails), not the dev ones: locally, an already
  * running server is reused, and a dev API would write to the dev database.
  */
 const CI = !!process.env.CI;
 const API_PORT = 3100;
 const WEB_PORT = 3101;
+const MAIL_PORT = 3102;
 
 // Tests write to this database: refuse anything not named *_test.
 const DATABASE_URL =
@@ -36,6 +37,13 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
+    // Stands in for Resend: keeps the emails the API sends.
+    {
+      command: 'node e2e/mail-server.ts',
+      url: `http://localhost:${MAIL_PORT}/emails`,
+      reuseExistingServer: !CI,
+      env: { PORT: String(MAIL_PORT) },
+    },
     {
       // migrate deploy creates the database if it does not exist yet.
       command:
@@ -50,6 +58,9 @@ export default defineConfig({
         DATABASE_URL,
         // Test-only value, never used outside the test database.
         JWT_SECRET: 'test-only-jwt-secret-0123456789abcdef',
+        RESEND_API_KEY: 'test-only-key',
+        RESEND_API_URL: `http://localhost:${MAIL_PORT}`,
+        EMAIL_FROM: 'Kanbase <test@example.com>',
       },
     },
     {

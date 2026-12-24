@@ -33,21 +33,23 @@ Everything is TypeScript, from the database schema to the interface.
 | Drag and drop | dnd-kit | Handles mouse, touch and keyboard, with screen-reader announcements. |
 | Rich text | Tiptap (editor only) | A visual editor whose document is saved as is. |
 | Languages | next-intl | French and English without a language in the URL. |
+| Emails | Resend, over its HTTPS API | One request, no library; Railway blocks SMTP on its smaller plans. A single file knows the service (`apps/api/src/mail/mailer.ts`), so changing it touches nothing else. |
 | Tests | Vitest, Supertest, Testing Library, Playwright | See [Testing](#testing). |
 | Quality | oxlint (type-aware), Prettier, `tsc --noEmit` | oxlint instead of ESLint: much faster. |
 | Local environment | Podman or Docker Compose | Postgres alone for development, or the whole stack in containers. |
 
 ## Data model
 
-Five PostgreSQL tables, each a level of the hierarchy. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
+Five PostgreSQL tables, each a level of the hierarchy, and a sixth for forgotten passwords. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
 
 | Table | Main fields | Contains |
 | --- | --- | --- |
-| User | email (unique, lower-case), password hash, first name, last name | boards |
+| User | email (unique, lower-case), password hash, first name, last name, session version | boards, password reset token |
 | Board | title, description (optional plain text), color, creation date | lists |
 | List | title, position, color | cards |
 | Card | title, description (rich text, optional), priority (optional), due date, position, archived | checklist items |
 | ChecklistItem | text, done, position | — |
+| PasswordResetToken | hash of the token, expiry date; at most one per user | — |
 
 **Ordering without renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. Moving a card to another list changes its list and its position in the same request.
 
@@ -83,6 +85,8 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `PATCH` | `/auth/me` | signed in | changes the first and last names |
 | `PATCH` | `/auth/email` | signed in, limited | changes the email, given the current password |
 | `PATCH` | `/auth/password` | signed in, limited | changes the password, given the current one |
+| `POST` | `/auth/forgot-password` | public, limited | emails a link to choose a new password; 202 whether the email has an account or not |
+| `POST` | `/auth/reset-password` | public | sets the new password, given the link's token |
 | `GET` | `/boards` | signed in | my boards, oldest first |
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
 | `GET` | `/boards/:id` | owner | the whole board: lists, cards (archived included) and checklists, sorted by position |
@@ -102,11 +106,21 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 ## Security
 
-**Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in) are not.
+**Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in, forgotten password) are not.
 
-**Passwords** are hashed with argon2id. A failed sign-in gives the same answer in the same time whether the email exists or not, so the response leaks nothing. Changing the email or the password asks for the current password, checked before anything else: without it, the answer does not say whether the new email already has an account. Other sessions stay open after a password change until their token expires, since the JWT is stateless; to revisit if needed.
+Each session also carries the account's session version. Raising that number, as a password reset does, closes every session opened before.
 
-**A form sent too early.** On a slow network, the sign-in and sign-up pages show before their scripts run, and a browser that sends a form by itself puts its fields, password included, in the address (so in the history and the server logs). Their button therefore stays disabled until the scripts run, which also blocks the Enter key, and the forms are declared as `post`, which never uses the address. What was typed in the meantime is kept.
+**Passwords** are hashed with argon2id. A failed sign-in gives the same answer in the same time whether the email exists or not, so the response leaks nothing. Changing the email or the password asks for the current password, checked before anything else: without it, the answer does not say whether the new email already has an account. Other sessions stay open after a password change made from "My account".
+
+**Forgotten passwords.** The link sent by email holds a random token (32 bytes), of which the database keeps only a hash: reading the database gives no working link.
+
+- *Nobody learns who has an account.* The API answers before it looks for the account and sends the email, so neither the answer nor its timing depends on it. The counterpart: a failure to send is only written in the logs, without the address or the link.
+- *The link stays private.* The token comes after the `#` of the address, a part browsers never send to a server, so it appears in no access log. The address of the site comes from the configuration, never from the request, which could be forged.
+- *It works once.* Using a link deletes its token in the same transaction as the password change; of two simultaneous requests, only one succeeds. Opening the page does not use the link, so mail scanners that visit links do no harm.
+- *It cannot flood a mailbox.* Three emails an hour per address, ten requests an hour per IP, counted in memory like failed sign-ins.
+- *The email never quotes the account's name*: anyone can sign up with someone else's address, and would otherwise choose a text that Kanbase sends them.
+
+**A form sent too early.** On a slow network, the pages with a password show before their scripts run, and a browser that sends a form by itself puts its fields, password included, in the address (so in the history and the server logs). Their button therefore stays disabled until the scripts run, which also blocks the Enter key, and the forms are declared as `post`, which never uses the address. What was typed in the meantime is kept.
 
 **Sign-in limit.** Failed sign-ins are counted per pair of IP address and email: an IP alone would block everyone behind the same relay, and an email alone would let anyone lock someone else out. Only failures count, and a success resets the count. Changing the email or the password shares the same count, otherwise an open session would give more guesses at the same password. The counters live in memory, which is enough for the single API instance.
 
@@ -126,6 +140,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | --- | --- |
 | `/` | the landing page; a visitor already signed in goes to their boards |
 | `/signup`, `/login` | create an account, sign in (`?next=` brings the user back to where they were going) |
+| `/forgot-password`, `/reset-password` | ask for a link by email, choose a new password (`#token=`, from the email) |
 | `/boards` | "My boards" (signed in) |
 | `/account` | "My account": name, email, password (signed in) |
 | `/boards/<id>` | a board (signed in); `?card=<id>` opens a card on top of it |
@@ -170,10 +185,10 @@ The aim is a suite that can be trusted, not a large one. Each test checks someth
 
 | Level | Tools | What it covers |
 | --- | --- | --- |
-| API unit tests | Vitest | Pure logic: positions, rich-text rules, sign-in counters. |
+| API unit tests | Vitest | Pure logic: positions, rich-text rules, request counters, sending emails. |
 | API end-to-end | Vitest + Supertest on a real PostgreSQL | Every route over HTTP, on a dedicated test database. The database is never mocked: tests go through the same code as production. Each business route has an isolation test: a second user gets 404 and the resource stays intact. |
 | Front end | Vitest + Testing Library | Components and hooks, as a user would use them. |
-| Whole app | Playwright | The built API and the built front end, on their own database and ports, driven like a real browser: keyboard, drag and drop, errors. |
+| Whole app | Playwright | The built API and the built front end, on their own database and ports, driven like a real browser: keyboard, drag and drop, errors. A small local server stands in for Resend and keeps the emails, so tests can follow their links; no test sends a real one. |
 
 Test databases must have a name ending in `_test`; the setup refuses any other, since tests empty the tables.
 
@@ -198,8 +213,10 @@ There is no custom domain yet: the front end relays API calls so the session coo
 | Where | Variables |
 | --- | --- |
 | Vercel | `API_URL` (the API's public Railway address), `RELAY_SECRET` |
-| Railway | `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` (the front end's address), `RELAY_SECRET` (same value as on Vercel) |
+| Railway | `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` (the front end's address), `RELAY_SECRET` (same value as on Vercel), `RESEND_API_KEY` and `EMAIL_FROM` (the sender, such as `Kanbase <hello@the-domain>`) |
 | GitHub, `production` environment | `PRODUCTION_DATABASE_URL`, used only by the migration job |
+
+**Emails.** Resend only sends from a domain it has verified: add the domain in Resend, copy the SPF and DKIM records it gives into the domain's DNS, and add a DMARC record. Without the two email variables, the API still runs but refuses to send a reset link (503) and says so in its logs at startup. Links in emails lead to `CORS_ORIGIN`, to update if the front end's address changes.
 
 Setting up the Vercel project, done once in its dashboard: root directory `apps/web` with "Include files outside the root directory" on; framework, install and build commands come from `apps/web/vercel.json`; Node.js 22.x.
 
@@ -223,12 +240,6 @@ Every change reaches `main` through a reviewed pull request whose checks are all
 | Migrate production database | on `main` only, after the quality, test and build jobs: applies the migrations to production |
 
 Pull-request runs cancel each other when a newer commit arrives; runs on `main` never do. Dependabot security alerts and updates, secret scanning and push protection are enabled in the repository settings; there are no automatic convenience updates.
-
-## Planned: forgotten passwords
-
-The next feature ([PRD](PRD.md#next-forgotten-passwords)) comes with these decisions:
-
-- **Resetting a forgotten password**: single-use tokens valid for one hour, stored hashed in their own table; the same answer whether the email has an account or not. It needs a transactional email service (Resend, Postmark or Brevo, to be chosen), a sending domain set up with SPF and DKIM, and email texts in French and English.
 
 ## How the project is built
 

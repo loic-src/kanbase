@@ -116,6 +116,20 @@ export function validatePasswordChange(
   });
 }
 
+export function validateForgotPassword(values: {
+  email: string;
+}): FieldErrors<{ email: string }> {
+  return compact<{ email: string }>({ email: checkEmail(values.email) });
+}
+
+export function validateResetPassword(values: {
+  password: string;
+}): FieldErrors<{ password: string }> {
+  return compact<{ password: string }>({
+    password: checkNewPassword(values.password),
+  });
+}
+
 /** Sign-in only checks the password is filled: it reveals no rule. */
 export function validateLogin(
   values: AuthCredentials,

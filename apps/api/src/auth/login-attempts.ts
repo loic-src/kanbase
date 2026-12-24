@@ -1,6 +1,13 @@
+import type { Request } from 'express';
+import { clientIp } from '../common/client-ip.js';
+
 /** Failed sign-ins allowed per IP + email pair within the window. */
 export const LOGIN_FAILURES_LIMIT = 5;
 export const LOGIN_FAILURES_WINDOW_MS = 15 * 60 * 1000;
+
+/** The pair counted, for this request. */
+export const attemptKey = (req: Request, email: string) =>
+  `${clientIp(req)}:${email}`;
 
 interface Failures {
   count: number;

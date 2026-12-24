@@ -16,16 +16,28 @@ enum Priority {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
-  passwordHash String
+  id                 String              @id @default(uuid()) @db.Uuid
+  email              String              @unique
+  passwordHash       String
   /// Required at sign-up. The default only fills accounts created before
   /// names were asked, and lets the version still online keep signing up
   /// users while this migration is deployed.
-  firstName    String   @default("")
-  lastName     String   @default("")
-  createdAt    DateTime @default(now())
-  boards       Board[]
+  firstName          String              @default("")
+  lastName           String              @default("")
+  createdAt          DateTime            @default(now())
+  /// Written in each session; raising it closes every session open so far.
+  sessionVersion     Int                 @default(0)
+  passwordResetToken PasswordResetToken?
+  boards             Board[]
+}
+
+/// The one pending "forgot password" link of a user: a new request replaces it.
+model PasswordResetToken {
+  userId    String   @id @db.Uuid
+  /// SHA-256 of the token: the database alone gives no working link.
+  tokenHash String   @unique
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Board {

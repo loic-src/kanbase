@@ -3,14 +3,23 @@ import { plainToInstance, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
   MinLength,
   Max,
   Min,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
+
+/** Both or neither: a key without a sender, or the reverse, sends nothing. */
+const IfEmailIsSetUp = () =>
+  ValidateIf(
+    (env: Env) =>
+      env.RESEND_API_KEY !== undefined || env.EMAIL_FROM !== undefined,
+  );
 
 export class Env {
   @IsIn(['development', 'test', 'production'])
@@ -22,7 +31,7 @@ export class Env {
   @Max(65535)
   PORT = 3000;
 
-  /** Origin of the web app, allowed by CORS. */
+  /** Origin of the web app: allowed by CORS, and where the emails' links go. */
   @IsString()
   CORS_ORIGIN = 'http://localhost:3001';
 
@@ -45,6 +54,25 @@ export class Env {
   @IsString()
   @MinLength(32)
   RELAY_SECRET?: string;
+
+  /**
+   * Sends the emails (https://resend.com). Unset: they show in the console
+   * in development, and none can be sent in production.
+   */
+  @IfEmailIsSetUp()
+  @IsString()
+  @IsNotEmpty()
+  RESEND_API_KEY?: string;
+
+  /** Sender of the emails, on a domain verified in Resend. */
+  @IfEmailIsSetUp()
+  @IsString()
+  @IsNotEmpty()
+  EMAIL_FROM?: string;
+
+  /** Changed only by the web e2e tests, which read the emails locally. */
+  @Matches(/^https?:\/\//, { message: 'RESEND_API_URL must be a URL' })
+  RESEND_API_URL = 'https://api.resend.com';
 }
 
 /** Validates process.env at startup; throws with every invalid variable. */

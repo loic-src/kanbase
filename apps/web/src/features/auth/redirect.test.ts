@@ -31,6 +31,7 @@ describe('safeNext', () => {
   it('never goes back to the sign-in or sign-up page', () => {
     expect(safeNext('/login')).toBe('/boards');
     expect(safeNext('/signup?next=%2Fboards')).toBe('/boards');
+    expect(safeNext('/reset-password')).toBe('/boards');
   });
 });
 
@@ -83,6 +84,7 @@ describe('sessionLostRedirect', () => {
   it('stays put on the sign-in pages, where a 401 is a form error', () => {
     expect(sessionLostRedirect(unauthorized, '/login', '')).toBeNull();
     expect(sessionLostRedirect(unauthorized, '/signup', '')).toBeNull();
+    expect(sessionLostRedirect(unauthorized, '/reset-password', '')).toBeNull();
   });
 
   it('ignores other errors', () => {

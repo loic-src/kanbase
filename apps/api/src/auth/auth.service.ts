@@ -8,10 +8,11 @@ import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { Prisma, type User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { SessionToken } from './auth.constants.js';
 import { UpdateProfileDto } from './dto/account.dto.js';
 import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
 
-const hashPassword = (password: string) =>
+export const hashPassword = (password: string) =>
   argon2.hash(password, { type: argon2.argon2id });
 
 /** Turns the unique email's violation into a 409. */
@@ -84,20 +85,31 @@ export class AuthService {
   }
 
   changeEmail(user: User, email: string): Promise<User> {
-    return refuseTakenEmail(
-      this.prisma.user.update({ where: { id: user.id }, data: { email } }),
-    );
+    return refuseTakenEmail(this.updateCredentials(user, { email }));
   }
 
   async changePassword(user: User, password: string): Promise<void> {
     const passwordHash = await hashPassword(password);
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash },
-    });
+    await this.updateCredentials(user, { passwordHash });
   }
 
   signSession(user: User): Promise<string> {
-    return this.jwt.signAsync({ sub: user.id });
+    const session: SessionToken = {
+      sub: user.id,
+      version: user.sessionVersion,
+    };
+    return this.jwt.signAsync(session);
+  }
+
+  /** Also cancels a pending "forgot password" link: it was for the old ones. */
+  private async updateCredentials(
+    user: User,
+    data: { email: string } | { passwordHash: string },
+  ): Promise<User> {
+    const [updated] = await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data }),
+      this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
+    ]);
+    return updated;
   }
 }

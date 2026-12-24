@@ -129,6 +129,23 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+/**
+ * POST /auth/forgot-password. Answers 202 whether or not the email has an
+ * account.
+ */
+export interface ForgotPasswordRequest {
+  email: string;
+  /** Language of the email sent. */
+  locale?: Locale;
+}
+
+/** POST /auth/reset-password. A link used, replaced or expired answers 400. */
+export interface ResetPasswordRequest {
+  /** From the link in the email. */
+  token: string;
+  password: string;
+}
+
 export interface CreateBoardRequest {
   title: string;
   /** Trimmed; blank or null means no description. */

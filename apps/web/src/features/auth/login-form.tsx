@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import type { FormEvent } from 'react';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
@@ -10,6 +11,8 @@ import { ApiError } from '../../lib/api';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { useHydrated } from '../../lib/use-hydrated';
+import { cn } from '../../lib/utils';
+import { authLink } from './auth-card';
 import { RequestAlert, useFieldMessage } from './form-errors';
 import { useLogin } from './session';
 import { useAuthForm } from './use-auth-form';
@@ -90,6 +93,12 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         size="lg"
         error={message(errors.password)}
       />
+      <Link
+        href="/forgot-password"
+        className={cn(authLink, '-mt-1 self-end text-[13px]/5')}
+      >
+        {t('login.forgotLink')}
+      </Link>
       <Button
         type="submit"
         variant="primary"
