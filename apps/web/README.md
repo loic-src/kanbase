@@ -58,7 +58,7 @@ src/
   app/          pages (App Router), root layout, providers, globals.css (Tailwind theme)
   components/   the brand mark; ui/: UI components (shadcn/ui and hand-written)
   features/     code that belongs to one feature: auth/ (forms, validation, session, redirects),
-                account/ (account menu), navigation/ (the sidebar, the phone's menu), boards/ (My boards, tiles, board dialogs, search and sort),
+                account/ (account menu, the "My account" page), navigation/ (the sidebar, the phone's menu), boards/ (My boards, tiles, board dialogs, search and sort),
                 board/ (the board page: lists, cards, filter, adding, list menu, drag and drop),
                 card/ (the card modal: its address, title, priority, due date, list, archive, delete, description, checklist),
                 archives/ (a board's archived cards: search, open, restore, delete),

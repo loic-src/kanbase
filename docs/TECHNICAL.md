@@ -69,7 +69,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 - **Validation.** Every body is validated. An unknown field, a value of the wrong type or out of range, or an identifier that is not a UUID answers **400**. Text is trimmed, then checked against the limits in the [PRD's product rules](PRD.md#product-rules).
 - **Clearing a value.** The optional fields (a card's description, priority and due date, a board's description) are cleared by sending `null`. Other fields cannot be set to `null`.
 - **Defaults on creation.** Without a position, an item goes at the end. Without a color, a board or list takes the next one in the palette ([rules in the PRD](PRD.md#product-rules)). A new board takes a `locale` (`fr` or `en`, English by default) that names its three lists.
-- **Errors**: `401` without a valid session, `404` for a resource that is not yours, `409` for an email already used, `429` when sign-in is blocked, with a `Retry-After` header in seconds.
+- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session), `404` for a resource that is not yours, `409` for an email already used, `429` after too many wrong passwords, with a `Retry-After` header in seconds.
 
 ### Routes
 
@@ -80,6 +80,9 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/auth/login` | public, limited | opens a session |
 | `POST` | `/auth/logout` | signed in | closes the session |
 | `GET` | `/auth/me` | signed in | the current user |
+| `PATCH` | `/auth/me` | signed in | changes the first and last names |
+| `PATCH` | `/auth/email` | signed in, limited | changes the email, given the current password |
+| `PATCH` | `/auth/password` | signed in, limited | changes the password, given the current one |
 | `GET` | `/boards` | signed in | my boards, oldest first |
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
 | `GET` | `/boards/:id` | owner | the whole board: lists, cards (archived included) and checklists, sorted by position |
@@ -101,9 +104,9 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 **Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in) are not.
 
-**Passwords** are hashed with argon2id. A failed sign-in gives the same answer in the same time whether the email exists or not, so the response leaks nothing.
+**Passwords** are hashed with argon2id. A failed sign-in gives the same answer in the same time whether the email exists or not, so the response leaks nothing. Changing the email or the password asks for the current password, checked before anything else: without it, the answer does not say whether the new email already has an account. Other sessions stay open after a password change until their token expires, since the JWT is stateless; to revisit if needed.
 
-**Sign-in limit.** Failed sign-ins are counted per pair of IP address and email: an IP alone would block everyone behind the same relay, and an email alone would let anyone lock someone else out. Only failures count, and a success resets the count. The counters live in memory, which is enough for the single API instance.
+**Sign-in limit.** Failed sign-ins are counted per pair of IP address and email: an IP alone would block everyone behind the same relay, and an email alone would let anyone lock someone else out. Only failures count, and a success resets the count. Changing the email or the password shares the same count, otherwise an open session would give more guesses at the same password. The counters live in memory, which is enough for the single API instance.
 
 **Knowing the client's IP.** On Vercel, every request reaches the API from Vercel's servers, so the API cannot see the visitor's address itself. The front end's relay therefore sends the visitor's IP in a header, along with a secret shared by both sides (`RELAY_SECRET`) in another; the API believes that IP only when the secret matches (compared in constant time), and removes both headers before anything else reads them. The API also trusts exactly one proxy in front of it (Railway's), never more: trusting more would let a client forge its address in `X-Forwarded-For`.
 
@@ -122,6 +125,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `/` | the landing page; a visitor already signed in goes to their boards |
 | `/signup`, `/login` | create an account, sign in (`?next=` brings the user back to where they were going) |
 | `/boards` | "My boards" (signed in) |
+| `/account` | "My account": name, email, password (signed in) |
 | `/boards/<id>` | a board (signed in); `?card=<id>` opens a card on top of it |
 
 The front end never reads the session token. Before a signed-in page, the relay only checks that the cookie is there and otherwise sends the visitor to `/login`; the API decides whether it is still valid, and any "not signed in" answer clears the local data and goes to `/login` too. The `next` address is followed only when it stays on this site.
@@ -218,11 +222,10 @@ Every change reaches `main` through a reviewed pull request whose checks are all
 
 Pull-request runs cancel each other when a newer commit arrives; runs on `main` never do. Dependabot security alerts and updates, secret scanning and push protection are enabled in the repository settings; there are no automatic convenience updates.
 
-## Planned: passwords
+## Planned: forgotten passwords
 
-The next features ([PRD](PRD.md#next-passwords)) come with these decisions:
+The next feature ([PRD](PRD.md#next-forgotten-passwords)) comes with these decisions:
 
-- **Changing a password**: a `PATCH /auth/password` route taking the current and the new password (8 to 128 characters), with the same attempt limit as signing in. Other sessions stay open until their token expires, since the JWT is stateless; to revisit if needed.
 - **Resetting a forgotten password**: single-use tokens valid for one hour, stored hashed in their own table; the same answer whether the email has an account or not. It needs a transactional email service (Resend, Postmark or Brevo, to be chosen), a sending domain set up with SPF and DKIM, and email texts in French and English.
 
 ## How the project is built
