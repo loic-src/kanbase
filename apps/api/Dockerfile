@@ -26,6 +26,8 @@ RUN npm run build -w @kanbase/shared \
 # Reuses the build stage, which already has every dependency, the schema,
 # the migrations and prisma.config.ts.
 FROM build AS migrate
+# Alpine's security fixes, which the base image can be slow to pick up.
+RUN apk upgrade --no-cache
 # Downloads the migration engine (skipped by --ignore-scripts above); the
 # image runs as a non-root user that cannot write to node_modules. The
 # OpenSSL 3 libraries it links against are already in node:22-alpine.
@@ -56,6 +58,8 @@ RUN npm ci --omit=dev --ignore-scripts -w @kanbase/api -w @kanbase/shared \
 # --- runtime: the API only; no Prisma CLI, no migrations ---
 # Last stage, so it is the image built without --target.
 FROM node:22-alpine AS runtime
+# Alpine's security fixes (see the migrate stage).
+RUN apk upgrade --no-cache
 ENV NODE_ENV=production
 WORKDIR /app
 
