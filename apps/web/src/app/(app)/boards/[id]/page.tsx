@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { SESSION_COOKIE } from '../../../features/auth/session-cookie';
-import { BoardPage } from '../../../features/board/board-page';
-import { boardTitle } from '../../../features/board/board-title';
-import { apiUrl } from '../../../lib/env';
+import { SESSION_COOKIE } from '../../../../features/auth/session-cookie';
+import { BoardPage } from '../../../../features/board/board-page';
+import { boardTitle } from '../../../../features/board/board-title';
+import { apiUrl } from '../../../../lib/env';
 
 /** The tab shows the board's name ("Studio website · Kanbase"). */
 export async function generateMetadata({

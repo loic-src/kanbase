@@ -82,6 +82,7 @@
     "sortName": "Name (A → Z)"
   },
   "Account": {
+    "title": "My account",
     "menuLabel": "Account of {name}",
     "theme": "Theme",
     "themeLight": "Light",
