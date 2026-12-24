@@ -4,7 +4,7 @@ Kanbase's interface is calm and neutral, set on a faint dot grid, so that the th
 
 This document describes **what the interface must be and how it behaves**, independently of how the app codes it. What the product does is in [PRD.md](PRD.md); how it is built is in [TECHNICAL.md](TECHNICAL.md).
 
-The design was made before the front end, in Claude Design: a design system with a live preview of every component, and mockups of every screen in light and dark. Those are the visual reference (see [Visual references](#visual-references)); this document holds the rules.
+The design was made before the front end, in Claude Design: a design system with a live preview of every component, and mockups of every screen in light and dark. They are where the look comes from (see [Visual references](#visual-references)); this document holds the rules and is the one kept up to date.
 
 ## Principles
 
@@ -49,7 +49,7 @@ Red is not an interface color: it appears only diluted, in the "High" priority b
 **Board and list palette**: eight hues (turquoise, red, orange, violet, blue, green, pink, gray; their order and default rules are in the [PRD](PRD.md#product-rules)). Each exists in two strengths:
 
 - **vivid** (`list-1` to `list-8`) for a list's slab; the first three are the logo's colors;
-- **dark** (`board-1` to `board-8`) for a board's tile, with white text readable on it (at least 4.6:1).
+- **dark** (`board-1` to `board-8`) for a board's color everywhere it shows: its tile, its dot in the sidebar and its badge in the collapsed rail. White text stays readable on it (at least 4.6:1).
 
 The user picks the color of every board and list. These hues carry no meaning ([PRD](PRD.md#product-rules)).
 
@@ -249,7 +249,7 @@ No technical detail on screen.
 
 ### Pages
 
-**Sign-in and sign-up.** No navigation bar: one centered card (400 px; 440 px for sign-up) on the dot grid, holding the logo, the title ("Sign in", "Create an account") with a sentence, the fields, one full-width primary button, and under a line the link to the other page. Sign-up places first and last name side by side (stacked below 480 px). The password has an eye button to show it. Every field is set up for password managers. Fields are checked when left and on submit, and the focus goes to the first one in error; an email already used offers a link to sign in; "too many attempts" says how long to wait and disables the button until then.
+**Sign-in and sign-up.** No navigation bar: one centered card (400 px; 440 px for sign-up) on the dot grid, holding the logo, the title ("Sign in", "Create an account") with a sentence, the fields, one full-width primary button, and under a line the link to the other page. Sign-up places first and last name side by side (stacked below 480 px). The password has an eye button to show it. Every field is set up for password managers. Fields are checked when left and on submit, and the focus goes to the first one in error; an email already used offers a link to sign in; "too many attempts" says how long to wait and disables the button until then. The button is also disabled, slightly faded, until the page is ready to send the form; what is typed in the meantime is kept.
 
 **My account.** Beside the sidebar, under a header with the title only: one `card` block with a thin outline, 640 px wide at most. The header, the margins and the left edge are those of "My boards", so nothing shifts from one page to the other. At the top, the avatar, the name and the email. Below, one line per thing to change, separated by a thin line: Name, Email, Password (as dots), each with its label on the left, its value and a small "Edit" button on the right. On a phone, the label goes above the value.
 
@@ -264,7 +264,7 @@ These live in Claude Design and need access to the project's Claude workspace.
 - **Design system**, with a live preview of every component and the tokens: https://claude.ai/artifact/FTxaywsdMxKQ8bLCuuDMmc
 - **Mockups** of every screen, in light and dark: https://claude.ai/artifact/8M3QBw6di4vRy13NvXpSdx
 
-The design system in Claude keeps the visual foundations and a short sheet per component, which is what is needed to draw a mockup. This document is the full reference: when they disagree, this document wins, and the design system is corrected.
+The design system in Claude keeps the visual foundations and a short sheet per component, which is what is needed to draw a mockup. **Neither follows every change to the app**: they are updated only when needed, for example to design a new screen, so some components and screens may look older than the app. This document is updated with each change and is the full reference: when they disagree, it wins. Only the token values still start from the design system (see [In the code](#in-the-code)).
 
 ## In the code
 
