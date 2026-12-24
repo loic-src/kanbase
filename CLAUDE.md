@@ -66,7 +66,7 @@ From the root: `npm install` (compiles `packages/shared`, generates the Prisma c
 - `apps/api/Dockerfile`, multi-stage, from the root: `runtime` (the API alone, without the Prisma CLI) and `migrate` (`prisma migrate deploy`). Both images remove npm, npx, corepack and yarn (CVEs reported by Trivy); the `build` stage, which `migrate` starts from, removes the linter (`tsgolint` is a Go binary with CVEs of its own).
 - `prisma` is a dev dependency, but `npm ci --omit=dev` keeps it (optional peer of `@prisma/client`): the `prod-deps` stage uninstalls it with npm 11 and fails if it remains.
 - CI (`.github/workflows/ci.yml`): quality, unit tests, API e2e (+ `prisma migrate diff --exit-code`), web e2e, `npm audit --audit-level=high`, build + Trivy; on `main` only, the production migration (secret `PRODUCTION_DATABASE_URL`) before Railway deploys. CodeQL on every PR. No `dependabot.yml` (security alerts only).
-- `overrides` (root package.json): `effect` and `minimatch`, to remove once their parents update.
+- `overrides` (root package.json): `effect`, `minimatch` and `mysql2`, to remove once their parents update.
 
 ## Workflow
 
