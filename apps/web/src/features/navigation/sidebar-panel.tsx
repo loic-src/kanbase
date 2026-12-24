@@ -19,15 +19,19 @@ import { CreateBoardDialog } from '../boards/create-board-dialog';
 import { useBoards } from '../boards/queries';
 import { useBoardSort } from '../boards/use-board-sort';
 
-/** A row of the sidebar: hover lighter than the page shown (bold, column). */
+/**
+ * A row of the sidebar, the same for "My boards" and for a board: hover
+ * lighter than the page shown (bold, column).
+ */
 const rowClass =
-  'flex items-center no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand not-aria-[current=page]:hover:bg-column-soft hover:text-ink aria-[current=page]:bg-column aria-[current=page]:font-bold aria-[current=page]:text-ink';
+  'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm/5 font-medium text-ink-muted no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand not-aria-[current=page]:hover:bg-column-soft hover:text-ink aria-[current=page]:bg-column aria-[current=page]:font-bold aria-[current=page]:text-ink';
 
 /**
  * What the sidebar holds (design system Sidebar), on a computer as on a
  * phone's menu: the brand and `closeButton`, "My boards", the boards
- * in the order of "My boards" (searched by title, the text searched
- * marked, one created with "+"), the account menu at the foot. `onNavigate`: a link was followed.
+ * in the order of "My boards", each with a dot in its color (searched by
+ * title, the text searched marked, one created with "+"), the account menu
+ * at the foot. `onNavigate`: a link was followed.
  */
 export function SidebarPanel({
   user,
@@ -96,7 +100,7 @@ export function SidebarPanel({
           href="/boards"
           aria-current={page('/boards')}
           onClick={onNavigate}
-          className={`${rowClass} min-h-9 gap-2.5 rounded-md px-2.5 text-sm/5 font-semibold text-ink-muted`}
+          className={rowClass}
         >
           <LayoutGrid aria-hidden strokeWidth={1.75} className="size-4" />
           <span className="min-w-0 flex-1 truncate">{tb('title')}</span>
@@ -126,7 +130,7 @@ export function SidebarPanel({
         <div className="flex items-center gap-2 pt-3 pr-3 pb-1 pl-5.5">
           <span
             id={headingId}
-            className="flex-1 text-[11px]/4 font-bold tracking-[0.08em] text-ink-muted uppercase"
+            className="flex-1 text-[13px]/[18px] font-semibold text-ink-muted"
           >
             {t('boards')}
           </span>
@@ -159,7 +163,7 @@ export function SidebarPanel({
       ) : (
         <ul
           aria-labelledby={headingId}
-          className="m-0 flex min-h-0 flex-1 list-none flex-col gap-1 overflow-y-auto pt-1 pr-3 pb-3 pl-5.5"
+          className="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-3 pt-1 pb-3"
         >
           {shown.map((board) => (
             <li key={board.id}>
@@ -167,11 +171,17 @@ export function SidebarPanel({
                 href={`/boards/${board.id}`}
                 aria-current={page(`/boards/${board.id}`)}
                 onClick={onNavigate}
-                style={{
-                  borderLeftColor: `var(--board-${colorHue(board.color)})`,
-                }}
-                className={`${rowClass} min-h-8 rounded-r-md border-l-3 pr-2.5 pl-3 text-sm/5 font-medium text-ink-muted`}
+                className={rowClass}
               >
+                {/* As wide as the icon of "My boards": the names line up. */}
+                <span aria-hidden className="flex w-4 shrink-0 justify-center">
+                  <span
+                    className="size-2.5 rounded-full"
+                    style={{
+                      backgroundColor: `var(--board-${colorHue(board.color)})`,
+                    }}
+                  />
+                </span>
                 <span className="min-w-0 flex-1 truncate">
                   <Highlighted text={board.title} query={query} />
                 </span>

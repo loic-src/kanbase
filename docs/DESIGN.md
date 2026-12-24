@@ -178,8 +178,9 @@ Above the grid, the page title is followed by the number of boards in a small bl
 
 - **Top**: the full logo (a link to "My boards") and a button to collapse the sidebar.
 - **"My boards"** with the number of boards.
-- **"BOARDS"** in small capitals, with a search button (which turns the heading into a search field filtering on titles) and "+" for a new board.
-- **The boards**, in the order chosen on "My boards": plain lines of text, the name on one line, cut if needed, with a 3 px left border in the board's color. On hover, a light background rounded on the right only. The page shown has the `column` background and bold text.
+- **"Boards"**, a small muted heading (13 px), with a search button (which turns the heading into a search field filtering on titles) and "+" for a new board.
+- **The boards**, in the order chosen on "My boards": a 10 px dot in the board's color, then the name on one line, cut if needed. The dots sit under the "My boards" icon, so all the names line up.
+- **One row shape** for "My boards" and every board: 36 px high, `radius-md` corners, muted text. On hover, a light background. The page shown has the `column` background and bold text.
 - **Bottom**: the account (avatar, name, the email below it, small and muted, and a chevron), which opens the account menu upwards.
 
 **Collapsed, the sidebar becomes a 64 px rail**: the logo, the expand button, "My boards", "+", then one 36 px badge per board, in the board's color with its two initials in white (the first letters of the first two words, skipping small words such as "de" or "of"; a single word gives its first two letters), the open board ringed in `ink`, and the avatar at the bottom. Every item without text has a tooltip on its right, on hover and on keyboard focus: the board's full name, or the action. The badges are not board icons: only a color and an abbreviation. The sidebar slides between its two widths in 200 ms.
