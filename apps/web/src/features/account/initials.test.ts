@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { displayName, initials } from './initials';
 
-const user = (firstName: string, lastName: string, email = 'zoe@x.fr') => ({
+const user = (
+  firstName: string,
+  lastName: string,
+  email = 'zoe@example.com',
+) => ({
   firstName,
   lastName,
   email,
@@ -25,6 +29,6 @@ describe('initials', () => {
 describe('displayName', () => {
   it('is the full name, else the email', () => {
     expect(displayName(user('Camille', 'Martin'))).toBe('Camille Martin');
-    expect(displayName(user('', ''))).toBe('zoe@x.fr');
+    expect(displayName(user('', ''))).toBe('zoe@example.com');
   });
 });

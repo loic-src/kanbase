@@ -7,10 +7,10 @@ describe('LandingPage', () => {
   it('says what Kanbase is, the end of its title set apart', () => {
     renderIntl(<LandingPage />);
     const title = screen.getByRole('heading', { level: 1 });
-    expect(title.textContent).toBe('Voyez la suite, d’un coup d’œil.');
-    expect(title.querySelector('em')?.textContent).toBe('d’un coup d’œil.');
+    expect(title.textContent).toBe("Know what's next, at a glance.");
+    expect(title.querySelector('em')?.textContent).toBe('at a glance.');
     expect(
-      screen.getByText(/un tableau par projet, une liste par étape/),
+      screen.getByText(/one board per project, one list per step/),
     ).toBeTruthy();
   });
 
@@ -18,25 +18,23 @@ describe('LandingPage', () => {
     renderIntl(<LandingPage />);
     const nav = screen.getByRole('banner');
     expect(
-      within(nav)
-        .getByRole('link', { name: 'Se connecter' })
-        .getAttribute('href'),
+      within(nav).getByRole('link', { name: 'Sign in' }).getAttribute('href'),
     ).toBe('/login');
     expect(
       within(nav)
-        .getByRole('link', { name: 'Créer un compte' })
+        .getByRole('link', { name: 'Create an account' })
         .getAttribute('href'),
     ).toBe('/signup');
   });
 
   it('shows a board, in the page’s language, one picture per theme', () => {
-    renderIntl(<LandingPage />, 'en');
+    renderIntl(<LandingPage />, 'fr');
     const shots = screen.getAllByRole('img', {
-      name: /^A Kanbase board/,
+      name: /^Un tableau Kanbase/,
     });
     expect(shots.map((shot) => shot.getAttribute('src'))).toEqual([
-      expect.stringContaining('board-en-light.png'),
-      expect.stringContaining('board-en-dark.png'),
+      expect.stringContaining('board-fr-light.png'),
+      expect.stringContaining('board-fr-dark.png'),
     ]);
   });
 
@@ -46,12 +44,12 @@ describe('LandingPage', () => {
     expect(footer.textContent).toContain('© 2026 Kanbase');
     expect(
       within(footer)
-        .getByRole('link', { name: 'Documentation de l’API' })
+        .getByRole('link', { name: 'API documentation' })
         .getAttribute('href'),
     ).toBe('/api/docs');
     expect(
       within(footer)
-        .getByRole('link', { name: /Code source sur GitHub/ })
+        .getByRole('link', { name: /Source code on GitHub/ })
         .getAttribute('href'),
     ).toBe('https://github.com/loic-src/kanbase');
   });

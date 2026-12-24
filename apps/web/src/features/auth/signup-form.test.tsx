@@ -14,14 +14,14 @@ const change = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 function fillAll() {
-  change('Prénom', ' Camille ');
-  change('Nom', 'Martin ');
-  change('Email', ' camille@exemple.fr');
-  change('Mot de passe', 'motdepasse');
+  change('First name', ' Camille ');
+  change('Last name', 'Martin ');
+  change('Email', ' camille@example.com');
+  change('Password', 'correct-horse');
 }
 
 const submit = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create my account' }));
 
 beforeEach(() => {
   api.mockReset();
@@ -30,30 +30,30 @@ beforeEach(() => {
 describe('SignUpForm', () => {
   it('checks a field when leaving it', () => {
     renderIntl(<SignUpForm onSuccess={vi.fn()} />);
-    fireEvent.blur(screen.getByLabelText('Nom'));
-    expect(screen.getByText('Indiquez votre nom.')).toBeTruthy();
-    expect(screen.queryByText('Indiquez votre prénom.')).toBeNull();
+    fireEvent.blur(screen.getByLabelText('Last name'));
+    expect(screen.getByText('Enter your last name.')).toBeTruthy();
+    expect(screen.queryByText('Enter your first name.')).toBeNull();
   });
 
   it('says how many characters the password lacks', () => {
     renderIntl(<SignUpForm onSuccess={vi.fn()} />);
-    change('Mot de passe', 'court');
-    fireEvent.blur(screen.getByLabelText('Mot de passe'));
+    change('Password', 'short');
+    fireEvent.blur(screen.getByLabelText('Password'));
     expect(
-      screen.getByText('8 caractères minimum : il en manque 3.'),
+      screen.getByText('8 characters minimum: 3 more needed.'),
     ).toBeTruthy();
   });
 
   it('hints the password rule before any error', () => {
     renderIntl(<SignUpForm onSuccess={vi.fn()} />);
-    expect(screen.getByText('8 caractères minimum')).toBeTruthy();
+    expect(screen.getByText('8 characters minimum')).toBeTruthy();
   });
 
   it('focuses the first invalid field on submit', () => {
     renderIntl(<SignUpForm onSuccess={vi.fn()} />);
-    change('Prénom', 'Camille');
+    change('First name', 'Camille');
     submit();
-    expect(document.activeElement).toBe(screen.getByLabelText('Nom'));
+    expect(document.activeElement).toBe(screen.getByLabelText('Last name'));
     expect(api).not.toHaveBeenCalled();
   });
 
@@ -70,8 +70,8 @@ describe('SignUpForm', () => {
       body: {
         firstName: 'Camille',
         lastName: 'Martin',
-        email: 'camille@exemple.fr',
-        password: 'motdepasse',
+        email: 'camille@example.com',
+        password: 'correct-horse',
       },
     });
   });
@@ -83,14 +83,14 @@ describe('SignUpForm', () => {
     submit();
 
     expect(
-      await screen.findByText('Un compte existe déjà avec cet email.', {
+      await screen.findByText('An account already exists with this email.', {
         exact: false,
       }),
     ).toBeTruthy();
     expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBe(
       'true',
     );
-    const link = screen.getByRole('link', { name: 'Se connecter' });
+    const link = screen.getByRole('link', { name: 'Sign in' });
     // The footer has the same link; the one under Email comes first.
     expect(link.getAttribute('href')).toBe('/login');
   });
@@ -103,7 +103,7 @@ describe('SignUpForm', () => {
     fillAll();
     submit();
 
-    expect(await screen.findByText("Cet email n'est pas valide.")).toBeTruthy();
+    expect(await screen.findByText("This email isn't valid.")).toBeTruthy();
     expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBe(
       'true',
     );
@@ -116,7 +116,7 @@ describe('SignUpForm', () => {
     fillAll();
     submit();
     expect(
-      (await screen.findByRole('button', { name: 'Création…' })).getAttribute(
+      (await screen.findByRole('button', { name: 'Creating…' })).getAttribute(
         'aria-busy',
       ),
     ).toBe('true');
@@ -128,12 +128,12 @@ describe('SignUpForm', () => {
     fillAll();
     submit();
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Le compte n’a pas pu être créé.',
+      'Couldn’t create your account.',
     );
     expect(container.querySelector('form [role="alert"]')).toBeNull();
-    expect((screen.getByLabelText('Prénom') as HTMLInputElement).value).toBe(
-      ' Camille ',
-    );
+    expect(
+      (screen.getByLabelText('First name') as HTMLInputElement).value,
+    ).toBe(' Camille ');
   });
 
   it('retries from the toast with the same fields', async () => {
@@ -143,7 +143,7 @@ describe('SignUpForm', () => {
     renderIntl(<SignUpForm onSuccess={onSuccess} />);
     fillAll();
     submit();
-    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
     expect(api.mock.calls[1]).toEqual(api.mock.calls[0]);

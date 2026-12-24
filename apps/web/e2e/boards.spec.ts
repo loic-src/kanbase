@@ -5,29 +5,29 @@ import { appPage, openAccountMenu, signUp } from './support';
 test('creates a first board, with its description', async ({ page }) => {
   await signUp(page);
   await expect(
-    page.getByRole('heading', { name: 'Créez votre premier tableau' }),
+    page.getByRole('heading', { name: 'Create your first board' }),
   ).toBeVisible();
 
   await appPage(page)
-    .getByRole('button', { name: 'Nouveau tableau' })
+    .getByRole('button', { name: 'New board' })
     .first()
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Nouveau tableau' });
-  await dialog.getByLabel('Titre').fill('Comptabilité 2026');
-  await dialog.getByLabel(/Description/).fill('Factures et notes de frais.');
-  await dialog.getByRole('button', { name: 'Créer le tableau' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New board' });
+  await dialog.getByLabel('Title').fill('Accounts 2026');
+  await dialog.getByLabel(/Description/).fill('Invoices and expenses.');
+  await dialog.getByRole('button', { name: 'Create board' }).click();
 
   await expect(dialog).toBeHidden();
   const tile = page
     .getByRole('main')
     .getByRole('listitem')
-    .filter({ hasText: 'Comptabilité 2026' });
-  await expect(tile).toContainText('Créé le');
-  await expect(tile).toContainText('Factures et notes de frais.');
+    .filter({ hasText: 'Accounts 2026' });
+  await expect(tile).toContainText('Created on');
+  await expect(tile).toContainText('Invoices and expenses.');
 
   await page.reload();
   await expect(
-    page.getByRole('main').getByRole('link', { name: 'Comptabilité 2026' }),
+    page.getByRole('main').getByRole('link', { name: 'Accounts 2026' }),
   ).toBeVisible();
 });
 
@@ -36,34 +36,32 @@ test('creates a board in the color chosen, then shows it checked', async ({
 }) => {
   await signUp(page);
   await appPage(page)
-    .getByRole('button', { name: 'Nouveau tableau' })
+    .getByRole('button', { name: 'New board' })
     .first()
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Nouveau tableau' });
+  const dialog = page.getByRole('dialog', { name: 'New board' });
   await expect(dialog.getByRole('radio', { name: 'Turquoise' })).toBeChecked();
-  await dialog.getByLabel('Titre').fill('Mariage');
-  await dialog.getByRole('radio', { name: 'Rose' }).check();
-  await dialog.getByRole('button', { name: 'Créer le tableau' }).click();
+  await dialog.getByLabel('Title').fill('Wedding');
+  await dialog.getByRole('radio', { name: 'Pink' }).check();
+  await dialog.getByRole('button', { name: 'Create board' }).click();
   await expect(dialog).toBeHidden();
-  await expect(tile(page, 'Mariage')).toHaveAttribute('style', /--board-7/);
+  await expect(tile(page, 'Wedding')).toHaveAttribute('style', /--board-7/);
 
-  await page
-    .getByRole('button', { name: 'Actions du tableau Mariage' })
-    .click();
-  await page.getByRole('menuitem', { name: 'Modifier…' }).click();
-  const edit = page.getByRole('dialog', { name: 'Modifier le tableau' });
-  await expect(edit.getByRole('radio', { name: 'Rose' })).toBeChecked();
-  await edit.getByRole('button', { name: 'Annuler' }).click();
+  await page.getByRole('button', { name: 'Actions for board Wedding' }).click();
+  await page.getByRole('menuitem', { name: 'Edit…' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit board' });
+  await expect(edit.getByRole('radio', { name: 'Pink' })).toBeChecked();
+  await edit.getByRole('button', { name: 'Cancel' }).click();
 
   // The next board is offered the color after pink.
   await appPage(page)
-    .getByRole('button', { name: 'Nouveau tableau' })
+    .getByRole('button', { name: 'New board' })
     .first()
     .click();
   await expect(
     page
-      .getByRole('dialog', { name: 'Nouveau tableau' })
-      .getByRole('radio', { name: 'Gris' }),
+      .getByRole('dialog', { name: 'New board' })
+      .getByRole('radio', { name: 'Gray' }),
   ).toBeChecked();
 });
 
@@ -71,11 +69,11 @@ test('keeps a long title inside its tile', async ({ page }) => {
   await signUp(page);
   const title = 'a'.repeat(100);
   await appPage(page)
-    .getByRole('button', { name: 'Nouveau tableau' })
+    .getByRole('button', { name: 'New board' })
     .first()
     .click();
-  await page.getByLabel('Titre').fill(title);
-  await page.getByRole('button', { name: 'Créer le tableau' }).click();
+  await page.getByLabel('Title').fill(title);
+  await page.getByRole('button', { name: 'Create board' }).click();
 
   const tile = page
     .getByRole('main')
@@ -94,42 +92,42 @@ test('keeps a long title inside its tile', async ({ page }) => {
 test('switches to the dark theme from the account menu', async ({ page }) => {
   await signUp(page);
   const menu = await openAccountMenu(page);
-  await menu.getByRole('menuitemradio', { name: 'Sombre' }).click();
+  await menu.getByRole('menuitemradio', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('a board created in English has English lists', async ({ page }) => {
+test('a board created in French has French lists', async ({ page }) => {
   await signUp(page);
-  await expect(page).toHaveTitle('Mes tableaux · Kanbase');
+  await expect(page).toHaveTitle('My boards · Kanbase');
   const menu = await openAccountMenu(page);
-  await menu.getByRole('menuitem', { name: /Langue/ }).click();
-  await menu.getByRole('menuitemradio', { name: 'English' }).click();
+  await menu.getByRole('menuitem', { name: /Language/ }).click();
+  await menu.getByRole('menuitemradio', { name: 'Français' }).click();
   await page.keyboard.press('Escape');
   // The tab follows the language (the server render is refreshed).
-  await expect(page).toHaveTitle('My boards · Kanbase');
+  await expect(page).toHaveTitle('Mes tableaux · Kanbase');
 
   await appPage(page)
-    .getByRole('button', { name: 'New board' })
+    .getByRole('button', { name: 'Nouveau tableau' })
     .first()
     .click();
-  await page.getByLabel('Title').fill('Launch');
+  await page.getByLabel('Titre').fill('Lancement');
   const created = page.waitForResponse(
     (response) =>
       response.url().endsWith('/api/boards') &&
       response.request().method() === 'POST',
   );
-  await page.getByRole('button', { name: 'Create board' }).click();
+  await page.getByRole('button', { name: 'Créer le tableau' }).click();
   const { id } = (await (await created).json()) as { id: string };
 
   const board = (await (
     await page.request.get(`/api/boards/${id}`)
   ).json()) as BoardDetail;
   expect(board.lists.map((list) => list.title)).toEqual([
-    'To do',
-    'In progress',
-    'Done',
+    'À faire',
+    'En cours',
+    'Terminé',
   ]);
 });
 
@@ -140,7 +138,7 @@ async function createBoard(
   description?: string,
 ): Promise<void> {
   const response = await page.request.post('/api/boards', {
-    data: { title, ...(description && { description }), locale: 'fr' },
+    data: { title, ...(description && { description }), locale: 'en' },
   });
   expect(response.ok()).toBe(true);
 }
@@ -150,90 +148,86 @@ const tile = (page: Page, title: string) =>
 
 test('edits a board from its tile', async ({ page }) => {
   await signUp(page);
-  await createBoard(page, 'Comptabilité 2026', 'Factures.');
+  await createBoard(page, 'Accounts 2026', 'Invoices.');
   await page.reload();
 
   await page
-    .getByRole('button', { name: 'Actions du tableau Comptabilité 2026' })
+    .getByRole('button', { name: 'Actions for board Accounts 2026' })
     .click();
-  await page.getByRole('menuitem', { name: 'Modifier…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Modifier le tableau' });
-  await expect(dialog.getByLabel('Titre')).toBeFocused();
-  await dialog.getByLabel('Titre').fill('Compta 2027');
+  await page.getByRole('menuitem', { name: 'Edit…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit board' });
+  await expect(dialog.getByLabel('Title')).toBeFocused();
+  await dialog.getByLabel('Title').fill('Accounts 2027');
   await dialog.getByLabel(/Description/).fill('');
-  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
 
   await expect(dialog).toBeHidden();
   await expect(
-    page.getByRole('button', { name: 'Actions du tableau Compta 2027' }),
+    page.getByRole('button', { name: 'Actions for board Accounts 2027' }),
   ).toBeFocused();
   await page.reload();
-  await expect(tile(page, 'Compta 2027')).not.toContainText('Factures.');
+  await expect(tile(page, 'Accounts 2027')).not.toContainText('Invoices.');
 });
 
 test('deletes a board after confirming', async ({ page }) => {
   await signUp(page);
-  await createBoard(page, 'Brouillon');
-  await createBoard(page, 'Comptabilité 2026');
+  await createBoard(page, 'Draft');
+  await createBoard(page, 'Accounts 2026');
   await page.reload();
 
-  await page
-    .getByRole('button', { name: 'Actions du tableau Brouillon' })
-    .click();
-  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await page.getByRole('button', { name: 'Actions for board Draft' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
   const dialog = page.getByRole('alertdialog', {
-    name: 'Supprimer le tableau ?',
+    name: 'Delete board?',
   });
-  await expect(dialog).toContainText('«\u00a0Brouillon\u00a0» sera supprimé');
-  await dialog.getByRole('button', { name: 'Supprimer le tableau' }).click();
+  await expect(dialog).toContainText('“Draft” will be deleted');
+  await dialog.getByRole('button', { name: 'Delete board' }).click();
 
   await expect(dialog).toBeHidden();
-  await expect(tile(page, 'Brouillon')).toHaveCount(0);
+  await expect(tile(page, 'Draft')).toHaveCount(0);
   await expect(
-    appPage(page).getByRole('button', { name: 'Nouveau tableau' }),
+    appPage(page).getByRole('button', { name: 'New board' }),
   ).toBeFocused();
   // Radix menu + dialog: the page must take clicks again once both are gone.
   await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none');
   await page.reload();
-  await expect(tile(page, 'Brouillon')).toHaveCount(0);
-  await expect(tile(page, 'Comptabilité 2026')).toHaveCount(1);
+  await expect(tile(page, 'Draft')).toHaveCount(0);
+  await expect(tile(page, 'Accounts 2026')).toHaveCount(1);
 });
 
 test('searches and sorts the boards, keeping the sort', async ({ page }) => {
   await signUp(page);
-  await createBoard(page, 'Site du studio');
-  await createBoard(page, 'Comptabilité 2026', 'Factures et notes de frais.');
-  await createBoard(page, 'Atelier');
+  await createBoard(page, 'Studio website');
+  await createBoard(page, 'Accounts 2026', 'Invoices and expenses.');
+  await createBoard(page, 'Workshop');
   await page.reload();
   const titles = page.getByRole('main').getByRole('list').getByRole('link');
 
-  await page
-    .getByRole('searchbox', { name: 'Rechercher un tableau' })
-    .fill('compta');
-  await expect(titles).toHaveText(['Comptabilité 2026']);
-  await expect(page.getByText('1 sur 3')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search boards' }).fill('accounts');
+  await expect(titles).toHaveText(['Accounts 2026']);
+  await expect(page.getByText('1 of 3')).toBeVisible();
 
-  await page.getByRole('searchbox').fill('devis');
+  await page.getByRole('searchbox').fill('quote');
   await expect(
     page.getByRole('heading', {
-      name: 'Aucun tableau ne correspond à «\u00a0devis\u00a0»',
+      name: 'No board matches “quote”',
     }),
   ).toBeVisible();
   await page.getByRole('searchbox').press('Escape');
   await expect(titles).toHaveCount(3);
 
-  await page.getByRole('button', { name: /Trier/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Nom (A → Z)' }).click();
+  await page.getByRole('button', { name: /Sort:/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Name (A → Z)' }).click();
   await expect(titles).toHaveText([
-    'Atelier',
-    'Comptabilité 2026',
-    'Site du studio',
+    'Accounts 2026',
+    'Studio website',
+    'Workshop',
   ]);
   await page.reload();
   await expect(titles).toHaveText([
-    'Atelier',
-    'Comptabilité 2026',
-    'Site du studio',
+    'Accounts 2026',
+    'Studio website',
+    'Workshop',
   ]);
 });
 
@@ -241,16 +235,16 @@ test('searches and sorts the boards, keeping the sort', async ({ page }) => {
 test.describe('from 1024 px', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  for (const language of ['Français', 'English'] as const) {
+  for (const language of ['English', 'Français'] as const) {
     test(`keeps the header on one line, sorted by name (${language})`, async ({
       page,
     }) => {
       await signUp(page);
-      await createBoard(page, 'Comptabilité 2026');
-      if (language === 'English') {
+      await createBoard(page, 'Accounts 2026');
+      if (language === 'Français') {
         const menu = await openAccountMenu(page);
-        await menu.getByRole('menuitem', { name: /Langue/ }).click();
-        await menu.getByRole('menuitemradio', { name: 'English' }).click();
+        await menu.getByRole('menuitem', { name: /Language/ }).click();
+        await menu.getByRole('menuitemradio', { name: 'Français' }).click();
       }
       await page.evaluate(() =>
         localStorage.setItem('kanbase-boards-sort', 'name'),
@@ -276,17 +270,17 @@ test.describe('from 1024 px', () => {
 test.describe('on a narrow window', () => {
   test.use({ viewport: { width: 900, height: 800 } });
 
-  test('keeps Nouveau tableau beside the title, the search below', async ({
+  test('keeps New board beside the title, the search below', async ({
     page,
   }) => {
     await signUp(page);
-    await createBoard(page, 'Comptabilité 2026');
+    await createBoard(page, 'Accounts 2026');
     await page.reload();
     const title = (await page
-      .getByRole('heading', { name: 'Mes tableaux' })
+      .getByRole('heading', { name: 'My boards' })
       .boundingBox())!;
     const button = (await appPage(page)
-      .getByRole('button', { name: 'Nouveau tableau' })
+      .getByRole('button', { name: 'New board' })
       .boundingBox())!;
     const search = (await page.getByRole('searchbox').boundingBox())!;
     // Same row: their vertical ranges overlap.
@@ -300,7 +294,7 @@ test.describe('on a phone', () => {
 
   test('keeps the title on one line', async ({ page }) => {
     await signUp(page);
-    const title = page.getByRole('heading', { name: 'Mes tableaux' });
+    const title = page.getByRole('heading', { name: 'My boards' });
     // One line of text: the 30 px line height.
     expect((await title.boundingBox())!.height).toBeLessThanOrEqual(30);
   });
@@ -309,12 +303,12 @@ test.describe('on a phone', () => {
     page,
   }) => {
     await signUp(page);
-    await createBoard(page, 'Comptabilité 2026');
+    await createBoard(page, 'Accounts 2026');
     await page.reload();
     const search = page.getByRole('searchbox');
     const box = (await search.boundingBox())!;
     const title = (await page
-      .getByRole('heading', { name: 'Mes tableaux' })
+      .getByRole('heading', { name: 'My boards' })
       .boundingBox())!;
     expect(box.y).toBeGreaterThan(title.y + title.height);
     const scrolls = await page.evaluate(

@@ -16,7 +16,7 @@ const api = vi.mocked(apiFetch);
 const card = (overrides: Partial<BoardCard>): BoardCard => ({
   id: 'c',
   listId: 'l1',
-  title: 'Carte',
+  title: 'Card',
   description: null,
   priority: null,
   dueDate: null,
@@ -28,7 +28,7 @@ const card = (overrides: Partial<BoardCard>): BoardCard => ({
 
 const makeBoard = (cards: BoardCard[]): BoardDetail => ({
   id: 'b1',
-  title: 'Site du studio',
+  title: 'Studio website',
   description: null,
   color: 'TURQUOISE',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -36,7 +36,7 @@ const makeBoard = (cards: BoardCard[]): BoardDetail => ({
     {
       id: 'l1',
       boardId: 'b1',
-      title: 'À faire',
+      title: 'To do',
       position: 1,
       color: 'TURQUOISE',
       cards: cards.filter((c) => c.listId === 'l1'),
@@ -44,7 +44,7 @@ const makeBoard = (cards: BoardCard[]): BoardDetail => ({
     {
       id: 'l2',
       boardId: 'b1',
-      title: 'Terminé',
+      title: 'Done',
       position: 2,
       color: 'ORANGE',
       cards: cards.filter((c) => c.listId === 'l2'),
@@ -52,20 +52,20 @@ const makeBoard = (cards: BoardCard[]): BoardDetail => ({
   ],
 });
 
-const tarifs = card({
+const pricing = card({
   id: 'a',
-  title: 'Page Tarifs, première version',
+  title: 'Pricing page, first version',
   priority: 'MEDIUM',
 });
-const hebergeurs = card({ id: 'b', title: 'Comparer trois hébergeurs' });
+const hebergeurs = card({ id: 'b', title: 'Compare three web hosts' });
 const banniere = card({
   id: 'c',
   listId: 'l2',
-  title: 'Bannière des soldes',
+  title: 'Sale banner',
   priority: 'LOW',
 });
-const actif = card({ id: 'd', title: 'Carte active', archived: false });
-const three = makeBoard([tarifs, hebergeurs, actif, banniere]);
+const active = card({ id: 'd', title: 'Active card', archived: false });
+const three = makeBoard([pricing, hebergeurs, active, banniere]);
 
 let onOpenCard: ReturnType<typeof vi.fn<(id: string) => void>>;
 let onOpenChange: ReturnType<typeof vi.fn<(open: boolean) => void>>;
@@ -88,7 +88,7 @@ const rows = () =>
     .map((row) => row.querySelector('[data-archived-card]')?.textContent);
 const search = () =>
   within(panel()).getByRole<HTMLInputElement>('searchbox', {
-    name: 'Rechercher dans les archives',
+    name: 'Search the archives',
   });
 /** A click as Chrome makes it: the button takes the focus. */
 function press(button: HTMLElement) {
@@ -97,7 +97,7 @@ function press(button: HTMLElement) {
 }
 const restoreButtons = () =>
   within(panel()).getAllByRole<HTMLButtonElement>('button', {
-    name: 'Restaurer',
+    name: 'Restore',
   });
 
 beforeEach(() => {
@@ -112,53 +112,51 @@ describe('ArchivesDrawer', () => {
     expect(panel().getAttribute('aria-labelledby')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Archives 3' })).toBeTruthy();
     expect(rows()).toEqual([
-      'Page Tarifs, première version',
-      'Comparer trois hébergeurs',
-      'Bannière des soldes',
+      'Pricing page, first version',
+      'Compare three web hosts',
+      'Sale banner',
     ]);
   });
 
   it('shows the list and the priority of each card', () => {
     renderIntl(drawer(three));
     const [first, , last] = within(panel()).getAllByRole('listitem');
-    expect(first!.textContent).toContain('Moyenne');
-    expect(first!.textContent).toContain('À faire');
-    expect(last!.textContent).toContain('Basse');
-    expect(last!.textContent).toContain('Terminé');
+    expect(first!.textContent).toContain('Medium');
+    expect(first!.textContent).toContain('To do');
+    expect(last!.textContent).toContain('Low');
+    expect(last!.textContent).toContain('Done');
   });
 
   it('says when there is no archived card, without a search', () => {
-    renderIntl(drawer(makeBoard([actif])));
+    renderIntl(drawer(makeBoard([active])));
     expect(screen.getByRole('heading', { name: 'Archives' })).toBeTruthy();
-    expect(panel().textContent).toContain('Aucune carte archivée');
+    expect(panel().textContent).toContain('No archived card');
     expect(
       within(panel()).queryByRole('searchbox', {
-        name: 'Rechercher dans les archives',
+        name: 'Search the archives',
       }),
     ).toBeNull();
   });
 
   it('searches the archived cards, marking the text found', () => {
     renderIntl(drawer(three));
-    fireEvent.change(search(), { target: { value: 'page' } });
-    expect(rows()).toEqual(['Page Tarifs, première version']);
-    expect(panel().querySelector('mark')?.textContent).toBe('Page');
+    fireEvent.change(search(), { target: { value: 'PAGE' } });
+    expect(rows()).toEqual(['Pricing page, first version']);
+    expect(panel().querySelector('mark')?.textContent).toBe('page');
   });
 
   it('says when the search finds nothing', () => {
     renderIntl(drawer(three));
-    fireEvent.change(search(), { target: { value: 'devis' } });
-    expect(panel().textContent).toContain('Aucun résultat');
-    expect(panel().textContent).toContain(
-      'Aucune carte archivée ne contient « devis ».',
-    );
+    fireEvent.change(search(), { target: { value: 'quote' } });
+    expect(panel().textContent).toContain('No results');
+    expect(panel().textContent).toContain('No archived card contains “quote”.');
   });
 
   it('opens a card from its title', () => {
     renderIntl(drawer(three));
     fireEvent.click(
       within(panel()).getByRole('button', {
-        name: 'Comparer trois hébergeurs',
+        name: 'Compare three web hosts',
       }),
     );
     expect(onOpenCard).toHaveBeenCalledWith('b');
@@ -184,7 +182,7 @@ describe('ArchivesDrawer', () => {
     renderIntl(drawer(three));
     const button = restoreButtons()[0]!;
     fireEvent.click(button);
-    await screen.findByText('La carte n’a pas pu être restaurée.');
+    await screen.findByText('The card couldn’t be restored.');
     await waitFor(() => expect(button.disabled).toBe(false));
   });
 
@@ -194,11 +192,13 @@ describe('ArchivesDrawer', () => {
     press(restoreButtons()[0]!);
     await waitFor(() => expect(api).toHaveBeenCalled());
     rerender(
-      drawer(makeBoard([{ ...tarifs, archived: false }, hebergeurs, banniere])),
+      drawer(
+        makeBoard([{ ...pricing, archived: false }, hebergeurs, banniere]),
+      ),
     );
     await waitFor(() =>
       expect(document.activeElement?.textContent).toBe(
-        'Comparer trois hébergeurs',
+        'Compare three web hosts',
       ),
     );
   });
@@ -206,53 +206,52 @@ describe('ArchivesDrawer', () => {
   it('gives the focus to the search once the last card found is restored', async () => {
     api.mockResolvedValue({});
     const { rerender } = renderIntl(drawer(three));
-    fireEvent.change(search(), { target: { value: 'page' } });
+    fireEvent.change(search(), { target: { value: 'PAGE' } });
     press(restoreButtons()[0]!);
     await waitFor(() => expect(api).toHaveBeenCalled());
     rerender(
-      drawer(makeBoard([{ ...tarifs, archived: false }, hebergeurs, banniere])),
+      drawer(
+        makeBoard([{ ...pricing, archived: false }, hebergeurs, banniere]),
+      ),
     );
-    expect(panel().textContent).toContain('Aucun résultat');
+    expect(panel().textContent).toContain('No results');
     await waitFor(() => expect(document.activeElement).toBe(search()));
   });
 
   it('lets a card leave without fuss when it changed elsewhere', () => {
     const { rerender } = renderIntl(drawer(three));
-    rerender(drawer(makeBoard([tarifs, banniere])));
-    expect(rows()).toEqual([
-      'Page Tarifs, première version',
-      'Bannière des soldes',
-    ]);
+    rerender(drawer(makeBoard([pricing, banniere])));
+    expect(rows()).toEqual(['Pricing page, first version', 'Sale banner']);
   });
 
   it('asks before deleting, without advising to archive', () => {
     renderIntl(drawer(three));
     fireEvent.click(
-      within(panel()).getAllByRole('button', { name: 'Supprimer' })[1]!,
+      within(panel()).getAllByRole('button', { name: 'Delete' })[1]!,
     );
     const dialog = screen.getByRole('alertdialog', {
-      name: 'Supprimer la carte ?',
+      name: 'Delete the card?',
     });
     expect(dialog.textContent).toContain(
-      '« Comparer trois hébergeurs » et sa checklist seront supprimées définitivement.',
+      '“Compare three web hosts” and its checklist will be deleted for good.',
     );
-    expect(dialog.textContent).not.toContain('archivez-la');
+    expect(dialog.textContent).not.toContain('archive it');
   });
 
   it('closes the confirmation once the card is deleted, the focus on the next one', async () => {
     api.mockResolvedValue(undefined);
     const { rerender } = renderIntl(drawer(three));
     fireEvent.click(
-      within(panel()).getAllByRole('button', { name: 'Supprimer' })[1]!,
+      within(panel()).getAllByRole('button', { name: 'Delete' })[1]!,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer la carte' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the card' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/b', { method: 'DELETE' }),
     );
-    rerender(drawer(makeBoard([tarifs, banniere])));
+    rerender(drawer(makeBoard([pricing, banniere])));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() =>
-      expect(document.activeElement?.textContent).toBe('Bannière des soldes'),
+      expect(document.activeElement?.textContent).toBe('Sale banner'),
     );
   });
 
@@ -263,18 +262,18 @@ describe('ArchivesDrawer', () => {
     await waitFor(() => expect(api).toHaveBeenCalled());
     rerender(drawer(makeBoard([hebergeurs, banniere])));
     const remove = within(panel()).getAllByRole('button', {
-      name: 'Supprimer',
+      name: 'Delete',
     })[1]!;
     remove.focus();
     fireEvent.click(remove);
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(remove));
   });
 
   it('clears a filled search with Escape, the archives staying open', () => {
     renderIntl(drawer(three));
-    fireEvent.change(search(), { target: { value: 'page' } });
+    fireEvent.change(search(), { target: { value: 'PAGE' } });
     fireEvent.keyDown(search(), { key: 'Escape' });
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(search().value).toBe('');
@@ -286,12 +285,10 @@ describe('ArchivesDrawer', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('wraps a long search in its « No results » message', () => {
+  it('wraps a long search in its “No results” message', () => {
     renderIntl(drawer(three));
     fireEvent.change(search(), { target: { value: 'x'.repeat(80) } });
-    const message = within(panel()).getByText(
-      /Aucune carte archivée ne contient/,
-    );
+    const message = within(panel()).getByText(/No archived card contains/);
     expect(message.className).toContain('wrap-anywhere');
   });
 
@@ -316,7 +313,9 @@ describe('ArchivesDrawer', () => {
     await waitFor(() => expect(api).toHaveBeenCalled());
     search().focus();
     rerender(
-      drawer(makeBoard([{ ...tarifs, archived: false }, hebergeurs, banniere])),
+      drawer(
+        makeBoard([{ ...pricing, archived: false }, hebergeurs, banniere]),
+      ),
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.activeElement).toBe(search());
@@ -326,11 +325,11 @@ describe('ArchivesDrawer', () => {
     api.mockResolvedValue(undefined);
     const { rerender } = renderIntl(drawer(three));
     fireEvent.click(
-      within(panel()).getAllByRole('button', { name: 'Supprimer' })[1]!,
+      within(panel()).getAllByRole('button', { name: 'Delete' })[1]!,
     );
     // Gone elsewhere (another reload) before the confirmation.
-    rerender(drawer(makeBoard([tarifs, banniere])));
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer la carte' }));
+    rerender(drawer(makeBoard([pricing, banniere])));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the card' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/b', { method: 'DELETE' }),
     );
@@ -343,15 +342,15 @@ describe('ArchivesDrawer', () => {
         makeBoard([
           card({
             id: 'e',
-            title: 'Envoyer le dossier',
-            description: richDoc('Joindre le devis signé'),
+            title: 'Send the file',
+            description: richDoc('Attach the signed quote'),
           }),
         ]),
       ),
     );
-    fireEvent.change(search(), { target: { value: 'devis' } });
-    expect(rows()).toEqual(['Envoyer le dossier']);
-    expect(panel().textContent).toContain('Joindre le devis signé');
-    expect(panel().querySelector('mark')?.textContent).toBe('devis');
+    fireEvent.change(search(), { target: { value: 'quote' } });
+    expect(rows()).toEqual(['Send the file']);
+    expect(panel().textContent).toContain('Attach the signed quote');
+    expect(panel().querySelector('mark')?.textContent).toBe('quote');
   });
 });

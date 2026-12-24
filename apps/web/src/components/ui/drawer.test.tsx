@@ -16,8 +16,8 @@ describe('Drawer', () => {
       <Drawer open onOpenChange={onOpenChange}>
         <DrawerContent>
           <DrawerTitle>Archives</DrawerTitle>
-          <DrawerDescription>Les cartes archivées</DrawerDescription>
-          <button type="button">Restaurer</button>
+          <DrawerDescription>The archived cards</DrawerDescription>
+          <button type="button">Restore</button>
         </DrawerContent>
       </Drawer>,
     );

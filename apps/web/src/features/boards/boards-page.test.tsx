@@ -14,7 +14,7 @@ const api = vi.mocked(apiFetch);
 
 const user = {
   id: 'u1',
-  email: 'camille@exemple.fr',
+  email: 'camille@example.com',
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -55,22 +55,20 @@ describe('BoardsPage', () => {
     answer({
       '/auth/me': user,
       '/boards': [
-        board('b1', 'Ancien', '2026-11-01T10:00:00.000Z'),
-        board('b2', 'Récent', '2026-12-01T10:00:00.000Z'),
+        board('b1', 'Older', '2026-11-01T10:00:00.000Z'),
+        board('b2', 'Recent', '2026-12-01T10:00:00.000Z'),
       ],
     });
     renderIntl(<BoardsPage />);
     const heading = await screen.findByRole('heading', {
-      name: 'Mes tableaux',
+      name: 'My boards',
     });
     expect(heading.parentElement?.textContent).toContain('2');
     const titles = within(await screen.findByRole('list'))
       .getAllByRole('link')
       .map((link) => link.textContent);
-    expect(titles).toEqual(['Récent', 'Ancien']);
-    expect(
-      screen.getByRole('button', { name: 'Nouveau tableau' }),
-    ).toBeTruthy();
+    expect(titles).toEqual(['Recent', 'Older']);
+    expect(screen.getByRole('button', { name: 'New board' })).toBeTruthy();
   });
 
   it('invites to create a first board', async () => {
@@ -78,25 +76,23 @@ describe('BoardsPage', () => {
     renderIntl(<BoardsPage />);
     expect(
       await screen.findByRole('heading', {
-        name: 'Créez votre premier tableau',
+        name: 'Create your first board',
       }),
     ).toBeTruthy();
-    expect(
-      screen.getAllByRole('button', { name: 'Nouveau tableau' }),
-    ).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'New board' })).toHaveLength(
+      2,
+    );
   });
 
   it('opens the new board dialog from the header and the empty state', async () => {
     answer({ '/auth/me': user, '/boards': [] });
     renderIntl(<BoardsPage />);
-    await screen.findByRole('heading', { name: 'Créez votre premier tableau' });
+    await screen.findByRole('heading', { name: 'Create your first board' });
     for (const button of screen.getAllByRole('button', {
-      name: 'Nouveau tableau',
+      name: 'New board',
     })) {
       fireEvent.click(button);
-      expect(
-        screen.getByRole('dialog', { name: 'Nouveau tableau' }),
-      ).toBeTruthy();
+      expect(screen.getByRole('dialog', { name: 'New board' })).toBeTruthy();
       fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
       expect(screen.queryByRole('dialog')).toBeNull();
     }
@@ -107,24 +103,24 @@ describe('BoardsPage', () => {
     api.mockImplementation((path: string, init?: { method?: string }) => {
       if (path === '/auth/me') return Promise.resolve(user);
       if (init?.method === 'POST') {
-        boards = [board('b1', 'Compta', '2026-12-08T10:00:00.000Z')];
+        boards = [board('b1', 'Accounts', '2026-12-08T10:00:00.000Z')];
         return Promise.resolve(boards[0]);
       }
       return Promise.resolve(boards);
     });
     renderIntl(<BoardsPage />);
-    await screen.findByRole('heading', { name: 'Créez votre premier tableau' });
+    await screen.findByRole('heading', { name: 'Create your first board' });
     const [header, empty] = screen.getAllByRole('button', {
-      name: 'Nouveau tableau',
+      name: 'New board',
     });
     fireEvent.click(empty!);
-    fireEvent.change(screen.getByLabelText('Titre'), {
-      target: { value: 'Compta' },
+    fireEvent.change(screen.getByLabelText('Title'), {
+      target: { value: 'Accounts' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Créer le tableau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create board' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(await screen.findByRole('link', { name: 'Compta' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Accounts' })).toBeTruthy();
     expect(document.activeElement).toBe(header);
   });
 
@@ -132,7 +128,7 @@ describe('BoardsPage', () => {
     answer({ '/auth/me': user, '/boards': new TypeError('Failed to fetch') });
     renderIntl(<BoardsPage />);
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Impossible de joindre Kanbase',
+      "Can't reach Kanbase",
     );
   });
 
@@ -146,12 +142,12 @@ describe('BoardsPage', () => {
 
   describe('search and sort', () => {
     const three = [
-      { ...board('b1', 'Site du studio', '2026-12-01T10:00:00.000Z') },
+      { ...board('b1', 'Studio website', '2026-12-01T10:00:00.000Z') },
       {
-        ...board('b2', 'Comptabilité 2026', '2026-11-12T10:00:00.000Z'),
-        description: 'Factures et notes de frais.',
+        ...board('b2', 'Accounts 2026', '2026-11-12T10:00:00.000Z'),
+        description: 'Invoices and expenses.',
       },
-      { ...board('b3', 'Atelier', '2026-10-01T10:00:00.000Z') },
+      { ...board('b3', 'Workshop', '2026-10-01T10:00:00.000Z') },
     ];
     const tiles = () =>
       within(screen.getByRole('list'))
@@ -159,7 +155,7 @@ describe('BoardsPage', () => {
         .map((link) => link.textContent);
     const search = () =>
       screen.getByRole('searchbox', {
-        name: 'Rechercher un tableau',
+        name: 'Search boards',
       });
 
     async function ready() {
@@ -171,48 +167,44 @@ describe('BoardsPage', () => {
     it('offers a search and a sort as soon as there is a board', async () => {
       await ready();
       expect(search()).toBeTruthy();
-      expect(
-        screen.getByRole('button', { name: /Trier : Plus récents/ }),
-      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Sort: Newest/ })).toBeTruthy();
     });
 
     it('offers neither before the first board', async () => {
       answer({ '/auth/me': user, '/boards': [] });
       renderIntl(<BoardsPage />);
       await screen.findByRole('heading', {
-        name: 'Créez votre premier tableau',
+        name: 'Create your first board',
       });
       expect(screen.queryByRole('searchbox')).toBeNull();
-      expect(screen.queryByRole('button', { name: /Trier/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Sort:/ })).toBeNull();
     });
 
     it('filters as one types, counting the matches', async () => {
       await ready();
-      fireEvent.change(search(), { target: { value: 'factures' } });
-      expect(tiles()).toEqual(['Comptabilité 2026']);
-      const heading = screen.getByRole('heading', { name: 'Mes tableaux' });
-      expect(heading.parentElement?.textContent).toContain('1 sur 3');
+      fireEvent.change(search(), { target: { value: 'invoices' } });
+      expect(tiles()).toEqual(['Accounts 2026']);
+      const heading = screen.getByRole('heading', { name: 'My boards' });
+      expect(heading.parentElement?.textContent).toContain('1 of 3');
     });
 
     it('marks the text searched in the titles and descriptions shown', async () => {
       await ready();
       const marks = () =>
         [...document.querySelectorAll('mark')].map((mark) => mark.textContent);
-      fireEvent.change(search(), { target: { value: 'FACTURE' } });
-      expect(marks()).toEqual(['Facture']);
-      fireEvent.change(search(), { target: { value: 'compta' } });
-      expect(marks()).toEqual(['Compta']);
-      expect(tiles()).toEqual(['Comptabilité 2026']);
+      fireEvent.change(search(), { target: { value: 'INVOICE' } });
+      expect(marks()).toEqual(['Invoice']);
+      fireEvent.change(search(), { target: { value: 'accounts' } });
+      expect(marks()).toEqual(['Accounts']);
+      expect(tiles()).toEqual(['Accounts 2026']);
       fireEvent.change(search(), { target: { value: '' } });
       expect(marks()).toEqual([]);
     });
 
     it('clears the search from the field', async () => {
       await ready();
-      fireEvent.change(search(), { target: { value: 'compta' } });
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Effacer la recherche' }),
-      );
+      fireEvent.change(search(), { target: { value: 'accounts' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
       expect((search() as HTMLInputElement).value).toBe('');
       expect(tiles()).toHaveLength(3);
       expect(document.activeElement).toBe(search());
@@ -220,15 +212,15 @@ describe('BoardsPage', () => {
 
     it('says when nothing matches, and offers to clear', async () => {
       await ready();
-      fireEvent.change(search(), { target: { value: 'devis' } });
+      fireEvent.change(search(), { target: { value: 'quote' } });
       expect(
         screen.getByRole('heading', {
-          name: 'Aucun tableau ne correspond à «\u00a0devis\u00a0»',
+          name: 'No board matches “quote”',
         }),
       ).toBeTruthy();
       expect(screen.queryByRole('list')).toBeNull();
       const [, inEmptyState] = screen.getAllByRole('button', {
-        name: 'Effacer la recherche',
+        name: 'Clear search',
       });
       fireEvent.click(inEmptyState!);
       expect(tiles()).toHaveLength(3);
@@ -237,24 +229,16 @@ describe('BoardsPage', () => {
 
     it('sorts by name and keeps the choice', async () => {
       await ready();
-      expect(tiles()).toEqual([
-        'Site du studio',
-        'Comptabilité 2026',
-        'Atelier',
-      ]);
-      fireEvent.keyDown(screen.getByRole('button', { name: /Trier/ }), {
+      expect(tiles()).toEqual(['Studio website', 'Accounts 2026', 'Workshop']);
+      fireEvent.keyDown(screen.getByRole('button', { name: /Sort:/ }), {
         key: 'Enter',
       });
       fireEvent.click(
-        screen.getByRole('menuitemradio', { name: 'Nom (A → Z)' }),
+        screen.getByRole('menuitemradio', { name: 'Name (A → Z)' }),
       );
-      expect(tiles()).toEqual([
-        'Atelier',
-        'Comptabilité 2026',
-        'Site du studio',
-      ]);
+      expect(tiles()).toEqual(['Accounts 2026', 'Studio website', 'Workshop']);
       expect(
-        screen.getByRole('button', { name: /Trier : Nom \(A → Z\)/ }),
+        screen.getByRole('button', { name: /Sort: Name \(A → Z\)/ }),
       ).toBeTruthy();
       expect(localStorage.getItem('kanbase-boards-sort')).toBe('name');
     });
@@ -262,43 +246,39 @@ describe('BoardsPage', () => {
     it('starts with the saved sort', async () => {
       localStorage.setItem('kanbase-boards-sort', 'oldest');
       await ready();
-      expect(tiles()).toEqual([
-        'Atelier',
-        'Comptabilité 2026',
-        'Site du studio',
-      ]);
+      expect(tiles()).toEqual(['Workshop', 'Accounts 2026', 'Studio website']);
     });
   });
 
   describe('board actions', () => {
-    const compta = {
-      ...board('b1', 'Comptabilité 2026', '2026-11-12T10:00:00.000Z'),
-      description: 'Factures.',
+    const accounts = {
+      ...board('b1', 'Accounts 2026', '2026-11-12T10:00:00.000Z'),
+      description: 'Invoices.',
     };
     const openActions = () =>
       fireEvent.keyDown(
         screen.getByRole('button', {
-          name: 'Actions du tableau Comptabilité 2026',
+          name: 'Actions for board Accounts 2026',
         }),
         { key: 'Enter' },
       );
 
     it('edits a board from its tile', async () => {
-      answer({ '/auth/me': user, '/boards': [compta] });
+      answer({ '/auth/me': user, '/boards': [accounts] });
       renderIntl(<BoardsPage />);
       await screen.findByRole('list');
       openActions();
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier…' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Edit…' }));
       const dialog = screen.getByRole('dialog', {
-        name: 'Modifier le tableau',
+        name: 'Edit board',
       });
       expect(
-        (within(dialog).getByLabelText('Titre') as HTMLInputElement).value,
-      ).toBe('Comptabilité 2026');
+        (within(dialog).getByLabelText('Title') as HTMLInputElement).value,
+      ).toBe('Accounts 2026');
     });
 
-    it('deletes a board from its tile, then the focus goes to Nouveau tableau', async () => {
-      let boards: unknown[] = [compta];
+    it('deletes a board from its tile, then the focus goes to New board', async () => {
+      let boards: unknown[] = [accounts];
       api.mockImplementation((path: string, init?: { method?: string }) => {
         if (path === '/auth/me') return Promise.resolve(user);
         if (init?.method === 'DELETE') {
@@ -310,19 +290,19 @@ describe('BoardsPage', () => {
       renderIntl(<BoardsPage />);
       await screen.findByRole('list');
       openActions();
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
       fireEvent.click(
         within(screen.getByRole('alertdialog')).getByRole('button', {
-          name: 'Supprimer le tableau',
+          name: 'Delete board',
         }),
       );
 
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       await screen.findByRole('heading', {
-        name: 'Créez votre premier tableau',
+        name: 'Create your first board',
       });
       const [header] = screen.getAllByRole('button', {
-        name: 'Nouveau tableau',
+        name: 'New board',
       });
       await waitFor(() => expect(document.activeElement).toBe(header));
     });

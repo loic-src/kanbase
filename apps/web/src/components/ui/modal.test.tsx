@@ -9,7 +9,7 @@ function Toast() {
   return (
     <ol data-sonner-toaster="">
       <li>
-        <button type="button">Réessayer</button>
+        <button type="button">Retry</button>
       </li>
     </ol>
   );
@@ -31,12 +31,12 @@ describe('dialogs and toasts', () => {
         <Toast />
         <Modal open onOpenChange={onOpenChange}>
           <ModalContent aria-describedby={undefined}>
-            <ModalTitle>Carte</ModalTitle>
+            <ModalTitle>Card</ModalTitle>
           </ModalContent>
         </Modal>
       </>,
     );
-    await pressOutside(screen.getByText('Réessayer'));
+    await pressOutside(screen.getByText('Retry'));
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
@@ -47,12 +47,12 @@ describe('dialogs and toasts', () => {
         <Toast />
         <Dialog open onOpenChange={onOpenChange}>
           <DialogContent aria-describedby={undefined}>
-            <DialogTitle>Renommer</DialogTitle>
+            <DialogTitle>Rename</DialogTitle>
           </DialogContent>
         </Dialog>
       </>,
     );
-    await pressOutside(screen.getByText('Réessayer'));
+    await pressOutside(screen.getByText('Retry'));
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
@@ -68,7 +68,7 @@ describe('dialogs and toasts', () => {
         </Drawer>
       </>,
     );
-    await pressOutside(screen.getByText('Réessayer'));
+    await pressOutside(screen.getByText('Retry'));
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
@@ -76,15 +76,15 @@ describe('dialogs and toasts', () => {
     const onOpenChange = vi.fn();
     render(
       <>
-        <button type="button">Ailleurs</button>
+        <button type="button">Elsewhere</button>
         <Modal open onOpenChange={onOpenChange}>
           <ModalContent aria-describedby={undefined}>
-            <ModalTitle>Carte</ModalTitle>
+            <ModalTitle>Card</ModalTitle>
           </ModalContent>
         </Modal>
       </>,
     );
-    await pressOutside(screen.getByText('Ailleurs'));
+    await pressOutside(screen.getByText('Elsewhere'));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

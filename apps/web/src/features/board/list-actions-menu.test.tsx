@@ -18,7 +18,7 @@ function setup(
   };
   renderIntl(
     <ListActionsMenu
-      title="En cours"
+      title="In progress"
       color="RED"
       index={1}
       first={props.first ?? false}
@@ -28,7 +28,7 @@ function setup(
     />,
   );
   const button = screen.getByRole('button', {
-    name: 'Actions de la liste En cours',
+    name: 'Actions for list In progress',
   });
   fireEvent.keyDown(button, { key: 'Enter' });
   return { button, ...handlers };
@@ -42,94 +42,94 @@ describe('ListActionsMenu', () => {
   it('offers rename, color, move left or right, delete', () => {
     setup();
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
-      'Renommer…',
-      'CouleurRouge',
-      'Déplacer vers la gauche',
-      'Déplacer vers la droite',
-      'Supprimer la liste',
+      'Rename…',
+      'ColorRed',
+      'Move left',
+      'Move right',
+      'Delete list',
     ]);
-    expect(disabled('Déplacer vers la gauche')).toBeNull();
-    expect(disabled('Déplacer vers la droite')).toBeNull();
+    expect(disabled('Move left')).toBeNull();
+    expect(disabled('Move right')).toBeNull();
   });
 
   it('cannot move the first list left, nor the last right', () => {
     setup({ first: true });
-    expect(disabled('Déplacer vers la gauche')).toBe('true');
-    expect(disabled('Déplacer vers la droite')).toBeNull();
+    expect(disabled('Move left')).toBe('true');
+    expect(disabled('Move right')).toBeNull();
   });
 
   it('cannot move the last list right', () => {
     setup({ last: true });
-    expect(disabled('Déplacer vers la droite')).toBe('true');
+    expect(disabled('Move right')).toBe('true');
   });
 
   it('cannot move while a move is on its way', () => {
     setup({ moving: true });
-    expect(disabled('Déplacer vers la gauche')).toBe('true');
-    expect(disabled('Déplacer vers la droite')).toBe('true');
+    expect(disabled('Move left')).toBe('true');
+    expect(disabled('Move right')).toBe('true');
   });
 
   it('asks to rename or delete, giving the menu button', () => {
     const { button, onRename } = setup();
-    fireEvent.click(item('Renommer…'));
+    fireEvent.click(item('Rename…'));
     expect(onRename).toHaveBeenCalledWith(button);
   });
 
   it('moves without closing the menu', () => {
     const { onMove } = setup();
-    fireEvent.click(item('Déplacer vers la droite'));
+    fireEvent.click(item('Move right'));
     expect(onMove).toHaveBeenCalledWith(1);
-    fireEvent.click(item('Déplacer vers la gauche'));
+    fireEvent.click(item('Move left'));
     expect(onMove).toHaveBeenCalledWith(-1);
     expect(screen.getByRole('menu')).toBeTruthy();
   });
 
   it('asks to delete, giving the menu button', () => {
     const { button, onDelete } = setup();
-    fireEvent.click(item('Supprimer la liste'));
+    fireEvent.click(item('Delete list'));
     expect(onDelete).toHaveBeenCalledWith(button);
   });
 
   describe('color', () => {
-    const line = () => item(/^Couleur/);
+    const line = () => item(/^Color/);
     const openColors = () => fireEvent.click(line());
     const color = (name: string) => screen.getByRole('menuitemradio', { name });
 
     it('shows the current color on its line', () => {
       setup();
-      expect(line().textContent).toBe('CouleurRouge');
+      expect(line().textContent).toBe('ColorRed');
     });
 
     it('opens its own step: back, then the 8 colors, the current one checked and focused', () => {
       setup();
       openColors();
-      expect(item('Retour')).toBeTruthy();
+      expect(item('Back')).toBeTruthy();
       const colors = screen.getAllByRole('menuitemradio');
       expect(colors.map((c) => c.textContent)).toEqual([
         'Turquoise',
-        'Rouge',
+        'Red',
         'Orange',
         'Violet',
-        'Bleu',
-        'Vert',
-        'Rose',
-        'Gris',
+        'Blue',
+        'Green',
+        'Pink',
+        'Gray',
       ]);
-      expect(color('Rouge').getAttribute('aria-checked')).toBe('true');
-      expect(document.activeElement).toBe(color('Rouge'));
+      expect(color('Red').getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(color('Red'));
     });
 
-    it('comes back to the main step, on Couleur', () => {
+    it('comes back to the main step, on Color', () => {
       setup();
       openColors();
-      fireEvent.click(item('Retour'));
+      fireEvent.click(item('Back'));
       expect(document.activeElement).toBe(line());
     });
 
     it('chooses a color and stays open, back on the main step', () => {
       const { onColor } = setup();
       openColors();
-      fireEvent.click(color('Bleu'));
+      fireEvent.click(color('Blue'));
       expect(onColor).toHaveBeenCalledWith('BLUE');
       expect(line()).toBeTruthy();
     });

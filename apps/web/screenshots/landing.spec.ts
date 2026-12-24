@@ -278,8 +278,8 @@ for (const locale of ['fr', 'en'] as const) {
     await ok(
       page.request.post('/api/auth/register', {
         data: {
-          email: `landing.${Date.now()}.${locale}@exemple.fr`,
-          password: 'motdepasse',
+          email: `landing.${Date.now()}.${locale}@example.com`,
+          password: 'correct-horse',
           firstName: 'Camille',
           lastName: 'Martin',
         },

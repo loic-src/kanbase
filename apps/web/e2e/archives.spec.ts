@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { signUp } from './support';
 
 /**
- * A board « Lancement » whose « À faire » holds the given cards, in order,
+ * A board "Launch" whose "To do" holds the given cards, in order,
  * through the API; the board's page is open. Returns the cards' ids.
  */
 async function boardWithCards(page: Page, titles: string[]) {
   const created = await page.request.post('/api/boards', {
-    data: { title: 'Lancement', locale: 'fr' },
+    data: { title: 'Launch', locale: 'en' },
   });
   expect(created.ok()).toBe(true);
   const { id } = (await created.json()) as { id: string };
@@ -37,7 +37,7 @@ async function archive(page: Page, cardId: string) {
 async function openBoard(page: Page, boardId: string) {
   await page.goto(`/boards/${boardId}`);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Lancement' }),
+    page.getByRole('heading', { level: 1, name: 'Launch' }),
   ).toBeVisible();
 }
 
@@ -66,42 +66,39 @@ async function escapeLikeAPerson(page: Page) {
   await page.keyboard.press('Escape');
 }
 const todo = (page: Page) =>
-  page.getByRole('region', { name: 'À faire' }).getByRole('link');
+  page.getByRole('region', { name: 'To do' }).getByRole('link');
 
 test('archives a card from its modal, then restores it to its place', async ({
   page,
 }) => {
   await signUp(page);
   const { boardId } = await boardWithCards(page, [
-    'Réserver la salle',
-    'Envoyer les invitations',
-    'Commander le traiteur',
+    'Book the room',
+    'Send the invitations',
+    'Order the catering',
   ]);
   await openBoard(page, boardId);
   await expect(archivesButton(page)).toHaveText('Archives');
 
-  await page.getByRole('link', { name: 'Envoyer les invitations' }).click();
-  const modal = page.getByRole('dialog', { name: 'Envoyer les invitations' });
-  await modal.getByRole('button', { name: 'Archiver' }).click();
-  await expect(modal.getByText('Cette carte est archivée.')).toBeVisible();
+  await page.getByRole('link', { name: 'Send the invitations' }).click();
+  const modal = page.getByRole('dialog', { name: 'Send the invitations' });
+  await modal.getByRole('button', { name: 'Archive' }).click();
+  await expect(modal.getByText('This card is archived.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(archivesButton(page)).toHaveText('Archives 1');
-  await expect(todo(page)).toHaveText([
-    'Réserver la salle',
-    'Commander le traiteur',
-  ]);
+  await expect(todo(page)).toHaveText(['Book the room', 'Order the catering']);
 
   await archivesButton(page).click();
   await expect(drawer(page)).toBeVisible();
-  await drawer(page).getByRole('button', { name: 'Restaurer' }).click();
-  await expect(drawer(page).getByText('Aucune carte archivée')).toBeVisible();
+  await drawer(page).getByRole('button', { name: 'Restore' }).click();
+  await expect(drawer(page).getByText('No archived card')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(drawer(page)).toBeHidden();
   await expect(archivesButton(page)).toBeFocused();
   await expect(todo(page)).toHaveText([
-    'Réserver la salle',
-    'Envoyer les invitations',
-    'Commander le traiteur',
+    'Book the room',
+    'Send the invitations',
+    'Order the catering',
   ]);
 });
 
@@ -109,52 +106,52 @@ test('opens an archived card over the archives, which stay open', async ({
   page,
 }) => {
   await signUp(page);
-  const { boardId, ids } = await boardWithCards(page, ['Réserver la salle']);
+  const { boardId, ids } = await boardWithCards(page, ['Book the room']);
   await archive(page, ids[0]!);
   await openBoard(page, boardId);
 
   await archivesButton(page).click();
   await focusedIn(page);
-  await drawer(page).getByRole('button', { name: 'Réserver la salle' }).click();
-  const modal = page.getByRole('dialog', { name: 'Réserver la salle' });
-  await expect(modal.getByText('Cette carte est archivée.')).toBeVisible();
+  await drawer(page).getByRole('button', { name: 'Book the room' }).click();
+  const modal = page.getByRole('dialog', { name: 'Book the room' });
+  await expect(modal.getByText('This card is archived.')).toBeVisible();
   await expect(modal).toBeFocused();
   await escapeLikeAPerson(page);
   await expect(modal).toBeHidden();
   await expect(drawer(page)).toBeVisible();
   await expect(
-    drawer(page).getByRole('button', { name: 'Réserver la salle' }),
+    drawer(page).getByRole('button', { name: 'Book the room' }),
   ).toBeFocused();
 });
 
 test('deletes an archived card after asking', async ({ page }) => {
   await signUp(page);
   const { boardId, ids } = await boardWithCards(page, [
-    'Réserver la salle',
-    'Commander le traiteur',
+    'Book the room',
+    'Order the catering',
   ]);
   await archive(page, ids[0]!);
   await archive(page, ids[1]!);
   await openBoard(page, boardId);
 
   await archivesButton(page).click();
-  await drawer(page).getByRole('button', { name: 'Supprimer' }).first().click();
+  await drawer(page).getByRole('button', { name: 'Delete' }).first().click();
   const confirm = page.getByRole('alertdialog', {
-    name: 'Supprimer la carte ?',
+    name: 'Delete the card?',
   });
   await expect(confirm).toContainText(
-    '« Réserver la salle » et sa checklist seront supprimées définitivement.',
+    '“Book the room” and its checklist will be deleted for good.',
   );
-  await confirm.getByRole('button', { name: 'Supprimer la carte' }).click();
+  await confirm.getByRole('button', { name: 'Delete the card' }).click();
   await expect(confirm).toBeHidden();
   await expect(
-    drawer(page).getByRole('button', { name: 'Commander le traiteur' }),
+    drawer(page).getByRole('button', { name: 'Order the catering' }),
   ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(archivesButton(page)).toHaveText('Archives 1');
   await page.reload();
   await archivesButton(page).click();
-  await expect(drawer(page)).not.toContainText('Réserver la salle');
+  await expect(drawer(page)).not.toContainText('Book the room');
 });
 
 test('keeps a long title within the archives on a phone', async ({ page }) => {
@@ -187,7 +184,7 @@ test('opens an archived card from anywhere on its row, but not from its buttons'
   page,
 }) => {
   await signUp(page);
-  const { boardId, ids } = await boardWithCards(page, ['Réserver la salle']);
+  const { boardId, ids } = await boardWithCards(page, ['Book the room']);
   await archive(page, ids[0]!);
   await openBoard(page, boardId);
 
@@ -197,17 +194,17 @@ test('opens an archived card from anywhere on its row, but not from its buttons'
   const row = drawer(page).getByRole('listitem');
   // A click where the list's name shows, under the title (the title's
   // click area covers it: the mouse, not the locator, clicks there).
-  const where = (await row.getByText('À faire').boundingBox())!;
+  const where = (await row.getByText('To do').boundingBox())!;
   await page.mouse.click(where.x + where.width / 2, where.y + where.height / 2);
-  const modal = page.getByRole('dialog', { name: 'Réserver la salle' });
+  const modal = page.getByRole('dialog', { name: 'Book the room' });
   await expect(modal).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`\\?card=${ids[0]}$`));
   await escapeLikeAPerson(page);
   await expect(modal).toBeHidden();
 
-  await row.getByRole('button', { name: 'Supprimer' }).click();
+  await row.getByRole('button', { name: 'Delete' }).click();
   await expect(
-    page.getByRole('alertdialog', { name: 'Supprimer la carte ?' }),
+    page.getByRole('alertdialog', { name: 'Delete the card?' }),
   ).toBeVisible();
   await expect(modal).toBeHidden();
 });

@@ -6,7 +6,9 @@ import { useNotice } from './use-notice';
 function Probe() {
   const notice = useNotice();
   return (
-    <button onClick={() => notice('Cette carte n’existe plus.')}>notice</button>
+    <button onClick={() => notice('This card no longer exists.')}>
+      notice
+    </button>
   );
 }
 
@@ -19,7 +21,7 @@ describe('useNotice', () => {
     renderIntl(<Probe />);
     fireEvent.click(screen.getByRole('button', { name: 'notice' }));
     expect((await screen.findByRole('status')).textContent).toBe(
-      'Cette carte n’existe plus.',
+      'This card no longer exists.',
     );
   });
 
@@ -35,6 +37,6 @@ describe('useNotice', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1500);
     });
-    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+    expect(screen.queryByText('This card no longer exists.')).toBeNull();
   });
 });

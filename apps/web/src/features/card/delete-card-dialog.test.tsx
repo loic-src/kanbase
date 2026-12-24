@@ -18,7 +18,7 @@ function setup() {
   renderIntl(
     <DeleteCardDialog
       boardId="b1"
-      card={{ id: 'c1', title: 'Envoyer le devis' }}
+      card={{ id: 'c1', title: 'Send the quote' }}
       open
       onOpenChange={onOpenChange}
       onLeaving={onLeaving}
@@ -26,8 +26,7 @@ function setup() {
   );
 }
 
-const confirm = () =>
-  screen.getByRole('button', { name: 'Supprimer la carte' });
+const confirm = () => screen.getByRole('button', { name: 'Delete the card' });
 
 beforeEach(() => {
   api.mockReset();
@@ -40,10 +39,10 @@ describe('DeleteCardDialog', () => {
   it('asks first, naming the card', () => {
     setup();
     const dialog = screen.getByRole('alertdialog', {
-      name: 'Supprimer la carte ?',
+      name: 'Delete the card?',
     });
     expect(dialog.textContent).toContain(
-      '« Envoyer le devis » et sa checklist seront supprimées définitivement. Pour la retirer du tableau sans la perdre, archivez-la.',
+      '“Send the quote” and its checklist will be deleted for good. To take it off the board without losing it, archive it.',
     );
   });
 
@@ -51,19 +50,19 @@ describe('DeleteCardDialog', () => {
     renderIntl(
       <DeleteCardDialog
         boardId="b1"
-        card={{ id: 'c1', title: 'Page Tarifs', archived: true }}
+        card={{ id: 'c1', title: 'Pricing page', archived: true }}
         open
         onOpenChange={onOpenChange}
         onLeaving={onLeaving}
       />,
     );
     const dialog = screen.getByRole('alertdialog', {
-      name: 'Supprimer la carte ?',
+      name: 'Delete the card?',
     });
     expect(dialog.textContent).toContain(
-      '« Page Tarifs » et sa checklist seront supprimées définitivement.',
+      '“Pricing page” and its checklist will be deleted for good.',
     );
-    expect(dialog.textContent).not.toContain('archivez-la');
+    expect(dialog.textContent).not.toContain('archive it');
   });
 
   it('gives the focus where it is told once closed', async () => {
@@ -72,7 +71,7 @@ describe('DeleteCardDialog', () => {
     const { rerender } = renderIntl(
       <DeleteCardDialog
         boardId="b1"
-        card={{ id: 'c1', title: 'Page Tarifs', archived: true }}
+        card={{ id: 'c1', title: 'Pricing page', archived: true }}
         open
         onOpenChange={onOpenChange}
         onLeaving={onLeaving}
@@ -82,7 +81,7 @@ describe('DeleteCardDialog', () => {
     rerender(
       <DeleteCardDialog
         boardId="b1"
-        card={{ id: 'c1', title: 'Page Tarifs', archived: true }}
+        card={{ id: 'c1', title: 'Pricing page', archived: true }}
         open={false}
         onOpenChange={onOpenChange}
         onLeaving={onLeaving}
@@ -108,16 +107,14 @@ describe('DeleteCardDialog', () => {
     setup();
     fireEvent.click(confirm());
     await waitFor(() => expect(onLeaving).toHaveBeenCalled());
-    expect(
-      screen.queryByText('La carte n’a pas pu être supprimée.'),
-    ).toBeNull();
+    expect(screen.queryByText('The card couldn’t be deleted.')).toBeNull();
   });
 
   it('stays open with a toast when the network fails', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     setup();
     fireEvent.click(confirm());
-    await screen.findByText('La carte n’a pas pu être supprimée.');
+    await screen.findByText('The card couldn’t be deleted.');
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(confirm().hasAttribute('disabled')).toBe(false);
   });

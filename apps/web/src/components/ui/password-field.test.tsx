@@ -5,50 +5,43 @@ import { PasswordField } from './password-field';
 
 describe('PasswordField', () => {
   it('hides the password at first', () => {
-    renderIntl(<PasswordField label="Mot de passe" />);
-    expect(screen.getByLabelText('Mot de passe').getAttribute('type')).toBe(
+    renderIntl(<PasswordField label="Password" />);
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe(
       'password',
     );
     const toggle = screen.getByRole('button', {
-      name: 'Afficher le mot de passe',
+      name: 'Show password',
     });
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('shows the password, then hides it again', () => {
-    renderIntl(<PasswordField label="Mot de passe" />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Afficher le mot de passe' }),
-    );
+    renderIntl(<PasswordField label="Password" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
 
-    expect(screen.getByLabelText('Mot de passe').getAttribute('type')).toBe(
-      'text',
-    );
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe('text');
     const toggle = screen.getByRole('button', {
-      name: 'Masquer le mot de passe',
+      name: 'Hide password',
     });
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(toggle);
-    expect(screen.getByLabelText('Mot de passe').getAttribute('type')).toBe(
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe(
       'password',
     );
   });
 
   it('keeps the error of a text field', () => {
-    renderIntl(
-      <PasswordField
-        label="Mot de passe"
-        error="Indiquez votre mot de passe."
-      />,
+    renderIntl(<PasswordField label="Password" error="Enter your password." />);
+    expect(screen.getByLabelText('Password').getAttribute('aria-invalid')).toBe(
+      'true',
     );
-    expect(
-      screen.getByLabelText('Mot de passe').getAttribute('aria-invalid'),
-    ).toBe('true');
   });
 
-  it('speaks English in English', () => {
-    renderIntl(<PasswordField label="Password" />, 'en');
-    expect(screen.getByRole('button', { name: 'Show password' })).toBeTruthy();
+  it('speaks French in French', () => {
+    renderIntl(<PasswordField label="Mot de passe" />, 'fr');
+    expect(
+      screen.getByRole('button', { name: 'Afficher le mot de passe' }),
+    ).toBeTruthy();
   });
 });

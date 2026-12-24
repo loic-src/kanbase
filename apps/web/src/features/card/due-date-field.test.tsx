@@ -13,7 +13,7 @@ const api = vi.mocked(apiFetch);
 const card = (dueDate: string | null) => ({
   id: 'c1',
   listId: 'l1',
-  title: 'Envoyer le devis',
+  title: 'Send the quote',
   description: null,
   priority: null,
   dueDate,
@@ -21,12 +21,12 @@ const card = (dueDate: string | null) => ({
   archived: false,
 });
 
-function show(dueDate: string | null, locale: 'fr' | 'en' = 'fr') {
+function show(dueDate: string | null, locale: 'fr' | 'en' = 'en') {
   renderIntl(<DueDateField boardId="b1" card={card(dueDate)} />, locale);
   return screen.getByRole('button', { name: /^(Échéance|Due date)/ });
 }
 
-function open(dueDate: string | null, locale: 'fr' | 'en' = 'fr') {
+function open(dueDate: string | null, locale: 'fr' | 'en' = 'en') {
   const trigger = show(dueDate, locale);
   fireEvent.click(trigger);
   return { trigger, grid: screen.getByRole('grid') };
@@ -51,25 +51,25 @@ afterEach(() => {
 describe('DueDateField', () => {
   it('shows the due date', () => {
     expect(show('2026-12-18T12:00:00.000Z').textContent).toContain(
-      '18 déc. 2026',
+      'Dec 18, 2026',
     );
   });
 
-  it('shows « Aucune échéance » without one, and no Clear button', () => {
-    expect(show(null).textContent).toContain('Aucune échéance');
+  it('shows “No due date” without one, and no Clear button', () => {
+    expect(show(null).textContent).toContain('No due date');
     expect(
-      screen.queryByRole('button', { name: 'Effacer l’échéance' }),
+      screen.queryByRole('button', { name: 'Clear the due date' }),
     ).toBeNull();
   });
 
   it('opens on the due date’s month, weeks starting on Monday in French', () => {
-    const { grid } = open('2027-03-04T12:00:00.000Z');
+    const { grid } = open('2027-03-04T12:00:00.000Z', 'fr');
     expect(grid.getAttribute('aria-label')).toBe('mars 2027');
     expect(grid.querySelector('th')?.textContent).toBe('lu');
   });
 
   it('starts the weeks on Sunday in English', () => {
-    const { grid } = open(null, 'en');
+    const { grid } = open(null);
     expect(grid.getAttribute('aria-label')).toBe('December 2026');
     expect(grid.querySelector('th')?.textContent).toBe('Su');
   });
@@ -88,14 +88,14 @@ describe('DueDateField', () => {
 
   it('jumps to another month and year from the caption', async () => {
     const { grid } = open('2026-12-18T12:00:00.000Z');
-    fireEvent.change(screen.getByRole('combobox', { name: /année/i }), {
+    fireEvent.change(screen.getByRole('combobox', { name: /year/i }), {
       target: { value: '2029' },
     });
-    fireEvent.change(screen.getByRole('combobox', { name: /mois/i }), {
+    fireEvent.change(screen.getByRole('combobox', { name: /month/i }), {
       target: { value: '2' },
     });
     const march = screen.getByRole('grid');
-    expect(march.getAttribute('aria-label')).toBe('mars 2029');
+    expect(march.getAttribute('aria-label')).toBe('March 2029');
     fireEvent.click(day(march, 5));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/c1', {
@@ -108,7 +108,7 @@ describe('DueDateField', () => {
 
   it('offers last year to ten years ahead, and the due date’s year', () => {
     open('2041-06-01T12:00:00.000Z');
-    const years = within(screen.getByRole('combobox', { name: /année/i }))
+    const years = within(screen.getByRole('combobox', { name: /year/i }))
       .getAllByRole('option')
       .map((option) => option.textContent);
     expect(years[0]).toBe('2025');
@@ -117,7 +117,7 @@ describe('DueDateField', () => {
 
   it('clears the due date', async () => {
     show('2026-12-18T12:00:00.000Z');
-    fireEvent.click(screen.getByRole('button', { name: 'Effacer l’échéance' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the due date' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/c1', {
         method: 'PATCH',
@@ -137,7 +137,7 @@ describe('DueDateField', () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     const { grid } = open(null);
     fireEvent.click(day(grid, 21));
-    await screen.findByText('L’échéance de la carte n’a pas pu être changée.');
+    await screen.findByText('The card’s due date couldn’t be changed.');
   });
 
   it('puts the focus on the due day, else on today', async () => {

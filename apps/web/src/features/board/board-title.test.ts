@@ -18,10 +18,10 @@ const json = (status: number, body: unknown) =>
 describe('boardTitle', () => {
   it('asks the API with the session cookie and gives the title', async () => {
     fetchMock.mockResolvedValue(
-      json(200, { id: 'b1', title: 'Site du studio' }),
+      json(200, { id: 'b1', title: 'Studio website' }),
     );
     await expect(boardTitle('b1', 'http://api:3000/v1', 'tok')).resolves.toBe(
-      'Site du studio',
+      'Studio website',
     );
     const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
     expect(String(url)).toBe('http://api:3000/v1/boards/b1');
@@ -45,7 +45,7 @@ describe('boardTitle', () => {
   });
 
   it.each([404, 401, 500])('gives nothing on a %i', async (status) => {
-    fetchMock.mockResolvedValue(json(status, { message: 'Non' }));
+    fetchMock.mockResolvedValue(json(status, { message: 'No' }));
     await expect(boardTitle('b1', 'http://api:3000', 'tok')).resolves.toBe(
       null,
     );

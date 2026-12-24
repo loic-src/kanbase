@@ -15,7 +15,7 @@ const api = vi.mocked(apiFetch);
 
 const camille = {
   id: 'u1',
-  email: 'camille@exemple.fr',
+  email: 'camille@example.com',
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -23,7 +23,7 @@ const camille = {
 const boards = [
   {
     id: 'b1',
-    title: 'Site du studio photo',
+    title: 'Photo studio website',
     description: null,
     color: 'TURQUOISE',
     createdAt: '2026-11-04T10:00:00.000Z',
@@ -40,7 +40,7 @@ function render({ signedIn = true } = {}) {
   });
   return renderIntl(
     <AppShell>
-      <h1>Site du studio photo</h1>
+      <h1>Photo studio website</h1>
     </AppShell>,
   );
 }
@@ -56,7 +56,7 @@ beforeEach(() => {
 describe('AppShell', () => {
   it('shows the page alone until the user is known', () => {
     render({ signedIn: false });
-    expect(screen.getByRole('heading', { name: 'Site du studio photo' }));
+    expect(screen.getByRole('heading', { name: 'Photo studio website' }));
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -65,10 +65,10 @@ describe('AppShell', () => {
     render();
     const nav = await sidebar();
     expect(
-      await within(nav).findByRole('link', { name: 'Site du studio photo' }),
+      await within(nav).findByRole('link', { name: 'Photo studio website' }),
     ).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: 'Déplier la barre latérale' }),
+      screen.queryByRole('button', { name: 'Expand the sidebar' }),
     ).toBeNull();
   });
 
@@ -76,35 +76,35 @@ describe('AppShell', () => {
     render();
     await sidebar();
     const collapse = screen.getByRole('button', {
-      name: 'Replier la barre latérale',
+      name: 'Collapse the sidebar',
     });
     expect(collapse.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(collapse);
     const rail = await sidebar();
     expect(localStorage.getItem(SIDEBAR_KEY)).toBe('collapsed');
     const expand = within(rail).getByRole('button', {
-      name: 'Déplier la barre latérale',
+      name: 'Expand the sidebar',
     });
     expect(
-      (await within(rail).findByRole('link', { name: 'Site du studio photo' }))
+      (await within(rail).findByRole('link', { name: 'Photo studio website' }))
         .textContent,
-    ).toBe('SS');
+    ).toBe('PS');
     expect(expand.getAttribute('aria-expanded')).toBe('false');
     await waitFor(() => expect(document.activeElement).toBe(expand));
 
     fireEvent.click(expand);
     expect(
       await within(await sidebar()).findByRole('link', {
-        name: /^Mes tableaux/,
+        name: /^My boards/,
       }),
     ).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: 'Déplier la barre latérale' }),
+      screen.queryByRole('button', { name: 'Expand the sidebar' }),
     ).toBeNull();
     expect(localStorage.getItem(SIDEBAR_KEY)).toBe('open');
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Replier la barre latérale' }),
+        screen.getByRole('button', { name: 'Collapse the sidebar' }),
       ),
     );
   });
@@ -114,21 +114,21 @@ describe('AppShell', () => {
     render();
     const rail = await sidebar();
     expect(
-      within(rail).getByRole('button', { name: 'Déplier la barre latérale' }),
+      within(rail).getByRole('button', { name: 'Expand the sidebar' }),
     ).toBeTruthy();
     expect(
-      within(rail).queryByRole('button', { name: 'Replier la barre latérale' }),
+      within(rail).queryByRole('button', { name: 'Collapse the sidebar' }),
     ).toBeNull();
   });
 
   it('opens the menu on a phone, closed once a board is chosen', async () => {
     render();
-    const menu = await screen.findByRole('button', { name: 'Ouvrir le menu' });
+    const menu = await screen.findByRole('button', { name: 'Open the menu' });
     fireEvent.click(menu);
     const dialog = await screen.findByRole('dialog', { name: 'Menu' });
     fireEvent.click(
       await within(dialog).findByRole('link', {
-        name: 'Site du studio photo',
+        name: 'Photo studio website',
       }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -137,11 +137,11 @@ describe('AppShell', () => {
   it('closes the phone menu with its button', async () => {
     render();
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Ouvrir le menu' }),
+      await screen.findByRole('button', { name: 'Open the menu' }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Menu' });
     fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Fermer le menu' }),
+      within(dialog).getByRole('button', { name: 'Close the menu' }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -149,11 +149,11 @@ describe('AppShell', () => {
   it('keeps the phone menu open on Escape in its search', async () => {
     render();
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Ouvrir le menu' }),
+      await screen.findByRole('button', { name: 'Open the menu' }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Menu' });
     fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Rechercher un tableau' }),
+      within(dialog).getByRole('button', { name: 'Search for a board' }),
     );
     fireEvent.keyDown(within(dialog).getByRole('searchbox'), {
       key: 'Escape',

@@ -33,42 +33,6 @@ test.describe('with a French browser', () => {
     await page.goto('/');
     await expect(page.getByText(FRENCH)).toBeVisible();
   });
-
-  test('switches to English from the account menu, at once, and remembers it', async ({
-    page,
-  }) => {
-    await signUp(page);
-    const url = page.url();
-    // Lost if the page reloaded or navigated.
-    await page.evaluate(() => {
-      (window as unknown as { marker: boolean }).marker = true;
-    });
-
-    const menu = await openAccountMenu(page);
-    await menu.getByRole('menuitem', { name: /Langue/ }).click();
-    await menu.getByRole('menuitemradio', { name: 'English' }).click();
-    // The menu stays open, back on its main view, already in English.
-    await expect(
-      menu.getByRole('menuitem', { name: /Language.*English/ }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    await expect(
-      page.getByRole('heading', { name: 'My boards' }),
-    ).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    expect(page.url()).toBe(url);
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { marker?: boolean }).marker,
-      ),
-    ).toBe(true);
-
-    await page.reload();
-    await expect(
-      page.getByRole('heading', { name: 'My boards' }),
-    ).toBeVisible();
-  });
 });
 
 test.describe('with an English browser', () => {
@@ -82,6 +46,42 @@ test.describe('with an English browser', () => {
       'content',
       'A kanban to organize your personal and freelance projects.',
     );
+  });
+
+  test('switches to French from the account menu, at once, and remembers it', async ({
+    page,
+  }) => {
+    await signUp(page);
+    const url = page.url();
+    // Lost if the page reloaded or navigated.
+    await page.evaluate(() => {
+      (window as unknown as { marker: boolean }).marker = true;
+    });
+
+    const menu = await openAccountMenu(page);
+    await menu.getByRole('menuitem', { name: /Language/ }).click();
+    await menu.getByRole('menuitemradio', { name: 'Français' }).click();
+    // The menu stays open, back on its main view, already in French.
+    await expect(
+      menu.getByRole('menuitem', { name: /Langue.*Français/ }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await expect(
+      page.getByRole('heading', { name: 'Mes tableaux' }),
+    ).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    expect(page.url()).toBe(url);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { marker?: boolean }).marker,
+      ),
+    ).toBe(true);
+
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { name: 'Mes tableaux' }),
+    ).toBeVisible();
   });
 });
 

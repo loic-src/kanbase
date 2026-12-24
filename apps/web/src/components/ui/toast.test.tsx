@@ -7,9 +7,9 @@ function setup() {
   const onClose = vi.fn();
   render(
     <FailureToast
-      message="La liste n’a pas pu être ajoutée."
-      retryLabel="Réessayer"
-      closeLabel="Fermer"
+      message="The list couldn’t be added."
+      retryLabel="Retry"
+      closeLabel="Close"
       onRetry={onRetry}
       onClose={onClose}
     />,
@@ -21,20 +21,20 @@ describe('FailureToast', () => {
   it('is announced as an alert, with its message', () => {
     setup();
     expect(screen.getByRole('alert').textContent).toContain(
-      'La liste n’a pas pu être ajoutée.',
+      'The list couldn’t be added.',
     );
   });
 
   it('retries', () => {
     const { onRetry, onClose } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
   });
 
   it('closes', () => {
     const { onRetry, onClose } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onRetry).not.toHaveBeenCalled();
   });
@@ -42,9 +42,9 @@ describe('FailureToast', () => {
 
 describe('InfoToast', () => {
   it('is announced as a status, with its message and no button', () => {
-    render(<InfoToast message="Cette carte n’existe plus." />);
+    render(<InfoToast message="This card no longer exists." />);
     expect(screen.getByRole('status').textContent).toBe(
-      'Cette carte n’existe plus.',
+      'This card no longer exists.',
     );
     expect(screen.queryByRole('button')).toBeNull();
   });

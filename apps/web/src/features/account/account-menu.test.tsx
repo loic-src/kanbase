@@ -20,13 +20,13 @@ const changeLocale = vi.fn();
 
 const camille: User = {
   id: 'u1',
-  email: 'camille.martin@exemple.fr',
+  email: 'camille.martin@example.com',
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
 };
 
-function open(name = 'Compte de Camille Martin') {
+function open(name = 'Account of Camille Martin') {
   fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' });
 }
 
@@ -41,7 +41,7 @@ describe('AccountMenu', () => {
   it('shows the initials on a button named after the user', () => {
     renderIntl(<AccountMenu user={camille} />);
     const button = screen.getByRole('button', {
-      name: 'Compte de Camille Martin',
+      name: 'Account of Camille Martin',
     });
     expect(button.textContent).toContain('CM');
   });
@@ -53,20 +53,27 @@ describe('AccountMenu', () => {
       </TooltipProvider>,
     );
     const button = screen.getByRole('button', {
-      name: 'Compte de Camille Martin',
+      name: 'Account of Camille Martin',
     });
     expect(button.textContent).toBe('CM');
     open();
-    expect(await screen.findByText('camille.martin@exemple.fr')).toBeTruthy();
+    expect(await screen.findByText('camille.martin@example.com')).toBeTruthy();
   });
 
   it('uses the email for an account without names', () => {
     renderIntl(
       <AccountMenu
-        user={{ ...camille, firstName: '', lastName: '', email: 'zoe@x.fr' }}
+        user={{
+          ...camille,
+          firstName: '',
+          lastName: '',
+          email: 'zoe@example.com',
+        }}
       />,
     );
-    const button = screen.getByRole('button', { name: 'Compte de zoe@x.fr' });
+    const button = screen.getByRole('button', {
+      name: 'Account of zoe@example.com',
+    });
     expect(button.textContent).toContain('Z');
   });
 
@@ -75,7 +82,7 @@ describe('AccountMenu', () => {
     open();
     const menu = screen.getByRole('menu');
     expect(menu.textContent).toContain('Camille Martin');
-    expect(menu.textContent).toContain('camille.martin@exemple.fr');
+    expect(menu.textContent).toContain('camille.martin@example.com');
   });
 
   it('follows the system theme until another is chosen', () => {
@@ -83,18 +90,18 @@ describe('AccountMenu', () => {
     open();
     expect(
       screen
-        .getByRole('menuitemradio', { name: 'Système' })
+        .getByRole('menuitemradio', { name: 'System' })
         .getAttribute('aria-checked'),
     ).toBe('true');
 
     // A segmented control: the chosen option is raised, without a check.
     expect(
       screen
-        .getByRole('menuitemradio', { name: 'Système' })
+        .getByRole('menuitemradio', { name: 'System' })
         .querySelector('svg'),
     ).toBeNull();
 
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Sombre' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
 
     expect(localStorage.getItem('kanbase-theme')).toBe('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
@@ -103,64 +110,62 @@ describe('AccountMenu', () => {
   it('switches the language from its own step', () => {
     renderIntl(<AccountMenu user={camille} />);
     open();
-    const row = screen.getByRole('menuitem', { name: /Langue/ });
-    expect(row.textContent).toContain('Français');
+    const row = screen.getByRole('menuitem', { name: /Language/ });
+    expect(row.textContent).toContain('English');
 
     fireEvent.click(row);
-    expect(screen.getByRole('menuitem', { name: 'Retour' })).toBeTruthy();
-    const french = screen.getByRole('menuitemradio', { name: 'Français' });
-    expect(french.getAttribute('aria-checked')).toBe('true');
-    expect(french.getAttribute('lang')).toBe('fr');
+    expect(screen.getByRole('menuitem', { name: 'Back' })).toBeTruthy();
     const english = screen.getByRole('menuitemradio', { name: 'English' });
+    expect(english.getAttribute('aria-checked')).toBe('true');
     expect(english.getAttribute('lang')).toBe('en');
+    const french = screen.getByRole('menuitemradio', { name: 'Français' });
+    expect(french.getAttribute('lang')).toBe('fr');
 
-    fireEvent.click(english);
-    expect(changeLocale).toHaveBeenCalledWith('en');
+    fireEvent.click(french);
+    expect(changeLocale).toHaveBeenCalledWith('fr');
     // Back on the main menu, still open, to see it change at once.
-    expect(screen.queryByRole('menuitemradio', { name: 'English' })).toBeNull();
     expect(
-      screen.getByRole('menuitem', { name: 'Se déconnecter' }),
-    ).toBeTruthy();
+      screen.queryByRole('menuitemradio', { name: 'Français' }),
+    ).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeTruthy();
   });
 
-  it('puts the focus on the chosen language, then back on Langue', () => {
+  it('puts the focus on the chosen language, then back on Language', () => {
     renderIntl(<AccountMenu user={camille} />);
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: /Langue/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Language/ }));
     expect(document.activeElement).toBe(
-      screen.getByRole('menuitemradio', { name: 'Français' }),
+      screen.getByRole('menuitemradio', { name: 'English' }),
     );
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Retour' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Back' }));
     expect(document.activeElement).toBe(
-      screen.getByRole('menuitem', { name: /Langue/ }),
+      screen.getByRole('menuitem', { name: /Language/ }),
     );
   });
 
-  it('puts the focus back on Langue after choosing a language', () => {
+  it('puts the focus back on Language after choosing a language', () => {
     renderIntl(<AccountMenu user={camille} />);
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: /Langue/ }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Language/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Français' }));
     expect(document.activeElement).toBe(
-      screen.getByRole('menuitem', { name: /Langue/ }),
+      screen.getByRole('menuitem', { name: /Language/ }),
     );
   });
 
   it('comes back from the language step', () => {
     renderIntl(<AccountMenu user={camille} />);
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: /Langue/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Retour' }));
-    expect(
-      screen.getByRole('menuitem', { name: 'Se déconnecter' }),
-    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Language/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Back' }));
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeTruthy();
   });
 
   it('signs out', async () => {
     api.mockResolvedValue(undefined);
     renderIntl(<AccountMenu user={camille} />);
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Se déconnecter' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/auth/logout', { method: 'POST' }),
     );
@@ -170,9 +175,9 @@ describe('AccountMenu', () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     renderIntl(<AccountMenu user={camille} />);
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Se déconnecter' }));
-    await screen.findByText('La déconnexion n’a pas abouti.');
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
+    await screen.findByText('Couldn’t sign out.');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() =>
       expect(
         api.mock.calls.filter(([path]) => path === '/auth/logout'),

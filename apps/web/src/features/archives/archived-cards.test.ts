@@ -7,7 +7,7 @@ import { archivedCards } from './archived-cards';
 const card = (overrides: Partial<BoardCard>): BoardCard => ({
   id: 'c',
   listId: 'l1',
-  title: 'Carte',
+  title: 'Card',
   description: null,
   priority: null,
   dueDate: null,
@@ -21,13 +21,13 @@ const board = (
   lists: Array<{ id: string; cards: BoardCard[] }>,
 ): BoardDetail => ({
   id: 'b1',
-  title: 'Site',
+  title: 'Website',
   description: null,
   color: 'TURQUOISE',
   createdAt: '2026-12-01T10:00:00.000Z',
   lists: lists.map((list, index) => ({
     boardId: 'b1',
-    title: `Liste ${index + 1}`,
+    title: `List ${index + 1}`,
     position: index + 1,
     color: 'RED',
     ...list,
@@ -55,7 +55,7 @@ describe('archivedCards', () => {
 
   it('gives each card its list', () => {
     const shown = board([{ id: 'l1', cards: [card({ id: 'a' })] }]);
-    expect(archivedCards(shown, '')[0]!.list.title).toBe('Liste 1');
+    expect(archivedCards(shown, '')[0]!.list.title).toBe('List 1');
   });
 
   it('finds the query in the title, case and accents ignored', () => {
@@ -63,13 +63,13 @@ describe('archivedCards', () => {
       {
         id: 'l1',
         cards: [
-          card({ id: 'a', title: 'Page Tarifs, première version' }),
-          card({ id: 'b', title: 'Comparer trois hébergeurs' }),
+          card({ id: 'a', title: 'Café page, first version' }),
+          card({ id: 'b', title: 'Compare three web hosts' }),
         ],
       },
     ]);
     expect(ids(shown, 'PAGE')).toEqual(['a']);
-    expect(ids(shown, 'premiere')).toEqual(['a']);
+    expect(ids(shown, 'cafe')).toEqual(['a']);
   });
 
   it('finds the query in the description too', () => {
@@ -79,13 +79,13 @@ describe('archivedCards', () => {
         cards: [
           card({
             id: 'a',
-            title: 'Envoyer',
-            description: richDoc('devis client'),
+            title: 'Send',
+            description: richDoc('client quote'),
           }),
-          card({ id: 'b', title: 'Autre' }),
+          card({ id: 'b', title: 'Other' }),
         ],
       },
     ]);
-    expect(ids(shown, 'devis')).toEqual(['a']);
+    expect(ids(shown, 'quote')).toEqual(['a']);
   });
 });

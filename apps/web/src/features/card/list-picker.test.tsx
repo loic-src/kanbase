@@ -21,26 +21,26 @@ const list = (id: string, title: string, boardId = 'b1') => ({
 });
 const board: BoardDetail = {
   id: 'b1',
-  title: 'Site du studio',
+  title: 'Studio website',
   description: null,
   color: 'TURQUOISE',
   createdAt: '2026-12-01T10:00:00.000Z',
-  lists: [list('l1', 'À faire'), list('l2', 'En cours'), list('l3', 'Terminé')],
+  lists: [list('l1', 'To do'), list('l2', 'In progress'), list('l3', 'Done')],
 } as BoardDetail;
 const other = {
   id: 'b2',
-  title: 'Comptabilité 2026',
+  title: 'Accounts 2026',
   description: null,
   color: 'RED',
   createdAt: '2026-12-03T10:00:00.000Z',
-  lists: [list('l8', 'À traiter', 'b2'), list('l9', 'En cours', 'b2')],
+  lists: [list('l8', 'To sort', 'b2'), list('l9', 'In progress', 'b2')],
 };
 const boards = [
   { ...board, lists: undefined },
   { ...other, lists: undefined },
   {
     id: 'b3',
-    title: 'Mariage Durand',
+    title: 'Durand wedding',
     description: null,
     color: 'BLUE',
     createdAt: '2026-12-05T10:00:00.000Z',
@@ -49,7 +49,7 @@ const boards = [
 const card = {
   id: 'c1',
   listId: 'l1',
-  title: 'Envoyer le devis',
+  title: 'Send the quote',
   description: null,
   priority: null,
   dueDate: null,
@@ -72,7 +72,7 @@ const onLeaving = vi.fn(() => stay);
 
 function open() {
   renderIntl(<ListPicker board={board} card={card} onLeaving={onLeaving} />);
-  const button = screen.getByRole('button', { name: /^Liste/ });
+  const button = screen.getByRole('button', { name: /^List/ });
   fireEvent.keyDown(button, { key: 'Enter' });
   return button;
 }
@@ -91,29 +91,29 @@ beforeEach(() => {
 describe('ListPicker', () => {
   it('shows the card’s list', () => {
     renderIntl(<ListPicker board={board} card={card} onLeaving={onLeaving} />);
-    expect(
-      screen.getByRole('button', { name: /^Liste/ }).textContent,
-    ).toContain('À faire');
+    expect(screen.getByRole('button', { name: /^List/ }).textContent).toContain(
+      'To do',
+    );
   });
 
-  it('offers the board’s lists, the current one checked, then « Autre tableau… »', () => {
+  it('offers the board’s lists, the current one checked, then “Other board…”', () => {
     open();
     expect(
       screen.getAllByRole('menuitemradio').map((item) => item.textContent),
-    ).toEqual(['À faire', 'En cours', 'Terminé']);
+    ).toEqual(['To do', 'In progress', 'Done']);
     expect(
       screen
-        .getByRole('menuitemradio', { name: 'À faire' })
+        .getByRole('menuitemradio', { name: 'To do' })
         .getAttribute('aria-checked'),
     ).toBe('true');
     expect(
-      screen.getByRole('menuitem', { name: 'Autre tableau…' }),
+      screen.getByRole('menuitem', { name: 'Other board…' }),
     ).toBeDefined();
   });
 
   it('moves the card to the bottom of another list of the board', async () => {
     open();
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'En cours' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'In progress' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/c1', {
         method: 'PATCH',
@@ -125,15 +125,15 @@ describe('ListPicker', () => {
 
   it('sends nothing for the current list', () => {
     open();
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'À faire' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'To do' }));
     expect(patches()).toHaveLength(0);
   });
 
   it('lists the other boards, newest first, with a search', async () => {
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Autre tableau…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Other board…' }));
     const search = await screen.findByRole('searchbox', {
-      name: 'Rechercher un tableau',
+      name: 'Search for a board',
     });
     await waitFor(() => expect(document.activeElement).toBe(search));
     await waitFor(() =>
@@ -142,38 +142,40 @@ describe('ListPicker', () => {
           .getAllByRole('menuitem')
           .slice(1)
           .map((item) => item.textContent),
-      ).toEqual(['Mariage Durand', 'Comptabilité 2026']),
+      ).toEqual(['Durand wedding', 'Accounts 2026']),
     );
-    fireEvent.change(search, { target: { value: 'comptabilite' } });
+    fireEvent.change(search, { target: { value: 'accounts' } });
     expect(
       within(menu())
         .getAllByRole('menuitem')
         .slice(1)
         .map((item) => item.textContent),
-    ).toEqual(['Comptabilité 2026']);
+    ).toEqual(['Accounts 2026']);
   });
 
   it('shows a board’s lists, and goes back to the boards', async () => {
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Autre tableau…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Other board…' }));
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Comptabilité 2026' }),
+      await screen.findByRole('menuitem', { name: 'Accounts 2026' }),
     );
-    await screen.findByRole('menuitem', { name: 'À traiter' });
+    await screen.findByRole('menuitem', { name: 'To sort' });
     expect(api).toHaveBeenCalledWith('/boards/b2', expect.anything());
     fireEvent.click(
-      screen.getByRole('menuitem', { name: 'Retour aux tableaux' }),
+      screen.getByRole('menuitem', { name: 'Back to the boards' }),
     );
-    await screen.findByRole('searchbox', { name: 'Rechercher un tableau' });
+    await screen.findByRole('searchbox', { name: 'Search for a board' });
   });
 
   it('moves the card to another board, and says so', async () => {
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Autre tableau…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Other board…' }));
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Comptabilité 2026' }),
+      await screen.findByRole('menuitem', { name: 'Accounts 2026' }),
     );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'En cours' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'In progress' }),
+    );
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/c1', {
         method: 'PATCH',
@@ -181,18 +183,20 @@ describe('ListPicker', () => {
       }),
     );
     expect(onLeaving).toHaveBeenCalledTimes(1);
-    await screen.findByText('Carte déplacée vers Comptabilité 2026 · En cours');
+    await screen.findByText('Card moved to Accounts 2026 · In progress');
   });
 
   it('says the card stays when its move to another board fails', async () => {
     answer(() => Promise.reject(new TypeError('Failed to fetch')));
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Autre tableau…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Other board…' }));
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Comptabilité 2026' }),
+      await screen.findByRole('menuitem', { name: 'Accounts 2026' }),
     );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'En cours' }));
-    await screen.findByText('La carte n’a pas pu être déplacée.');
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'In progress' }),
+    );
+    await screen.findByText('The card couldn’t be moved.');
     expect(onLeaving).toHaveBeenCalledTimes(1);
     expect(stay).toHaveBeenCalledTimes(1);
   });
@@ -200,7 +204,7 @@ describe('ListPicker', () => {
   it('says so in a toast when the network fails', async () => {
     answer(() => Promise.reject(new TypeError('Failed to fetch')));
     open();
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Terminé' }));
-    await screen.findByText('La carte n’a pas pu être déplacée.');
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Done' }));
+    await screen.findByText('The card couldn’t be moved.');
   });
 });

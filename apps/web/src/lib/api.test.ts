@@ -46,14 +46,14 @@ describe('apiFetch', () => {
   it('sends a body as JSON', async () => {
     const fetchMock = stubFetch(json({ id: '1' }, 201));
 
-    await apiFetch('/boards', { method: 'POST', body: { title: 'Perso' } });
+    await apiFetch('/boards', { method: 'POST', body: { title: 'Personal' } });
 
     const init = fetchMock.mock.calls[0]![1]!;
     expect(init.method).toBe('POST');
     expect(new Headers(init.headers).get('content-type')).toBe(
       'application/json',
     );
-    expect(init.body).toBe('{"title":"Perso"}');
+    expect(init.body).toBe('{"title":"Personal"}');
   });
 
   it('returns undefined for 204 No Content', async () => {

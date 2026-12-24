@@ -9,16 +9,16 @@ test('shows the landing page, with its board, to a visitor', async ({
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Voyez la suite, d’un coup d’œil.',
+      name: "Know what's next, at a glance.",
     }),
   ).toBeVisible();
-  const shot = page.getByRole('img', { name: /^Un tableau Kanbase/ }).first();
+  const shot = page.getByRole('img', { name: /^A Kanbase board/ }).first();
   await expect(shot).toBeVisible();
   // Loaded, not a broken picture.
   expect(
     await shot.evaluate((img: HTMLImageElement) => img.naturalWidth),
   ).toBeGreaterThan(0);
-  await page.getByRole('link', { name: 'Créer un compte' }).click();
+  await page.getByRole('link', { name: 'Create an account' }).click();
   await expect(page).toHaveURL('/signup');
 });
 
@@ -98,11 +98,11 @@ test('on a phone, the landing page fits the screen, its board still legible', as
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
   const signUpLink = (await page
-    .getByRole('link', { name: 'Créer un compte' })
+    .getByRole('link', { name: 'Create an account' })
     .boundingBox())!;
   expect(signUpLink.x + signUpLink.width).toBeLessThanOrEqual(390);
   // Shown at least at 640 px wide (cropped), not shrunk to the screen.
-  const shot = page.getByRole('img', { name: /^Un tableau Kanbase/ }).first();
+  const shot = page.getByRole('img', { name: /^A Kanbase board/ }).first();
   expect((await shot.boundingBox())!.width).toBeGreaterThanOrEqual(640);
 });
 

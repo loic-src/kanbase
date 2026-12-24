@@ -6,20 +6,20 @@ import { ColorSwatches } from './color-swatches';
 
 const names: Record<Color, string> = {
   TURQUOISE: 'Turquoise',
-  RED: 'Rouge',
+  RED: 'Red',
   ORANGE: 'Orange',
   VIOLET: 'Violet',
-  BLUE: 'Bleu',
-  GREEN: 'Vert',
-  PINK: 'Rose',
-  GRAY: 'Gris',
+  BLUE: 'Blue',
+  GREEN: 'Green',
+  PINK: 'Pink',
+  GRAY: 'Gray',
 };
 
 function Picker({ initial }: { initial: Color }) {
   const [value, setValue] = useState(initial);
   return (
     <ColorSwatches
-      label="Couleur"
+      label="Color"
       value={value}
       onChange={setValue}
       names={names}
@@ -33,17 +33,17 @@ const swatch = (name: string) =>
 describe('ColorSwatches', () => {
   it('is a group of 8 radios named by their color, the chosen one checked', () => {
     render(<Picker initial="BLUE" />);
-    expect(screen.getByRole('group', { name: 'Couleur' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Color' })).toBeTruthy();
     expect(screen.getAllByRole('radio')).toHaveLength(8);
-    expect(swatch('Bleu').checked).toBe(true);
-    expect(swatch('Vert').checked).toBe(false);
+    expect(swatch('Blue').checked).toBe(true);
+    expect(swatch('Green').checked).toBe(false);
   });
 
   it('checks a color on click', () => {
     render(<Picker initial="BLUE" />);
-    fireEvent.click(swatch('Rose'));
-    expect(swatch('Rose').checked).toBe(true);
-    expect(swatch('Bleu').checked).toBe(false);
+    fireEvent.click(swatch('Pink'));
+    expect(swatch('Pink').checked).toBe(true);
+    expect(swatch('Blue').checked).toBe(false);
   });
 
   it('is one tab stop: the radios share one name', () => {
@@ -57,15 +57,15 @@ describe('ColorSwatches', () => {
 
   it('moves the choice and the focus with the arrows, round the ends', () => {
     render(<Picker initial="GRAY" />);
-    swatch('Gris').focus();
-    fireEvent.keyDown(swatch('Gris'), { key: 'ArrowRight' });
+    swatch('Gray').focus();
+    fireEvent.keyDown(swatch('Gray'), { key: 'ArrowRight' });
     expect(swatch('Turquoise').checked).toBe(true);
     expect(document.activeElement).toBe(swatch('Turquoise'));
     fireEvent.keyDown(swatch('Turquoise'), { key: 'ArrowUp' });
-    expect(swatch('Gris').checked).toBe(true);
-    fireEvent.keyDown(swatch('Gris'), { key: 'ArrowLeft' });
-    expect(swatch('Rose').checked).toBe(true);
-    fireEvent.keyDown(swatch('Rose'), { key: 'ArrowDown' });
-    expect(swatch('Gris').checked).toBe(true);
+    expect(swatch('Gray').checked).toBe(true);
+    fireEvent.keyDown(swatch('Gray'), { key: 'ArrowLeft' });
+    expect(swatch('Pink').checked).toBe(true);
+    fireEvent.keyDown(swatch('Pink'), { key: 'ArrowDown' });
+    expect(swatch('Gray').checked).toBe(true);
   });
 });

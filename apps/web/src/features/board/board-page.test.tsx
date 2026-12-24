@@ -43,7 +43,7 @@ let back: MockInstance;
 
 const user = {
   id: 'u1',
-  email: 'camille@exemple.fr',
+  email: 'camille@example.com',
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -76,17 +76,17 @@ const list = (id: string, title: string, cards: unknown[]) => ({
 
 const board = {
   id: 'b1',
-  title: 'Site du studio',
-  description: 'Galerie, tarifs, contact.',
+  title: 'Studio website',
+  description: 'Gallery, pricing, contact.',
   createdAt: '2026-12-01T10:00:00.000Z',
   lists: [
-    list('l1', 'À faire', [
-      card('l1', 'Envoyer le devis', { priority: 'HIGH' }),
-      card('l1', 'Choisir l’hébergeur', { priority: 'LOW' }),
-      card('l1', 'Ancienne idée', { archived: true }),
+    list('l1', 'To do', [
+      card('l1', 'Send the quote', { priority: 'HIGH' }),
+      card('l1', 'Choose the web host', { priority: 'LOW' }),
+      card('l1', 'Old idea', { archived: true }),
     ]),
-    list('l2', 'En cours', [card('l2', 'Maquette de la galerie')]),
-    list('l3', 'Terminé', []),
+    list('l2', 'In progress', [card('l2', 'Gallery mockup')]),
+    list('l3', 'Done', []),
   ],
 };
 
@@ -113,7 +113,7 @@ const count = (name: string) =>
 async function showBoard() {
   answer({ '/auth/me': user, '/boards/b1': board });
   const rendered = renderIntl(<BoardPage id="b1" />);
-  await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+  await screen.findByRole('heading', { level: 1, name: 'Studio website' });
   return rendered;
 }
 
@@ -143,18 +143,18 @@ describe('BoardPage', () => {
 
   it('shows the board: title, description, lists in order', async () => {
     await showBoard();
-    // « Mes tableaux » is in the sidebar (AppShell), no more above the title.
-    expect(screen.queryByRole('link', { name: 'Mes tableaux' })).toBeNull();
-    // Plain text: it is edited with « Modifier… » only.
-    expect(screen.getByText('Galerie, tarifs, contact.').tagName).toBe('P');
+    // "My boards" is in the sidebar (AppShell), no more above the title.
+    expect(screen.queryByRole('link', { name: 'My boards' })).toBeNull();
+    // Plain text: it is edited with "Edit…" only.
+    expect(screen.getByText('Gallery, pricing, contact.').tagName).toBe('P');
     expect(
-      screen.queryByRole('button', { name: 'Galerie, tarifs, contact.' }),
+      screen.queryByRole('button', { name: 'Gallery, pricing, contact.' }),
     ).toBeNull();
     expect(
       screen
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent),
-    ).toEqual(['À faire', 'En cours', 'Terminé']);
+    ).toEqual(['To do', 'In progress', 'Done']);
   });
 
   it('renews the tab title (server metadata) once the board is renamed', async () => {
@@ -163,39 +163,39 @@ describe('BoardPage', () => {
     act(() => {
       queryClient.setQueryData(['boards', 'b1'], {
         ...board,
-        title: 'Site Lumière',
+        title: 'Lumière website',
       });
     });
-    await screen.findByRole('heading', { level: 1, name: 'Site Lumière' });
+    await screen.findByRole('heading', { level: 1, name: 'Lumière website' });
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('shows nothing in place of a missing description', async () => {
     answer({ '/auth/me': user, '/boards/b1': { ...board, description: null } });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
     expect(screen.queryByText(/description/i)).toBeNull();
   });
 
   it('hides archived cards and does not count them', async () => {
     await showBoard();
-    expect(cardTitles('À faire')).toEqual([
-      'Envoyer le devis',
-      'Choisir l’hébergeur',
+    expect(cardTitles('To do')).toEqual([
+      'Send the quote',
+      'Choose the web host',
     ]);
-    expect(count('À faire')).toContain('2 cartes');
+    expect(count('To do')).toContain('2 cards');
   });
 
   it('marks the text searched in the titles of the cards shown', async () => {
     await showBoard();
     const filter = screen.getByRole('searchbox', {
-      name: 'Filtrer les cartes',
+      name: 'Filter cards',
     });
-    fireEvent.change(filter, { target: { value: 'DEVIS' } });
+    fireEvent.change(filter, { target: { value: 'QUOTE' } });
     const marks = () =>
       [...document.querySelectorAll('mark')].map((mark) => mark.textContent);
-    expect(marks()).toEqual(['devis']);
-    expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
+    expect(marks()).toEqual(['quote']);
+    expect(cardTitles('To do')).toEqual(['Send the quote']);
 
     fireEvent.keyDown(filter, { key: 'Escape' });
     expect(marks()).toEqual([]);
@@ -204,39 +204,39 @@ describe('BoardPage', () => {
   it('filters the cards by text, counts follow, Escape brings them back', async () => {
     await showBoard();
     const filter = screen.getByRole('searchbox', {
-      name: 'Filtrer les cartes',
+      name: 'Filter cards',
     });
-    fireEvent.change(filter, { target: { value: 'devis' } });
-    expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
-    expect(count('À faire')).toContain('1 carte');
-    expect(cardTitles('En cours')).toEqual([]);
-    expect(count('En cours')).toContain('0 carte');
+    fireEvent.change(filter, { target: { value: 'quote' } });
+    expect(cardTitles('To do')).toEqual(['Send the quote']);
+    expect(count('To do')).toContain('1 card');
+    expect(cardTitles('In progress')).toEqual([]);
+    expect(count('In progress')).toContain('0 cards');
 
     fireEvent.change(filter, { target: { value: 'zzz' } });
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3);
 
     fireEvent.keyDown(filter, { key: 'Escape' });
-    expect(cardTitles('À faire')).toHaveLength(2);
-    expect(cardTitles('En cours')).toHaveLength(1);
+    expect(cardTitles('To do')).toHaveLength(2);
+    expect(cardTitles('In progress')).toHaveLength(1);
   });
 
   it('filters the cards by priority', async () => {
     await showBoard();
-    const priority = screen.getByRole('group', { name: 'Priorité' });
-    fireEvent.click(within(priority).getByRole('button', { name: 'Haute' }));
-    expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
-    expect(cardTitles('En cours')).toEqual([]);
-    fireEvent.click(within(priority).getByRole('button', { name: 'Toutes' }));
-    expect(cardTitles('En cours')).toHaveLength(1);
+    const priority = screen.getByRole('group', { name: 'Priority' });
+    fireEvent.click(within(priority).getByRole('button', { name: 'High' }));
+    expect(cardTitles('To do')).toEqual(['Send the quote']);
+    expect(cardTitles('In progress')).toEqual([]);
+    fireEvent.click(within(priority).getByRole('button', { name: 'All' }));
+    expect(cardTitles('In progress')).toHaveLength(1);
   });
 
   it.each([404, 400])('says the board is not found on a %i', async (status) => {
     answer({ '/auth/me': user, '/boards/b1': new ApiError(status, undefined) });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { name: 'Tableau introuvable' });
+    await screen.findByRole('heading', { name: 'Board not found' });
     expect(
       screen
-        .getByRole('link', { name: 'Retour à mes tableaux' })
+        .getByRole('link', { name: 'Back to my boards' })
         .getAttribute('href'),
     ).toBe('/boards');
   });
@@ -248,12 +248,12 @@ describe('BoardPage', () => {
     });
     renderIntl(<BoardPage id="b1" />);
     await screen.findByRole('heading', {
-      name: 'Impossible de charger le tableau',
+      name: "Couldn't load the board",
     });
     api.mockClear();
     answer({ '/auth/me': user, '/boards/b1': board });
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
     expect(api).toHaveBeenCalledWith('/boards/b1', expect.anything());
   });
 
@@ -262,11 +262,11 @@ describe('BoardPage', () => {
       '/auth/me': user,
       '/boards/b1': new TypeError('Failed to fetch'),
     });
-    renderIntl(<BoardPage id="b1" />, 'fr', { retry: 2, retryDelay: 60_000 });
+    renderIntl(<BoardPage id="b1" />, 'en', { retry: 2, retryDelay: 60_000 });
     await screen.findByRole('heading', {
-      name: 'Impossible de charger le tableau',
+      name: "Couldn't load the board",
     });
-    expect(screen.getByRole('button', { name: 'Réessayer' }).ariaBusy).toBe(
+    expect(screen.getByRole('button', { name: 'Try again' }).ariaBusy).toBe(
       'true',
     );
   });
@@ -280,26 +280,26 @@ describe('BoardPage', () => {
       queryClient.setQueryData(ME_KEY, user);
     });
     await screen.findByRole('heading', {
-      name: 'Impossible de charger le tableau',
+      name: "Couldn't load the board",
     });
     act(() => {
       onlineManager.setOnline(true);
     });
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
   });
 
   it('says something went wrong on a server error', async () => {
     answer({ '/auth/me': user, '/boards/b1': new ApiError(500, undefined) });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { name: 'Un problème est survenu' });
-    expect(screen.getByRole('link', { name: 'Mes tableaux' })).toBeTruthy();
+    await screen.findByRole('heading', { name: 'Something went wrong' });
+    expect(screen.getByRole('link', { name: 'My boards' })).toBeTruthy();
   });
 
-  describe('its « … » menu', () => {
+  describe('its “…” menu', () => {
     const openActions = () =>
       fireEvent.keyDown(
         screen.getByRole('button', {
-          name: 'Actions du tableau Site du studio',
+          name: 'Actions for board Studio website',
         }),
         { key: 'Enter' },
       );
@@ -307,13 +307,13 @@ describe('BoardPage', () => {
     it('edits the board in a dialog', async () => {
       await showBoard();
       openActions();
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier…' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Edit…' }));
       const dialog = screen.getByRole('dialog', {
-        name: 'Modifier le tableau',
+        name: 'Edit board',
       });
       expect(
-        (within(dialog).getByLabelText('Titre') as HTMLInputElement).value,
-      ).toBe('Site du studio');
+        (within(dialog).getByLabelText('Title') as HTMLInputElement).value,
+      ).toBe('Studio website');
     });
 
     it('deletes the board, then goes back to the boards', async () => {
@@ -325,10 +325,10 @@ describe('BoardPage', () => {
         '/boards': [],
       });
       openActions();
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
       fireEvent.click(
         within(screen.getByRole('alertdialog')).getByRole('button', {
-          name: 'Supprimer le tableau',
+          name: 'Delete board',
         }),
       );
       await waitFor(() => expect(replace).toHaveBeenCalledWith('/boards'));
@@ -351,10 +351,10 @@ describe('BoardPage', () => {
       });
       api.mockClear();
       openActions();
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
       fireEvent.click(
         within(screen.getByRole('alertdialog')).getByRole('button', {
-          name: 'Supprimer le tableau',
+          name: 'Delete board',
         }),
       );
       await waitFor(() => expect(replace).toHaveBeenCalledWith('/boards'));
@@ -364,17 +364,17 @@ describe('BoardPage', () => {
           ([path, init]) => path === '/boards/b1' && init?.method !== 'DELETE',
         ),
       ).toEqual([]);
-      expect(screen.queryByText('Tableau introuvable')).toBeNull();
+      expect(screen.queryByText('Board not found')).toBeNull();
       expect(
-        screen.getByRole('heading', { level: 1, name: 'Site du studio' }),
+        screen.getByRole('heading', { level: 1, name: 'Studio website' }),
       ).toBeTruthy();
     });
 
     it('stays when the deletion is canceled', async () => {
       await showBoard();
       openActions();
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       expect(replace).not.toHaveBeenCalled();
     });
@@ -383,83 +383,69 @@ describe('BoardPage', () => {
   describe('adding cards and lists', () => {
     it('offers to add a card in each list, and a list after them', async () => {
       await showBoard();
-      for (const name of ['À faire', 'En cours', 'Terminé']) {
+      for (const name of ['To do', 'In progress', 'Done']) {
         expect(
           within(listRegion(name)).getByRole('button', {
-            name: 'Ajouter une carte',
+            name: 'Add a card',
           }),
         ).toBeTruthy();
       }
-      expect(
-        screen.getByRole('button', { name: 'Ajouter une liste' }),
-      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Add a list' })).toBeTruthy();
     });
 
     it('keeps a single field open on the board', async () => {
       await showBoard();
       fireEvent.click(
-        within(listRegion('À faire')).getByRole('button', {
-          name: 'Ajouter une carte',
+        within(listRegion('To do')).getByRole('button', {
+          name: 'Add a card',
         }),
       );
-      expect(
-        screen.getByRole('textbox', { name: 'Titre de la carte' }),
-      ).toBeTruthy();
+      expect(screen.getByRole('textbox', { name: 'Card title' })).toBeTruthy();
       fireEvent.click(
-        within(listRegion('En cours')).getByRole('button', {
-          name: 'Ajouter une carte',
+        within(listRegion('In progress')).getByRole('button', {
+          name: 'Add a card',
         }),
       );
       expect(
-        screen.getAllByRole('textbox', { name: 'Titre de la carte' }),
+        screen.getAllByRole('textbox', { name: 'Card title' }),
       ).toHaveLength(1);
       expect(
-        within(listRegion('À faire')).getByRole('button', {
-          name: 'Ajouter une carte',
+        within(listRegion('To do')).getByRole('button', {
+          name: 'Add a card',
         }),
       ).toBeTruthy();
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Ajouter une liste' }),
-      );
-      expect(
-        screen.queryByRole('textbox', { name: 'Titre de la carte' }),
-      ).toBeNull();
-      expect(
-        screen.getByRole('textbox', { name: 'Nom de la liste' }),
-      ).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Add a list' }));
+      expect(screen.queryByRole('textbox', { name: 'Card title' })).toBeNull();
+      expect(screen.getByRole('textbox', { name: 'List name' })).toBeTruthy();
     });
 
     it('gives the focus back to the button once closed with Escape', async () => {
       await showBoard();
       const open = () =>
-        within(listRegion('En cours')).getByRole('button', {
-          name: 'Ajouter une carte',
+        within(listRegion('In progress')).getByRole('button', {
+          name: 'Add a card',
         });
       fireEvent.click(open());
-      fireEvent.keyDown(
-        screen.getByRole('textbox', { name: 'Titre de la carte' }),
-        { key: 'Escape' },
-      );
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Card title' }), {
+        key: 'Escape',
+      });
       expect(document.activeElement).toBe(open());
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Ajouter une liste' }),
-      );
-      fireEvent.keyDown(
-        screen.getByRole('textbox', { name: 'Nom de la liste' }),
-        { key: 'Escape' },
-      );
+      fireEvent.click(screen.getByRole('button', { name: 'Add a list' }));
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'List name' }), {
+        key: 'Escape',
+      });
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Ajouter une liste' }),
+        screen.getByRole('button', { name: 'Add a list' }),
       );
     });
 
     it('keeps a card added under a filter until the filter changes', async () => {
       await showBoard();
       fireEvent.change(
-        screen.getByRole('searchbox', { name: 'Filtrer les cartes' }),
-        { target: { value: 'devis' } },
+        screen.getByRole('searchbox', { name: 'Filter cards' }),
+        { target: { value: 'quote' } },
       );
-      const added = card('l1', 'Appeler le client');
+      const added = card('l1', 'Call the client');
       const [todo, ...rest] = board.lists;
       answer({
         '/auth/me': user,
@@ -470,44 +456,42 @@ describe('BoardPage', () => {
         'POST /cards': added,
       });
       fireEvent.click(
-        within(listRegion('À faire')).getByRole('button', {
-          name: 'Ajouter une carte',
+        within(listRegion('To do')).getByRole('button', {
+          name: 'Add a card',
         }),
       );
-      const field = screen.getByRole('textbox', { name: 'Titre de la carte' });
-      fireEvent.change(field, { target: { value: 'Appeler le client' } });
+      const field = screen.getByRole('textbox', { name: 'Card title' });
+      fireEvent.change(field, { target: { value: 'Call the client' } });
       fireEvent.keyDown(field, { key: 'Enter' });
 
       await waitFor(() =>
-        expect(cardTitles('À faire')).toEqual([
-          'Envoyer le devis',
-          'Appeler le client',
+        expect(cardTitles('To do')).toEqual([
+          'Send the quote',
+          'Call the client',
         ]),
       );
-      expect(count('À faire')).toContain('2');
+      expect(count('To do')).toContain('2');
       fireEvent.change(
-        screen.getByRole('searchbox', { name: 'Filtrer les cartes' }),
-        { target: { value: 'devi' } },
+        screen.getByRole('searchbox', { name: 'Filter cards' }),
+        { target: { value: 'quot' } },
       );
-      expect(cardTitles('À faire')).toEqual(['Envoyer le devis']);
+      expect(cardTitles('To do')).toEqual(['Send the quote']);
     });
 
-    it('shows only « Ajouter une liste » on a board without lists', async () => {
+    it('shows only “Add a list” on a board without lists', async () => {
       answer({ '/auth/me': user, '/boards/b1': { ...board, lists: [] } });
       renderIntl(<BoardPage id="b1" />);
       expect(
-        await screen.findByRole('button', { name: 'Ajouter une liste' }),
+        await screen.findByRole('button', { name: 'Add a list' }),
       ).toBeTruthy();
-      expect(
-        screen.queryByRole('button', { name: 'Ajouter une carte' }),
-      ).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Add a card' })).toBeNull();
     });
   });
 
   describe('list menu', () => {
     const listMenu = (name: string) => {
       const button = screen.getByRole('button', {
-        name: `Actions de la liste ${name}`,
+        name: `Actions for list ${name}`,
       });
       fireEvent.keyDown(button, { key: 'Enter' });
       return button;
@@ -515,15 +499,15 @@ describe('BoardPage', () => {
 
     it('renames a list in a dialog, then gives the focus back to its menu', async () => {
       await showBoard();
-      const button = listMenu('En cours');
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Renommer…' }));
+      const button = listMenu('In progress');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename…' }));
       const dialog = await screen.findByRole('dialog', {
-        name: 'Renommer la liste',
+        name: 'Rename list',
       });
       expect(
-        (within(dialog).getByLabelText('Nom') as HTMLInputElement).value,
-      ).toBe('En cours');
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+        (within(dialog).getByLabelText('Name') as HTMLInputElement).value,
+      ).toBe('In progress');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(document.activeElement).toBe(button);
     });
@@ -531,15 +515,13 @@ describe('BoardPage', () => {
     it('moves a list right, menu open, and says where it is now', async () => {
       await showBoard();
       const [todo, doing, done] = board.lists;
-      listMenu('En cours');
+      listMenu('In progress');
       answer({
         '/auth/me': user,
         '/boards/b1': { ...board, lists: [todo, done, doing] },
         'PATCH /lists/l2': {},
       });
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
-      );
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Move right' }));
       await waitFor(() =>
         expect(api).toHaveBeenCalledWith('/lists/l2', {
           method: 'PATCH',
@@ -553,22 +535,20 @@ describe('BoardPage', () => {
           screen
             .getAllByRole('status', { hidden: true })
             .find((region) => region.tagName === 'OUTPUT')?.textContent,
-        ).toBe('En cours, liste 3 sur 3'),
+        ).toBe('In progress, list 3 of 3'),
       );
       expect(
         screen
           .getAllByRole('heading', { level: 2, hidden: true })
           .map((heading) => heading.textContent),
-      ).toEqual(['À faire', 'Terminé', 'En cours']);
+      ).toEqual(['To do', 'Done', 'In progress']);
     });
 
     it('moves a list left', async () => {
       await showBoard();
       answer({ '/auth/me': user, '/boards/b1': board, 'PATCH /lists/l2': {} });
-      listMenu('En cours');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Déplacer vers la gauche' }),
-      );
+      listMenu('In progress');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Move left' }));
       await waitFor(() =>
         expect(api).toHaveBeenCalledWith('/lists/l2', {
           method: 'PATCH',
@@ -580,13 +560,11 @@ describe('BoardPage', () => {
     it('cannot move again while a move is on its way', async () => {
       await showBoard();
       answer({ '/auth/me': user, '/boards/b1': board });
-      listMenu('En cours');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
-      );
+      listMenu('In progress');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Move right' }));
       expect(
         screen
-          .getByRole('menuitem', { name: 'Déplacer vers la gauche' })
+          .getByRole('menuitem', { name: 'Move left' })
           .getAttribute('aria-disabled'),
       ).toBe('true');
     });
@@ -598,23 +576,21 @@ describe('BoardPage', () => {
         '/boards/b1': board,
         'PATCH /lists/l2': new TypeError('Failed to fetch'),
       });
-      listMenu('En cours');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Déplacer vers la droite' }),
-      );
+      listMenu('In progress');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Move right' }));
       expect((await screen.findByRole('alert')).textContent).toContain(
-        'La liste n’a pas pu être déplacée.',
+        'The list couldn’t be moved.',
       );
       expect(
         screen
           .getAllByRole('heading', { level: 2, hidden: true })
           .map((heading) => heading.textContent),
-      ).toEqual(['À faire', 'En cours', 'Terminé']);
+      ).toEqual(['To do', 'In progress', 'Done']);
     });
 
     describe('color', () => {
       const pick = (name: string) => {
-        fireEvent.click(screen.getByRole('menuitem', { name: /^Couleur/ }));
+        fireEvent.click(screen.getByRole('menuitem', { name: /^Color/ }));
         fireEvent.click(screen.getByRole('menuitemradio', { name }));
       };
       const patches = () =>
@@ -627,19 +603,19 @@ describe('BoardPage', () => {
           if (init?.method === 'PATCH') return new Promise(() => {});
           return Promise.resolve(board);
         });
-        listMenu('En cours');
-        pick('Bleu');
-        pick('Vert');
+        listMenu('In progress');
+        pick('Blue');
+        pick('Green');
         await waitFor(() =>
           expect(api).toHaveBeenCalledWith('/lists/l2', {
             method: 'PATCH',
             body: { color: 'BLUE' },
           }),
         );
-        fireEvent.click(screen.getByRole('menuitem', { name: /^Couleur/ }));
+        fireEvent.click(screen.getByRole('menuitem', { name: /^Color/ }));
         expect(
           screen
-            .getByRole('menuitemradio', { name: 'Vert' })
+            .getByRole('menuitemradio', { name: 'Green' })
             .getAttribute('aria-checked'),
         ).toBe('true');
         expect(patches()).toHaveLength(1);
@@ -648,7 +624,7 @@ describe('BoardPage', () => {
       it('sends nothing for the color it already has', async () => {
         await showBoard();
         answer({ '/auth/me': user, '/boards/b1': board });
-        listMenu('En cours');
+        listMenu('In progress');
         pick('Turquoise');
         expect(patches()).toHaveLength(0);
       });
@@ -660,12 +636,10 @@ describe('BoardPage', () => {
           '/boards/b1': board,
           'PATCH /lists/l2': new TypeError('Failed to fetch'),
         });
-        listMenu('En cours');
-        pick('Bleu');
+        listMenu('In progress');
+        pick('Blue');
         expect(
-          await screen.findByText(
-            'La couleur de la liste n’a pas pu être changée.',
-          ),
+          await screen.findByText('The list’s color couldn’t be changed.'),
         ).toBeTruthy();
       });
 
@@ -676,16 +650,14 @@ describe('BoardPage', () => {
           '/boards/b1': board,
           'PATCH /lists/l2': new TypeError('Failed to fetch'),
         });
-        listMenu('En cours');
-        pick('Bleu');
-        await screen.findByText(
-          'La couleur de la liste n’a pas pu être changée.',
-        );
+        listMenu('In progress');
+        pick('Blue');
+        await screen.findByText('The list’s color couldn’t be changed.');
         fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
       };
       const retry = () =>
         fireEvent.click(
-          screen.getByRole('button', { name: 'Réessayer', hidden: true }),
+          screen.getByRole('button', { name: 'Retry', hidden: true }),
         );
       const colorPatches = (listId: string) =>
         patches().filter(([path]) => path === `/lists/${listId}`);
@@ -715,8 +687,8 @@ describe('BoardPage', () => {
           if (init?.method === 'PATCH') return Promise.resolve({});
           return Promise.resolve(board);
         });
-        listMenu('À faire');
-        pick('Vert');
+        listMenu('To do');
+        pick('Green');
         await waitFor(() => expect(colorPatches('l1')).toHaveLength(1));
         fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
         retry();
@@ -729,10 +701,8 @@ describe('BoardPage', () => {
     it('deletes an empty list at once', async () => {
       await showBoard();
       answer({ '/auth/me': user, '/boards/b1': board, 'DELETE /lists/l3': {} });
-      listMenu('Terminé');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
-      );
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
       await waitFor(() =>
         expect(api).toHaveBeenCalledWith('/lists/l3', { method: 'DELETE' }),
       );
@@ -741,12 +711,10 @@ describe('BoardPage', () => {
 
     it('asks first for a list with cards, archived ones counted', async () => {
       await showBoard();
-      listMenu('À faire');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
-      );
+      listMenu('To do');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
       const dialog = await screen.findByRole('alertdialog');
-      expect(dialog.textContent).toContain('Ses 3 cartes, dont 1 archivée');
+      expect(dialog.textContent).toContain('Its 3 cards, 1 of them archived');
       expect(api.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(
         false,
       );
@@ -759,16 +727,14 @@ describe('BoardPage', () => {
         '/boards/b1': board,
         'DELETE /lists/l3': new ApiError(500, undefined),
       });
-      listMenu('Terminé');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
-      );
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
       expect((await screen.findByRole('alert')).textContent).toContain(
-        'La liste n’a pas pu être supprimée.',
+        'The list couldn’t be deleted.',
       );
     });
 
-    it('puts the focus on « Ajouter une liste » once an empty list is deleted', async () => {
+    it('puts the focus on “Add a list” once an empty list is deleted', async () => {
       await showBoard();
       const [todo, doing] = board.lists;
       answer({
@@ -776,18 +742,16 @@ describe('BoardPage', () => {
         '/boards/b1': { ...board, lists: [todo, doing] },
         'DELETE /lists/l3': {},
       });
-      listMenu('Terminé');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
-      );
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
       await waitFor(() =>
         expect(document.activeElement).toBe(
-          screen.getByRole('button', { name: 'Ajouter une liste' }),
+          screen.getByRole('button', { name: 'Add a list' }),
         ),
       );
     });
 
-    it('puts the focus on « Ajouter une liste » once a list with cards is deleted', async () => {
+    it('puts the focus on “Add a list” once a list with cards is deleted', async () => {
       await showBoard();
       const [, doing, done] = board.lists;
       answer({
@@ -795,18 +759,16 @@ describe('BoardPage', () => {
         '/boards/b1': { ...board, lists: [doing, done] },
         'DELETE /lists/l1': {},
       });
-      listMenu('À faire');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Supprimer la liste' }),
-      );
+      listMenu('To do');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
       const dialog = await screen.findByRole('alertdialog');
       fireEvent.click(
-        within(dialog).getByRole('button', { name: 'Supprimer la liste' }),
+        within(dialog).getByRole('button', { name: 'Delete list' }),
       );
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       await waitFor(() =>
         expect(document.activeElement).toBe(
-          screen.getByRole('button', { name: 'Ajouter une liste' }),
+          screen.getByRole('button', { name: 'Add a list' }),
         ),
       );
     });
@@ -818,10 +780,8 @@ describe('BoardPage', () => {
         '/boards/b1': board,
         'PATCH /lists/l3': new TypeError('Failed to fetch'),
       });
-      listMenu('Terminé');
-      fireEvent.click(
-        screen.getByRole('menuitem', { name: 'Déplacer vers la gauche' }),
-      );
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Move left' }));
       await screen.findByRole('alert');
       fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
       // Meanwhile the board changed (another move, another tab).
@@ -839,7 +799,7 @@ describe('BoardPage', () => {
         'PATCH /lists/l3': {},
       });
       await act(() => queryClient.invalidateQueries());
-      fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
       await waitFor(() =>
         expect(api).toHaveBeenCalledWith('/lists/l3', {
           method: 'PATCH',
@@ -857,61 +817,61 @@ describe('BoardPage, collapsed lists', () => {
 
   const collapse = (name: string) =>
     fireEvent.click(
-      screen.getByRole('button', { name: `Replier la liste ${name}` }),
+      screen.getByRole('button', { name: `Collapse list ${name}` }),
     );
   const strip = (name: string) =>
-    screen.getByRole('button', { name: `Déplier la liste ${name}` });
+    screen.getByRole('button', { name: `Expand list ${name}` });
 
   it('collapses a list: its cards hidden, its count kept, the focus on its strip', async () => {
     await showBoard();
-    collapse('À faire');
-    expect(cardTitles('À faire')).toEqual([]);
-    expect(listRegion('À faire').textContent).toContain('2');
-    expect(document.activeElement).toBe(strip('À faire'));
-    expect(cardTitles('En cours')).toEqual(['Maquette de la galerie']);
+    collapse('To do');
+    expect(cardTitles('To do')).toEqual([]);
+    expect(listRegion('To do').textContent).toContain('2');
+    expect(document.activeElement).toBe(strip('To do'));
+    expect(cardTitles('In progress')).toEqual(['Gallery mockup']);
   });
 
   it('opens it again, the focus back on its button', async () => {
     await showBoard();
-    collapse('À faire');
-    fireEvent.click(strip('À faire'));
-    expect(cardTitles('À faire')).toEqual([
-      'Envoyer le devis',
-      'Choisir l’hébergeur',
+    collapse('To do');
+    fireEvent.click(strip('To do'));
+    expect(cardTitles('To do')).toEqual([
+      'Send the quote',
+      'Choose the web host',
     ]);
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Replier la liste À faire' }),
+      screen.getByRole('button', { name: 'Collapse list To do' }),
     );
   });
 
   it('stays collapsed when the board is opened again in this browser', async () => {
     const { unmount } = await showBoard();
-    collapse('En cours');
+    collapse('In progress');
     unmount();
     await showBoard();
-    expect(strip('En cours')).toBeTruthy();
+    expect(strip('In progress')).toBeTruthy();
   });
 
   it('counts the cards the filter shows', async () => {
     await showBoard();
-    collapse('À faire');
+    collapse('To do');
     fireEvent.change(screen.getByRole('searchbox'), {
-      target: { value: 'devis' },
+      target: { value: 'quote' },
     });
-    expect(listRegion('À faire').textContent).toContain('1');
-    expect(listRegion('À faire').textContent).not.toContain('2');
+    expect(listRegion('To do').textContent).toContain('1');
+    expect(listRegion('To do').textContent).not.toContain('2');
   });
 
   it('closes the field opened to add a card as its list collapses', async () => {
     await showBoard();
     fireEvent.click(
-      within(listRegion('À faire')).getByRole('button', {
-        name: /Ajouter une carte/,
+      within(listRegion('To do')).getByRole('button', {
+        name: /Add a card/,
       }),
     );
-    collapse('À faire');
-    fireEvent.click(strip('À faire'));
-    expect(within(listRegion('À faire')).queryByRole('textbox')).toBeNull();
+    collapse('To do');
+    fireEvent.click(strip('To do'));
+    expect(within(listRegion('To do')).queryByRole('textbox')).toBeNull();
   });
 });
 
@@ -921,36 +881,38 @@ describe('BoardPage, drag and drop', () => {
 
   it('says a card can be dragged, and how', async () => {
     await showBoard();
-    const card = screen.getByRole('link', { name: 'Envoyer le devis' });
-    expect(card.getAttribute('aria-roledescription')).toBe('carte déplaçable');
+    const card = screen.getByRole('link', { name: 'Send the quote' });
+    expect(card.getAttribute('aria-roledescription')).toBe('draggable card');
     const help = document.getElementById(
       card.getAttribute('aria-describedby') ?? '',
     );
     expect(help?.textContent).toBe(
-      'Pour déplacer la carte, appuyez sur Espace, puis sur les flèches ; Espace pour la poser, Échap pour annuler.',
+      'To move the card, press Space, then the arrow keys; Space to drop it, Escape to cancel.',
     );
   });
 
   it('picks a card up with Space, not with Enter (which opens it)', async () => {
     await showBoard();
-    const card = screen.getByRole('link', { name: 'Envoyer le devis' });
+    const card = screen.getByRole('link', { name: 'Send the quote' });
     card.focus();
     fireEvent.keyDown(card, { code: 'Enter', key: 'Enter' });
     expect(live()).toBeFalsy();
     fireEvent.keyDown(card, { code: 'Space', key: ' ' });
     // Picked up, then over its own place.
     await waitFor(() =>
-      expect(live()).toMatch(/^Carte Envoyer le devis (prise\.|: À faire)/),
+      expect(live()).toMatch(
+        /^(Picked up card Send the quote\.|Card Send the quote: To do)/,
+      ),
     );
     fireEvent.keyDown(card, { code: 'Escape', key: 'Escape' });
-    await waitFor(() => expect(live()).toBe('Déplacement annulé.'));
+    await waitFor(() => expect(live()).toBe('Move canceled.'));
     expect(api.mock.calls.map(([path]) => path)).not.toContain('/cards/c1');
   });
 
-  it('does not pick a list up with Space on its « … » button', async () => {
+  it('does not pick a list up with Space on its “…” button', async () => {
     await showBoard();
     const [button] = screen.getAllByRole('button', {
-      name: /Actions de la liste/,
+      name: /Actions for list/,
     });
     button!.focus();
     fireEvent.keyDown(button!, { code: 'Space', key: ' ' });
@@ -964,11 +926,11 @@ describe('BoardPage, the card modal', () => {
 
   it('opens a card in a modal at its own address', async () => {
     await showBoard();
-    fireEvent.click(cardLink('Envoyer le devis'));
+    fireEvent.click(cardLink('Send the quote'));
     const modal = await screen.findByRole('dialog', {
-      name: 'Envoyer le devis',
+      name: 'Send the quote',
     });
-    expect(modal.textContent).toContain('Dans la liste À faire');
+    expect(modal.textContent).toContain('In list To do');
     expect(
       within(modal)
         .getAllByRole('button')
@@ -976,19 +938,19 @@ describe('BoardPage, the card modal', () => {
           button.getAttribute('aria-labelledby') ? button.textContent : null,
         )
         .filter(Boolean),
-    ).toEqual(['Haute', 'Aucune échéance', 'À faire']);
+    ).toEqual(['High', 'No due date', 'To do']);
     expect(push).toHaveBeenCalledWith(null, '', '/boards/b1?card=c1');
   });
 
   it('closes with Escape, going back, and gives the focus back to the card', async () => {
     await showBoard();
-    fireEvent.click(cardLink('Envoyer le devis'));
+    fireEvent.click(cardLink('Send the quote'));
     const modal = await screen.findByRole('dialog');
     fireEvent.keyDown(modal, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(back).toHaveBeenCalledTimes(1);
     await waitFor(() =>
-      expect(document.activeElement).toBe(cardLink('Envoyer le devis')),
+      expect(document.activeElement).toBe(cardLink('Send the quote')),
     );
   });
 
@@ -996,14 +958,14 @@ describe('BoardPage, the card modal', () => {
     search = 'card=c3';
     answer({ '/auth/me': user, '/boards/b1': board });
     renderIntl(<BoardPage id="b1" />);
-    const modal = await screen.findByRole('dialog', { name: 'Ancienne idée' });
-    expect(modal.textContent).toContain('Cette carte est archivée.');
+    const modal = await screen.findByRole('dialog', { name: 'Old idea' });
+    expect(modal.textContent).toContain('This card is archived.');
   });
 
   it('cleans a link to a card that does not exist, and says so', async () => {
     search = 'card=inconnue';
     await showBoard();
-    await screen.findByText('Cette carte n’existe plus.');
+    await screen.findByText('This card no longer exists.');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(replaceState).toHaveBeenCalledWith(null, '', '/boards/b1');
   });
@@ -1014,17 +976,17 @@ describe('BoardPage, the card modal', () => {
       ...board,
       lists: board.lists.map((l) =>
         l.id === 'l3'
-          ? { ...l, cards: [{ ...card('l3', 'Carte toute neuve'), id: 'c99' }] }
+          ? { ...l, cards: [{ ...card('l3', 'Brand new card'), id: 'c99' }] }
           : l,
       ),
     };
     answer({ '/auth/me': user, '/boards/b1': fresh });
-    renderIntl(<BoardPage id="b1" />, 'fr', {}, (queryClient) => {
+    renderIntl(<BoardPage id="b1" />, 'en', {}, (queryClient) => {
       queryClient.setQueryData(ME_KEY, user);
       queryClient.setQueryData(['boards', 'b1'], board);
     });
-    await screen.findByRole('dialog', { name: 'Carte toute neuve' });
-    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+    await screen.findByRole('dialog', { name: 'Brand new card' });
+    expect(screen.queryByText('This card no longer exists.')).toBeNull();
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -1032,7 +994,7 @@ describe('BoardPage, the card modal', () => {
     search = 'card=c4';
     answer({ '/auth/me': user, '/boards/b1': board });
     const { queryClient } = renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('dialog', { name: 'Maquette de la galerie' });
+    await screen.findByRole('dialog', { name: 'Gallery mockup' });
     act(() => {
       queryClient.setQueryData(['boards', 'b1'], {
         ...board,
@@ -1042,29 +1004,29 @@ describe('BoardPage, the card modal', () => {
         })),
       });
     });
-    await screen.findByText('Cette carte n’existe plus.');
+    await screen.findByText('This card no longer exists.');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('puts the focus on the modal itself, not in the title', async () => {
     await showBoard();
-    fireEvent.click(cardLink('Envoyer le devis'));
+    fireEvent.click(cardLink('Send the quote'));
     const modal = await screen.findByRole('dialog');
     await waitFor(() => expect(document.activeElement).toBe(modal));
   });
 
   it('keeps the modal open on Escape in a changed title, which it undoes', async () => {
     await showBoard();
-    fireEvent.click(cardLink('Envoyer le devis'));
+    fireEvent.click(cardLink('Send the quote'));
     const title = await screen.findByRole('textbox', {
-      name: 'Titre de la carte',
+      name: 'Card title',
     });
     title.focus();
-    fireEvent.change(title, { target: { value: 'Autre' } });
+    fireEvent.change(title, { target: { value: 'Other' } });
     fireEvent.keyDown(title, { key: 'Escape' });
     expect(screen.getByRole('dialog')).toBeDefined();
-    expect((title as HTMLTextAreaElement).value).toBe('Envoyer le devis');
+    expect((title as HTMLTextAreaElement).value).toBe('Send the quote');
     fireEvent.keyDown(title, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -1072,13 +1034,13 @@ describe('BoardPage, the card modal', () => {
   it('keeps the modal open when a new priority takes the card out of the filter', async () => {
     await showBoard();
     fireEvent.click(
-      within(screen.getByRole('group', { name: 'Priorité' })).getByRole(
+      within(screen.getByRole('group', { name: 'Priority' })).getByRole(
         'button',
-        { name: 'Haute' },
+        { name: 'High' },
       ),
     );
-    fireEvent.click(cardLink('Envoyer le devis'));
-    await screen.findByRole('dialog', { name: 'Envoyer le devis' });
+    fireEvent.click(cardLink('Send the quote'));
+    await screen.findByRole('dialog', { name: 'Send the quote' });
     const lowered = {
       ...board,
       lists: board.lists.map((l) => ({
@@ -1095,17 +1057,17 @@ describe('BoardPage, the card modal', () => {
       '/boards/b1': lowered,
       'PATCH /cards/c1': {},
     });
-    fireEvent.keyDown(screen.getByRole('button', { name: /^Priorité/ }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Priority/ }), {
       key: 'Enter',
     });
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Basse' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Low' }));
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: /^Priorité/ }).textContent,
-      ).toContain('Basse'),
+        screen.getByRole('button', { name: /^Priority/ }).textContent,
+      ).toContain('Low'),
     );
     expect(
-      screen.getByRole('dialog', { name: 'Envoyer le devis' }),
+      screen.getByRole('dialog', { name: 'Send the quote' }),
     ).toBeDefined();
   });
 
@@ -1119,10 +1081,10 @@ describe('BoardPage, the card modal', () => {
     };
     const other = {
       id: 'b2',
-      title: 'Comptabilité 2026',
+      title: 'Accounts 2026',
       description: null,
       createdAt: '2026-12-03T10:00:00.000Z',
-      lists: [list('l9', 'À traiter', [])],
+      lists: [list('l9', 'To sort', [])],
     };
     let moved = false;
     api.mockImplementation((path: string, init?: { method?: string }) => {
@@ -1136,22 +1098,20 @@ describe('BoardPage, the card modal', () => {
       return Promise.resolve(moved ? without : board);
     });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
-    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
+    fireEvent.click(cardLink('Send the quote'));
     await screen.findByRole('dialog');
-    fireEvent.keyDown(screen.getByRole('button', { name: /^Liste/ }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: /^List/ }), {
       key: 'Enter',
     });
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Autre tableau…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Other board…' }));
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Comptabilité 2026' }),
+      await screen.findByRole('menuitem', { name: 'Accounts 2026' }),
     );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'À traiter' }));
-    await screen.findByText(
-      'Carte déplacée vers Comptabilité 2026 · À traiter',
-    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'To sort' }));
+    await screen.findByText('Card moved to Accounts 2026 · To sort');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+    expect(screen.queryByText('This card no longer exists.')).toBeNull();
   });
 
   it('checks a checklist item at once, on the board too, before the API answers', async () => {
@@ -1167,7 +1127,7 @@ describe('BoardPage, the card modal', () => {
                   {
                     id: 'i1',
                     cardId: 'c1',
-                    text: 'Relire le devis',
+                    text: 'Review the quote',
                     done: false,
                     position: 1,
                   },
@@ -1183,11 +1143,11 @@ describe('BoardPage, the card modal', () => {
       return Promise.resolve(withItem);
     });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
-    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
+    fireEvent.click(cardLink('Send the quote'));
     const modal = await screen.findByRole('dialog');
     const box = within(modal).getByRole('checkbox', {
-      name: 'Relire le devis',
+      name: 'Review the quote',
     }) as HTMLInputElement;
     fireEvent.click(box);
     await waitFor(() => expect(box.checked).toBe(true));
@@ -1228,23 +1188,21 @@ describe('BoardPage, the card modal', () => {
       },
     );
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
-    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
+    fireEvent.click(cardLink('Send the quote'));
     const modal = await screen.findByRole('dialog');
-    fireEvent.click(within(modal).getByRole('button', { name: 'Archiver' }));
-    await within(modal).findByText('Cette carte est archivée.');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Archive' }));
+    await within(modal).findByText('This card is archived.');
     expect(api).toHaveBeenCalledWith('/cards/c1', {
       method: 'PATCH',
       body: { archived: true },
     });
-    expect(
-      within(modal).queryByRole('button', { name: 'Archiver' }),
-    ).toBeNull();
+    expect(within(modal).queryByRole('button', { name: 'Archive' })).toBeNull();
     fireEvent.click(
-      within(modal).getAllByRole('button', { name: 'Restaurer' })[0]!,
+      within(modal).getAllByRole('button', { name: 'Restore' })[0]!,
     );
     await waitFor(() =>
-      expect(within(modal).queryByText('Cette carte est archivée.')).toBeNull(),
+      expect(within(modal).queryByText('This card is archived.')).toBeNull(),
     );
     expect(api).toHaveBeenCalledWith('/cards/c1', {
       method: 'PATCH',
@@ -1259,11 +1217,11 @@ describe('BoardPage, the card modal', () => {
       return Promise.resolve(board);
     });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
-    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
+    fireEvent.click(cardLink('Send the quote'));
     const modal = await screen.findByRole('dialog');
-    fireEvent.click(within(modal).getByRole('button', { name: 'Archiver' }));
-    await within(modal).findByText('Cette carte est archivée.');
+    fireEvent.click(within(modal).getByRole('button', { name: 'Archive' }));
+    await within(modal).findByText('This card is archived.');
   });
 
   it('still says a card is gone once its own deletion has failed', async () => {
@@ -1274,14 +1232,14 @@ describe('BoardPage, the card modal', () => {
       return Promise.resolve(board);
     });
     const { queryClient } = renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
-    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
+    fireEvent.click(cardLink('Send the quote'));
     const modal = await screen.findByRole('dialog');
-    fireEvent.click(within(modal).getByRole('button', { name: 'Supprimer' }));
+    fireEvent.click(within(modal).getByRole('button', { name: 'Delete' }));
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Supprimer la carte' }),
+      await screen.findByRole('button', { name: 'Delete the card' }),
     );
-    await screen.findByText('La carte n’a pas pu être supprimée.');
+    await screen.findByText('The card couldn’t be deleted.');
     act(() => {
       queryClient.setQueryData(['boards', 'b1'], {
         ...board,
@@ -1291,7 +1249,7 @@ describe('BoardPage, the card modal', () => {
         })),
       });
     });
-    await screen.findByText('Cette carte n’existe plus.');
+    await screen.findByText('This card no longer exists.');
   });
 
   it('deletes the card after asking, then gives the focus to its list', async () => {
@@ -1312,15 +1270,15 @@ describe('BoardPage, the card modal', () => {
       return Promise.resolve(gone ? without : board);
     });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
-    fireEvent.click(cardLink('Envoyer le devis'));
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
+    fireEvent.click(cardLink('Send the quote'));
     const modal = await screen.findByRole('dialog');
-    fireEvent.click(within(modal).getByRole('button', { name: 'Supprimer' }));
+    fireEvent.click(within(modal).getByRole('button', { name: 'Delete' }));
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Supprimer la carte' }),
+      await screen.findByRole('button', { name: 'Delete the card' }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByText('Cette carte n’existe plus.')).toBeNull();
+    expect(screen.queryByText('This card no longer exists.')).toBeNull();
     await waitFor(() =>
       expect(document.activeElement?.getAttribute('data-add-card')).toBe('l1'),
     );
@@ -1342,10 +1300,10 @@ describe('BoardPage, the archives', () => {
   it('shows no count without any archived card', async () => {
     answer({
       '/auth/me': user,
-      '/boards/b1': { ...board, lists: [list('l1', 'À faire', [])] },
+      '/boards/b1': { ...board, lists: [list('l1', 'To do', [])] },
     });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
     expect(archivesButton().textContent).toBe('Archives');
   });
 
@@ -1356,14 +1314,10 @@ describe('BoardPage, the archives', () => {
       return Promise.resolve(board);
     });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
     fireEvent.click(archivesButton());
-    fireEvent.click(
-      within(drawer()).getByRole('button', { name: /^Restaurer/ }),
-    );
-    await waitFor(() =>
-      expect(drawer().textContent).not.toContain('Ancienne idée'),
-    );
+    fireEvent.click(within(drawer()).getByRole('button', { name: /^Restore/ }));
+    await waitFor(() => expect(drawer().textContent).not.toContain('Old idea'));
   });
 
   it('opens the archives, then gives the focus back to its button', async () => {
@@ -1371,7 +1325,7 @@ describe('BoardPage, the archives', () => {
     const button = archivesButton();
     button.focus();
     fireEvent.click(button);
-    expect(drawer().textContent).toContain('Ancienne idée');
+    expect(drawer().textContent).toContain('Old idea');
     fireEvent.keyDown(drawer(), { key: 'Escape' });
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: /^Archives/ })).toBeNull(),
@@ -1382,17 +1336,13 @@ describe('BoardPage, the archives', () => {
   it('opens a card over the archives, and comes back to it', async () => {
     await showBoard();
     fireEvent.click(archivesButton());
-    fireEvent.click(
-      within(drawer()).getByRole('button', { name: 'Ancienne idée' }),
-    );
+    fireEvent.click(within(drawer()).getByRole('button', { name: 'Old idea' }));
     expect(push).toHaveBeenCalledWith(null, '', '/boards/b1?card=c3');
-    const modal = await screen.findByRole('dialog', { name: 'Ancienne idée' });
-    expect(drawer().textContent).toContain('Ancienne idée');
+    const modal = await screen.findByRole('dialog', { name: 'Old idea' });
+    expect(drawer().textContent).toContain('Old idea');
     fireEvent.keyDown(modal, { key: 'Escape' });
     await waitFor(() =>
-      expect(
-        screen.queryByRole('dialog', { name: 'Ancienne idée' }),
-      ).toBeNull(),
+      expect(screen.queryByRole('dialog', { name: 'Old idea' })).toBeNull(),
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(
@@ -1419,23 +1369,19 @@ describe('BoardPage, the archives', () => {
       return Promise.resolve(state);
     });
     renderIntl(<BoardPage id="b1" />);
-    await screen.findByRole('heading', { level: 1, name: 'Site du studio' });
+    await screen.findByRole('heading', { level: 1, name: 'Studio website' });
     fireEvent.click(archivesButton());
+    fireEvent.click(within(drawer()).getByRole('button', { name: 'Old idea' }));
+    const modal = await screen.findByRole('dialog', { name: 'Old idea' });
     fireEvent.click(
-      within(drawer()).getByRole('button', { name: 'Ancienne idée' }),
-    );
-    const modal = await screen.findByRole('dialog', { name: 'Ancienne idée' });
-    fireEvent.click(
-      within(modal).getAllByRole('button', { name: 'Restaurer' })[0]!,
+      within(modal).getAllByRole('button', { name: 'Restore' })[0]!,
     );
     await waitFor(() =>
-      expect(within(modal).queryByText('Cette carte est archivée.')).toBeNull(),
+      expect(within(modal).queryByText('This card is archived.')).toBeNull(),
     );
     fireEvent.keyDown(modal, { key: 'Escape' });
     await waitFor(() =>
-      expect(
-        screen.queryByRole('dialog', { name: 'Ancienne idée' }),
-      ).toBeNull(),
+      expect(screen.queryByRole('dialog', { name: 'Old idea' })).toBeNull(),
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(

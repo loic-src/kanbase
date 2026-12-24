@@ -17,7 +17,7 @@ function setup() {
 }
 
 const field = () =>
-  screen.getByRole('textbox', { name: 'Nom de la liste' }) as HTMLInputElement;
+  screen.getByRole('textbox', { name: 'List name' }) as HTMLInputElement;
 const type = (value: string) =>
   fireEvent.change(field(), { target: { value } });
 const enter = () => fireEvent.keyDown(field(), { key: 'Enter' });
@@ -35,7 +35,7 @@ describe('ListComposer', () => {
     expect(
       (
         screen.getByRole('button', {
-          name: 'Ajouter la liste',
+          name: 'Add list',
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -44,12 +44,12 @@ describe('ListComposer', () => {
   it('adds the trimmed name on Enter, then empties and stays open', async () => {
     api.mockResolvedValue({ id: 'l9' });
     const { onClose } = setup();
-    type(' Recette ');
+    type(' Testing ');
     enter();
     await waitFor(() => expect(field().value).toBe(''));
     expect(api).toHaveBeenCalledWith('/lists', {
       method: 'POST',
-      body: { boardId: 'b1', title: 'Recette' },
+      body: { boardId: 'b1', title: 'Testing' },
     });
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -58,10 +58,10 @@ describe('ListComposer', () => {
     let finish!: (value: unknown) => void;
     api.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     setup();
-    type('Recette');
+    type('Testing');
     enter();
     enter();
-    expect(screen.getByRole('button', { name: 'Ajout…' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Adding…' })).toBeTruthy();
     expect(field().readOnly).toBe(true);
     await act(async () => finish({ id: 'l9' }));
     expect(api.mock.calls.filter(([path]) => path === '/lists')).toHaveLength(
@@ -72,12 +72,12 @@ describe('ListComposer', () => {
   it('reports a failure in a toast, keeping the name', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     setup();
-    type('Recette');
+    type('Testing');
     enter();
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'La liste n’a pas pu être ajoutée.',
+      'The list couldn’t be added.',
     );
-    expect(field().value).toBe('Recette');
+    expect(field().value).toBe('Testing');
   });
 
   it('closes on Escape', () => {

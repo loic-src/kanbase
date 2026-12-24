@@ -12,7 +12,7 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 }));
 const api = vi.mocked(apiFetch);
 
-function setup(locale: 'fr' | 'en' = 'fr', boards?: Board[]) {
+function setup(locale: 'en' | 'en' = 'en', boards?: Board[]) {
   const onOpenChange = vi.fn();
   renderIntl(
     <CreateBoardDialog open onOpenChange={onOpenChange} />,
@@ -25,9 +25,9 @@ function setup(locale: 'fr' | 'en' = 'fr', boards?: Board[]) {
   return { onOpenChange };
 }
 
-const title = () => screen.getByLabelText('Titre');
+const title = () => screen.getByLabelText('Title');
 const description = () => screen.getByLabelText(/Description/);
-const create = () => screen.getByRole('button', { name: 'Créer le tableau' });
+const create = () => screen.getByRole('button', { name: 'Create board' });
 
 beforeEach(() => {
   api.mockReset();
@@ -36,19 +36,17 @@ beforeEach(() => {
 describe('CreateBoardDialog', () => {
   it('opens on the title', () => {
     setup();
-    expect(
-      screen.getByRole('dialog', { name: 'Nouveau tableau' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'New board' })).toBeTruthy();
     expect(document.activeElement).toBe(title());
-    expect(screen.getByText(/Il commence avec trois listes/)).toBeTruthy();
+    expect(screen.getByText(/It starts with three lists/)).toBeTruthy();
   });
 
   it('describes what it creates to assistive technologies', () => {
     setup();
-    const dialog = screen.getByRole('dialog', { name: 'Nouveau tableau' });
+    const dialog = screen.getByRole('dialog', { name: 'New board' });
     const id = dialog.getAttribute('aria-describedby');
     expect(id && document.getElementById(id)?.textContent).toContain(
-      'trois listes',
+      'three lists',
     );
   });
 
@@ -71,7 +69,7 @@ describe('CreateBoardDialog', () => {
       <CreateBoardDialog open onOpenChange={onOpenChange} />,
     );
     rerender(<CreateBoardDialog open={false} onOpenChange={onOpenChange} />);
-    expect(screen.getByLabelText('Titre')).toBeTruthy();
+    expect(screen.getByLabelText('Title')).toBeTruthy();
   });
 
   it('starts afresh each time it opens', () => {
@@ -79,7 +77,7 @@ describe('CreateBoardDialog', () => {
     const { rerender } = renderIntl(
       <CreateBoardDialog open onOpenChange={onOpenChange} />,
     );
-    fireEvent.change(title(), { target: { value: 'Brouillon' } });
+    fireEvent.change(title(), { target: { value: 'Draft' } });
     rerender(<CreateBoardDialog open={false} onOpenChange={onOpenChange} />);
     rerender(<CreateBoardDialog open onOpenChange={onOpenChange} />);
     expect((title() as HTMLInputElement).value).toBe('');
@@ -89,51 +87,51 @@ describe('CreateBoardDialog', () => {
     setup();
     fireEvent.change(title(), { target: { value: '   ' } });
     fireEvent.click(create());
-    expect(screen.getByText('Indiquez un titre.')).toBeTruthy();
+    expect(screen.getByText('Enter a title.')).toBeTruthy();
     expect(api).not.toHaveBeenCalled();
   });
 
   it('counts the description characters', () => {
     setup();
     expect(screen.getByText('0 / 280')).toBeTruthy();
-    fireEvent.change(description(), { target: { value: 'Factures' } });
+    fireEvent.change(description(), { target: { value: 'Invoices' } });
     expect(screen.getByText('8 / 280')).toBeTruthy();
   });
 
   it('offers a title and a description, no icon', () => {
     setup();
-    expect(screen.queryByRole('button', { name: /Icône/ })).toBeNull();
-    expect(screen.queryByText(/Icône/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Icon/ })).toBeNull();
+    expect(screen.queryByText(/Icon/)).toBeNull();
   });
 
   it('creates the board in the language shown', async () => {
     api.mockResolvedValue({});
     const { onOpenChange } = setup('en');
     fireEvent.change(screen.getByLabelText('Title'), {
-      target: { value: ' Compta ' },
+      target: { value: ' Accounts ' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Create board' }));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api).toHaveBeenCalledWith('/boards', {
       method: 'POST',
-      body: { title: 'Compta', locale: 'en', color: 'TURQUOISE' },
+      body: { title: 'Accounts', locale: 'en', color: 'TURQUOISE' },
     });
   });
 
   it('sends the description when there is one', async () => {
     api.mockResolvedValue({});
     setup();
-    fireEvent.change(title(), { target: { value: 'Compta' } });
-    fireEvent.change(description(), { target: { value: ' Factures ' } });
+    fireEvent.change(title(), { target: { value: 'Accounts' } });
+    fireEvent.change(description(), { target: { value: ' Invoices ' } });
     fireEvent.submit(title());
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/boards', {
         method: 'POST',
         body: {
-          title: 'Compta',
-          description: 'Factures',
-          locale: 'fr',
+          title: 'Accounts',
+          description: 'Invoices',
+          locale: 'en',
           color: 'TURQUOISE',
         },
       }),
@@ -144,7 +142,7 @@ describe('CreateBoardDialog', () => {
     let finish!: (value: unknown) => void;
     api.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     setup();
-    fireEvent.change(title(), { target: { value: 'Compta' } });
+    fireEvent.change(title(), { target: { value: 'Accounts' } });
     fireEvent.click(create());
     fireEvent.click(create());
     await act(async () => finish({}));
@@ -154,17 +152,17 @@ describe('CreateBoardDialog', () => {
   it('reports a network failure in a toast, the dialog open with its values', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     const { onOpenChange } = setup();
-    fireEvent.change(title(), { target: { value: 'Compta' } });
-    fireEvent.change(description(), { target: { value: 'Factures' } });
+    fireEvent.change(title(), { target: { value: 'Accounts' } });
+    fireEvent.change(description(), { target: { value: 'Invoices' } });
     fireEvent.click(create());
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Le tableau n’a pas pu être créé.',
+      'The board couldn’t be created.',
     );
     expect(
       screen.getByRole('dialog').querySelector('[role="alert"]'),
     ).toBeNull();
-    expect((title() as HTMLInputElement).value).toBe('Compta');
-    expect((description() as HTMLTextAreaElement).value).toBe('Factures');
+    expect((title() as HTMLInputElement).value).toBe('Accounts');
+    expect((description() as HTMLTextAreaElement).value).toBe('Invoices');
     expect(create().getAttribute('aria-busy')).toBeNull();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
@@ -173,9 +171,9 @@ describe('CreateBoardDialog', () => {
     api.mockRejectedValueOnce(new ApiError(503, undefined));
     api.mockResolvedValue({});
     const { onOpenChange } = setup();
-    fireEvent.change(title(), { target: { value: 'Compta' } });
+    fireEvent.change(title(), { target: { value: 'Accounts' } });
     fireEvent.click(create());
-    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api.mock.calls[1]).toEqual(api.mock.calls[0]);
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
@@ -184,7 +182,7 @@ describe('CreateBoardDialog', () => {
   it('explains a refusal in the dialog', async () => {
     api.mockRejectedValue(new ApiError(400, undefined));
     setup();
-    fireEvent.change(title(), { target: { value: 'Compta' } });
+    fireEvent.change(title(), { target: { value: 'Accounts' } });
     fireEvent.click(create());
     const alert = await screen.findByRole('alert');
     expect(screen.getByRole('dialog').contains(alert)).toBe(true);
@@ -200,24 +198,26 @@ describe('CreateBoardDialog', () => {
 
   it("offers the color after the newest board's, and sends the one chosen", async () => {
     api.mockResolvedValue({ id: 'b2' });
-    setup('fr', [
+    setup('en', [
       {
         id: 'b1',
-        title: 'Compta',
+        title: 'Accounts',
         description: null,
         color: 'BLUE',
         createdAt: '2026-11-12T10:00:00.000Z',
       },
     ]);
-    const green = screen.getByRole<HTMLInputElement>('radio', { name: 'Vert' });
+    const green = screen.getByRole<HTMLInputElement>('radio', {
+      name: 'Green',
+    });
     expect(green.checked).toBe(true);
-    fireEvent.change(title(), { target: { value: 'Site' } });
-    fireEvent.click(screen.getByRole('radio', { name: 'Rose' }));
+    fireEvent.change(title(), { target: { value: 'Website' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Pink' }));
     fireEvent.click(create());
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/boards', {
         method: 'POST',
-        body: { title: 'Site', locale: 'fr', color: 'PINK' },
+        body: { title: 'Website', locale: 'en', color: 'PINK' },
       }),
     );
   });
@@ -225,7 +225,7 @@ describe('CreateBoardDialog', () => {
   describe('opened while the boards load', () => {
     const blue: Board = {
       id: 'b1',
-      title: 'Compta',
+      title: 'Accounts',
       description: null,
       color: 'BLUE',
       createdAt: '2026-11-12T10:00:00.000Z',
@@ -241,20 +241,20 @@ describe('CreateBoardDialog', () => {
       act(() => {
         queryClient.setQueryData(BOARDS_KEY, [blue]);
       });
-      await waitFor(() => expect(radio('Vert').checked).toBe(true));
+      await waitFor(() => expect(radio('Green').checked).toBe(true));
     });
 
     it('keeps the color chosen meanwhile', async () => {
       const { queryClient } = renderIntl(
         <CreateBoardDialog open onOpenChange={() => {}} />,
       );
-      fireEvent.click(radio('Rose'));
+      fireEvent.click(radio('Pink'));
       act(() => {
         queryClient.setQueryData(BOARDS_KEY, [blue]);
       });
       // Long enough for the boards to reach the form.
       await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(radio('Rose').checked).toBe(true);
+      expect(radio('Pink').checked).toBe(true);
     });
   });
 });

@@ -13,7 +13,7 @@ const api = vi.mocked(apiFetch);
 const card = {
   id: 'c1',
   listId: 'l1',
-  title: 'Envoyer le devis',
+  title: 'Send the quote',
   description: null,
   priority: null,
   dueDate: null,
@@ -23,7 +23,7 @@ const card = {
 
 function show() {
   renderIntl(<CardTitleField boardId="b1" card={card} />);
-  return screen.getByRole('textbox', { name: 'Titre de la carte' });
+  return screen.getByRole('textbox', { name: 'Card title' });
 }
 
 const patches = () =>
@@ -38,12 +38,14 @@ describe('CardTitleField', () => {
   it('saves the trimmed title on Enter, without a line break', async () => {
     const field = show();
     field.focus();
-    fireEvent.change(field, { target: { value: '  Relancer le client ' } });
+    fireEvent.change(field, {
+      target: { value: '  Follow up with the client ' },
+    });
     fireEvent.keyDown(field, { key: 'Enter' });
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/cards/c1', {
         method: 'PATCH',
-        body: { title: 'Relancer le client' },
+        body: { title: 'Follow up with the client' },
       }),
     );
     expect((field as HTMLTextAreaElement).value).not.toContain('\n');
@@ -51,28 +53,28 @@ describe('CardTitleField', () => {
 
   it('saves when the field is left', async () => {
     const field = show();
-    fireEvent.change(field, { target: { value: 'Relancer le client' } });
+    fireEvent.change(field, { target: { value: 'Follow up with the client' } });
     fireEvent.blur(field);
     await waitFor(() => expect(patches()).toHaveLength(1));
   });
 
   it('puts the title back on Escape, sending nothing', () => {
     const field = show();
-    fireEvent.change(field, { target: { value: 'Autre chose' } });
+    fireEvent.change(field, { target: { value: 'Something else' } });
     fireEvent.keyDown(field, { key: 'Escape' });
-    expect((field as HTMLTextAreaElement).value).toBe('Envoyer le devis');
+    expect((field as HTMLTextAreaElement).value).toBe('Send the quote');
     fireEvent.blur(field);
     expect(patches()).toHaveLength(0);
   });
 
-  it.each(['', '   ', 'Envoyer le devis', ' Envoyer le devis '])(
+  it.each(['', '   ', 'Send the quote', ' Send the quote '])(
     'sends nothing for %j and shows the title again',
     (value) => {
       const field = show();
       fireEvent.change(field, { target: { value } });
       fireEvent.blur(field);
       expect(patches()).toHaveLength(0);
-      expect((field as HTMLTextAreaElement).value).toBe('Envoyer le devis');
+      expect((field as HTMLTextAreaElement).value).toBe('Send the quote');
     },
   );
 
@@ -83,7 +85,7 @@ describe('CardTitleField', () => {
   it('is read only while saving', async () => {
     api.mockReturnValue(new Promise(() => {}));
     const field = show();
-    fireEvent.change(field, { target: { value: 'Relancer le client' } });
+    fireEvent.change(field, { target: { value: 'Follow up with the client' } });
     fireEvent.blur(field);
     await waitFor(() => expect(field.hasAttribute('readonly')).toBe(true));
   });
@@ -91,16 +93,18 @@ describe('CardTitleField', () => {
   it('keeps what was typed and says so in a toast when the network fails', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     const field = show();
-    fireEvent.change(field, { target: { value: 'Relancer le client' } });
+    fireEvent.change(field, { target: { value: 'Follow up with the client' } });
     fireEvent.blur(field);
-    await screen.findByText('Le titre de la carte n’a pas pu être enregistré.');
-    expect((field as HTMLTextAreaElement).value).toBe('Relancer le client');
+    await screen.findByText('The card’s title couldn’t be saved.');
+    expect((field as HTMLTextAreaElement).value).toBe(
+      'Follow up with the client',
+    );
     api.mockResolvedValue({});
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(patches()).toHaveLength(2));
     expect(patches()[1]![1]).toEqual({
       method: 'PATCH',
-      body: { title: 'Relancer le client' },
+      body: { title: 'Follow up with the client' },
     });
   });
 });
