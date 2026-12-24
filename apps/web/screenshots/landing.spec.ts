@@ -278,7 +278,8 @@ for (const locale of ['fr', 'en'] as const) {
     await ok(
       page.request.post('/api/auth/register', {
         data: {
-          email: `landing.${Date.now()}.${locale}@example.com`,
+          // Shown under the name, cut before the part that makes it unique.
+          email: `camille.martin@example.${locale}${Date.now()}.test`,
           password: 'correct-horse',
           firstName: 'Camille',
           lastName: 'Martin',

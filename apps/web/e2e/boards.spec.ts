@@ -92,6 +92,7 @@ test('keeps a long title inside its tile', async ({ page }) => {
 test('switches to the dark theme from the account menu', async ({ page }) => {
   await signUp(page);
   const menu = await openAccountMenu(page);
+  await menu.getByRole('menuitem', { name: /Theme/ }).click();
   await menu.getByRole('menuitemradio', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();

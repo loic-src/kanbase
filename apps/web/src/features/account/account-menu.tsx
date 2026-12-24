@@ -5,19 +5,21 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Languages,
   LogOut,
+  SunMoon,
   UserRound,
+  type LucideIcon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { Avatar } from '../../components/ui/avatar';
 import { WithTooltip } from '../../components/ui/tooltip';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -32,22 +34,58 @@ import { useLogout } from '../auth/session';
 import { Flag, LANGUAGE_NAMES } from './flags';
 import { displayName, initials } from './initials';
 
-const THEMES = [
-  ['light', 'themeLight'],
-  ['dark', 'themeDark'],
-  ['system', 'themeSystem'],
-] as const;
+const THEMES = {
+  light: 'themeLight',
+  dark: 'themeDark',
+  system: 'themeSystem',
+} as const;
 
-/** kb-seg option: the chosen one is a raised card. */
-const segOption =
-  'h-7 flex-1 cursor-pointer justify-center rounded-sm border border-transparent px-2.5 text-[13px] font-semibold text-ink-muted outline-hidden select-none focus-visible:outline-2 focus-visible:outline-brand data-[state=checked]:border-line data-[state=checked]:bg-card data-[state=checked]:text-ink data-[state=checked]:shadow-[0_2px_0_var(--edge)] focus:text-ink';
+type Step = 'theme' | 'language';
+
+const icon = { 'aria-hidden': true, strokeWidth: 1.75 } as const;
+
+/** A preference: its name, its current value, and a step to change it. */
+function PreferenceLine({
+  ref,
+  icon: Icon,
+  name,
+  value,
+  lang,
+  onOpen,
+}: {
+  ref?: Ref<HTMLDivElement>;
+  icon: LucideIcon;
+  name: string;
+  value: string;
+  lang?: string;
+  onOpen: () => void;
+}) {
+  return (
+    <DropdownMenuItem
+      ref={ref}
+      onSelect={(event) => {
+        event.preventDefault();
+        onOpen();
+      }}
+    >
+      <Icon {...icon} className="text-ink-muted" />
+      <span className="flex-1">{name}</span>
+      <span lang={lang} className="text-ink-muted">
+        {value}
+      </span>
+      <ChevronRight {...icon} className="text-ink-muted" />
+    </DropdownMenuItem>
+  );
+}
 
 /**
  * The account menu (design system Menu), opened upwards from the
- * sidebar's foot (kb-sidebar__account: avatar, name, chevron): who is
- * signed in, the theme, the language (a step of its own that replaces the
- * menu), the account page, signing out. `compact` (the sidebar rail): the avatar alone,
- * named in a tooltip, the menu opening to its right. `onNavigate`: the account page's link was followed.
+ * sidebar's foot (kb-sidebar__account: avatar, name, email, chevron): the
+ * account page; the preferences, theme and language, two lines alike, each
+ * with its current value and a step of its own that replaces the menu;
+ * signing out. `compact` (the sidebar rail): the avatar alone, named in a
+ * tooltip, the menu opening to its right. `onNavigate`: the account page's
+ * link was followed.
  */
 export function AccountMenu({
   user,
@@ -72,26 +110,36 @@ export function AccountMenu({
         if (isTechnicalError(error)) fail('signOut', signOut);
       },
     });
-  const [step, setStep] = useState<'main' | 'language'>('main');
-  // Keyboard focus follows the step: the chosen language, then back on Langue.
-  const languageLine = useRef<HTMLDivElement>(null);
-  const chosenLanguage = useRef<HTMLDivElement>(null);
-  const moved = useRef(false);
-  const go = (next: 'main' | 'language') => {
-    moved.current = true;
+  const [step, setStep] = useState<'main' | Step>('main');
+  // Keyboard focus follows the step: the chosen option, then back on the
+  // line that opened it.
+  const openedLine = useRef<HTMLDivElement>(null);
+  const chosen = useRef<HTMLDivElement>(null);
+  const [opened, setOpened] = useState<Step | null>(null);
+  const openStep = (next: Step) => {
+    setOpened(next);
     setStep(next);
   };
+  const lineRef = (line: Step) => (line === opened ? openedLine : undefined);
   useEffect(() => {
-    if (!moved.current) return;
-    moved.current = false;
-    (step === 'main' ? languageLine : chosenLanguage).current?.focus();
-  }, [step]);
+    if (opened) (step === 'main' ? openedLine : chosen).current?.focus();
+  }, [step, opened]);
+  // A choice keeps the menu open, back on its main view, already changed.
+  const backToMain = (event: Event) => {
+    event.preventDefault();
+    setStep('main');
+  };
   const name = displayName(user);
-  const hasName = name !== user.email;
   const label = t('menuLabel', { name });
 
   return (
-    <DropdownMenu onOpenChange={(open) => open || setStep('main')}>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) return;
+        setStep('main');
+        setOpened(null);
+      }}
+    >
       {compact ? (
         <WithTooltip label={label}>
           <DropdownMenuTrigger
@@ -107,7 +155,14 @@ export function AccountMenu({
           className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left text-sm/5 font-semibold text-ink hover:bg-column focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand data-[state=open]:bg-column"
         >
           <Avatar initials={initials(user)} />
-          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate">{name}</span>
+            {name !== user.email && (
+              <span className="truncate text-xs/4 font-normal text-ink-muted">
+                {user.email}
+              </span>
+            )}
+          </span>
           <ChevronDown
             aria-hidden
             strokeWidth={1.75}
@@ -122,114 +177,79 @@ export function AccountMenu({
       >
         {step === 'main' ? (
           <>
-            <div className="flex items-center gap-3 p-2">
-              <Avatar initials={initials(user)} size="lg" />
-              <span className="flex min-w-0 flex-col text-[13px]/[18px] text-ink-muted">
-                {hasName && (
-                  <strong className="truncate text-sm/5 font-semibold text-ink">
-                    {name}
-                  </strong>
-                )}
-                <span className="truncate">{user.email}</span>
-              </span>
-            </div>
-            <DropdownMenuSeparator />
             <DropdownMenuItem asChild onSelect={onNavigate}>
               <Link href="/account" className="no-underline">
-                <span className="flex-1">{t('title')}</span>
-                <UserRound
-                  aria-hidden
-                  strokeWidth={1.75}
-                  className="text-ink-muted"
-                />
+                <UserRound {...icon} className="text-ink-muted" />
+                {t('title')}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel>{t('theme')}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={preference}
-              onValueChange={(value) => setPreference(value as ThemePreference)}
-              className="mx-2 mt-1 mb-2 flex gap-0.5 rounded-md bg-column p-[3px]"
-            >
-              {THEMES.map(([value, key]) => (
-                <DropdownMenuRadioItem
-                  key={value}
-                  value={value}
-                  className={segOption}
-                  check={false}
-                  onSelect={(event) => event.preventDefault()}
-                >
-                  {t(key)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              ref={languageLine}
-              onSelect={(event) => {
-                event.preventDefault();
-                go('language');
-              }}
-            >
-              <span className="flex-1">{t('language')}</span>
-              <span
-                lang={locale}
-                className="flex items-center gap-2 text-ink-muted"
-              >
-                <Flag locale={locale} />
-                {LANGUAGE_NAMES[locale]}
-              </span>
-              <ChevronRight
-                aria-hidden
-                strokeWidth={1.75}
-                className="text-ink-muted"
-              />
-            </DropdownMenuItem>
+            <PreferenceLine
+              ref={lineRef('theme')}
+              icon={SunMoon}
+              name={t('theme')}
+              value={t(THEMES[preference])}
+              onOpen={() => openStep('theme')}
+            />
+            <PreferenceLine
+              ref={lineRef('language')}
+              icon={Languages}
+              name={t('language')}
+              value={LANGUAGE_NAMES[locale]}
+              lang={locale}
+              onOpen={() => openStep('language')}
+            />
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={signOut}>
-              <span className="flex-1">{t('signOut')}</span>
-              <LogOut
-                aria-hidden
-                strokeWidth={1.75}
-                className="text-ink-muted"
-              />
+              <LogOut {...icon} className="text-ink-muted" />
+              {t('signOut')}
             </DropdownMenuItem>
           </>
         ) : (
           <>
-            <DropdownMenuItem
-              onSelect={(event) => {
-                event.preventDefault();
-                go('main');
-              }}
-              className="font-semibold"
-            >
-              <ChevronLeft aria-hidden strokeWidth={1.75} />
+            <DropdownMenuItem onSelect={backToMain} className="font-semibold">
+              <ChevronLeft {...icon} />
               <span className="sr-only">{t('back')}</span>
-              <span aria-hidden>{t('language')}</span>
+              <span aria-hidden>{t(step)}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator className="mt-0" />
-            <DropdownMenuRadioGroup
-              value={locale}
-              onValueChange={(value) => changeLocale(value as Locale)}
-            >
-              {LOCALES.map((option) => (
-                <DropdownMenuRadioItem
-                  key={option}
-                  value={option}
-                  lang={option}
-                  ref={option === locale ? chosenLanguage : undefined}
-                  // Stays open, back on the main menu, already in the new language.
-                  onSelect={(event) => {
-                    event.preventDefault();
-                    go('main');
-                  }}
-                >
-                  <Flag locale={option} />
-                  {LANGUAGE_NAMES[option]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
+            {step === 'theme' ? (
+              <DropdownMenuRadioGroup
+                value={preference}
+                onValueChange={(value) =>
+                  setPreference(value as ThemePreference)
+                }
+              >
+                {(Object.keys(THEMES) as ThemePreference[]).map((option) => (
+                  <DropdownMenuRadioItem
+                    key={option}
+                    value={option}
+                    ref={option === preference ? chosen : undefined}
+                    onSelect={backToMain}
+                  >
+                    {t(THEMES[option])}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            ) : (
+              <DropdownMenuRadioGroup
+                value={locale}
+                onValueChange={(value) => changeLocale(value as Locale)}
+              >
+                {LOCALES.map((option) => (
+                  <DropdownMenuRadioItem
+                    key={option}
+                    value={option}
+                    lang={option}
+                    ref={option === locale ? chosen : undefined}
+                    onSelect={backToMain}
+                  >
+                    <Flag locale={option} />
+                    {LANGUAGE_NAMES[option]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            )}
           </>
         )}
       </DropdownMenuContent>
