@@ -16,6 +16,9 @@
     "test:e2e:web": "npm run test:e2e -w @kanbase/web"
   },
   "overrides": {
+    "prisma": {
+      "mysql2": "^3.25.0"
+    },
     "@prisma/config": {
       "effect": "^3.22.1"
     },
