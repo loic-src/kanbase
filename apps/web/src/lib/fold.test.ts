@@ -3,13 +3,13 @@ import { excerpt, fold, highlights, matches } from './fold';
 
 describe('fold', () => {
   it('drops accents and case', () => {
-    expect(fold('Comptabilité')).toBe('comptabilite');
+    expect(fold('Résumé')).toBe('resume');
   });
 });
 
 describe('matches', () => {
   it('finds the trimmed query, case and accents ignored', () => {
-    expect(matches('  ÉTÉ ', 'Planning été')).toBe(true);
+    expect(matches('  CAFÉ ', 'Planning cafe')).toBe(true);
   });
 
   it('accepts anything when the query is blank', () => {
@@ -25,14 +25,14 @@ describe('matches', () => {
 
 describe('highlights', () => {
   it('gives where the trimmed query shows, case and accents ignored', () => {
-    expect(highlights('Été : planning de l’été', ' ete ')).toEqual([
-      [0, 3],
-      [20, 23],
+    expect(highlights('Café: a plan for the café', ' cafe ')).toEqual([
+      [0, 4],
+      [21, 25],
     ]);
   });
 
   it('keeps an accent written apart with its letter', () => {
-    const text = 'Cafe\u0301 noir';
+    const text = 'Cafe\u0301 plan';
     expect(highlights(text, 'café')).toEqual([[0, 5]]);
   });
 
@@ -50,25 +50,27 @@ describe('highlights', () => {
 });
 
 describe('excerpt', () => {
-  const text = 'Factures et notes de frais, puis la compta annuelle';
+  const text = 'Invoices and expense notes, then the yearly accounts';
 
   it('starts a few words before a match found far in the text', () => {
-    expect(excerpt(text, 'COMPTA', { lead: 20, before: 12 })).toBe(
-      '… puis la compta annuelle',
+    expect(excerpt(text, 'YEARLY', { lead: 20, before: 12 })).toBe(
+      '… then the yearly accounts',
     );
   });
 
   it('keeps the whole text when the match comes early', () => {
-    expect(excerpt(text, 'notes', { lead: 20, before: 12 })).toBe(text);
+    expect(excerpt(text, 'expense', { lead: 20, before: 12 })).toBe(text);
   });
 
   it('keeps the whole text without a match or a query', () => {
-    expect(excerpt(text, 'devis', { lead: 20, before: 12 })).toBe(text);
+    expect(excerpt(text, 'quote', { lead: 20, before: 12 })).toBe(text);
     expect(excerpt(text, ' ', { lead: 20, before: 12 })).toBe(text);
   });
 
   it('starts at the match when no word begins before it', () => {
-    const long = 'x'.repeat(40) + 'compta';
-    expect(excerpt(long, 'compta', { lead: 20, before: 12 })).toBe('…compta');
+    const long = 'x'.repeat(40) + 'accounts';
+    expect(excerpt(long, 'accounts', { lead: 20, before: 12 })).toBe(
+      '…accounts',
+    );
   });
 });

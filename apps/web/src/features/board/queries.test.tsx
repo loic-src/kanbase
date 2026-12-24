@@ -43,7 +43,7 @@ function setup() {
 
 const detail = {
   id: 'b1',
-  title: 'Site',
+  title: 'Website',
   description: null,
   createdAt: '2026-12-01T10:00:00.000Z',
   lists: [],
@@ -134,7 +134,7 @@ const paths = () => api.mock.calls.map(([path]) => path);
 
 describe('list and card requests', () => {
   it('adds a card, resolving once the board is loaded again', async () => {
-    const card = { id: 'c1', listId: 'l1', title: 'Devis' };
+    const card = { id: 'c1', listId: 'l1', title: 'Quote' };
     answering(() => Promise.resolve(card));
     const { result } = withBoard(() => useCreateCard('b1'));
     await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
@@ -142,13 +142,13 @@ describe('list and card requests', () => {
     await act(async () => {
       created = await result.current.mutateAsync({
         listId: 'l1',
-        title: 'Devis',
+        title: 'Quote',
       });
     });
     expect(created).toEqual(card);
     expect(api).toHaveBeenCalledWith('/cards', {
       method: 'POST',
-      body: { listId: 'l1', title: 'Devis' },
+      body: { listId: 'l1', title: 'Quote' },
     });
     expect(paths()).toEqual(['/boards/b1', '/cards', '/boards/b1']);
   });
@@ -157,11 +157,11 @@ describe('list and card requests', () => {
     answering(() => Promise.resolve({ id: 'l9' }));
     const { result } = withBoard(() => useCreateList('b1'));
     await act(async () => {
-      await result.current.mutateAsync('Recette');
+      await result.current.mutateAsync('Testing');
     });
     expect(api).toHaveBeenCalledWith('/lists', {
       method: 'POST',
-      body: { boardId: 'b1', title: 'Recette' },
+      body: { boardId: 'b1', title: 'Testing' },
     });
     expect(paths().at(-1)).toBe('/boards/b1');
   });
@@ -170,11 +170,11 @@ describe('list and card requests', () => {
     answering(() => Promise.resolve({ id: 'l1' }));
     const { result } = withBoard(() => useUpdateList('b1'));
     await act(async () => {
-      await result.current.mutateAsync({ id: 'l1', title: 'En revue' });
+      await result.current.mutateAsync({ id: 'l1', title: 'In review' });
     });
     expect(api).toHaveBeenCalledWith('/lists/l1', {
       method: 'PATCH',
-      body: { title: 'En revue' },
+      body: { title: 'In review' },
     });
     await act(async () => {
       await result.current.mutateAsync({ id: 'l1', position: 4 });
@@ -298,7 +298,7 @@ describe('checklist requests', () => {
   const item = (done: boolean) => ({
     id: 'i1',
     cardId: 'c1',
-    text: 'Maquette',
+    text: 'Mockup',
     done,
     position: 1,
   });
@@ -308,14 +308,14 @@ describe('checklist requests', () => {
       {
         id: 'l1',
         boardId: 'b1',
-        title: 'À faire',
+        title: 'To do',
         position: 1,
         color: 'TURQUOISE',
         cards: [
           {
             id: 'c1',
             listId: 'l1',
-            title: 'Galerie',
+            title: 'Gallery',
             description: null,
             priority: null,
             dueDate: null,
@@ -336,11 +336,11 @@ describe('checklist requests', () => {
     const { result } = withBoard(() => useCreateChecklistItem('b1'));
     await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
     await act(async () => {
-      await result.current.mutateAsync({ cardId: 'c1', text: 'Maquette' });
+      await result.current.mutateAsync({ cardId: 'c1', text: 'Mockup' });
     });
     expect(api).toHaveBeenCalledWith('/cards/c1/checklist', {
       method: 'POST',
-      body: { text: 'Maquette' },
+      body: { text: 'Mockup' },
     });
     expect(paths()).toEqual([
       '/boards/b1',
@@ -354,11 +354,11 @@ describe('checklist requests', () => {
     const { result } = withBoard(() => useUpdateChecklistItem('b1'));
     await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
     await act(async () => {
-      await result.current.mutateAsync({ id: 'i1', text: 'Autre' });
+      await result.current.mutateAsync({ id: 'i1', text: 'Other' });
     });
     expect(api).toHaveBeenCalledWith('/checklist/i1', {
       method: 'PATCH',
-      body: { text: 'Autre' },
+      body: { text: 'Other' },
     });
     expect(paths().at(-1)).toBe('/boards/b1');
   });
@@ -440,8 +440,8 @@ describe('changes shown at once', () => {
     checklist:
       id === 'c1'
         ? [
-            { id: 'i1', cardId: 'c1', text: 'Un', done: false, position: 1 },
-            { id: 'i2', cardId: 'c1', text: 'Deux', done: false, position: 2 },
+            { id: 'i1', cardId: 'c1', text: 'One', done: false, position: 1 },
+            { id: 'i2', cardId: 'c1', text: 'Two', done: false, position: 2 },
           ]
         : [],
   });
@@ -543,7 +543,7 @@ describe('changes shown at once', () => {
         lists: now!.lists.map((l) => ({
           ...l,
           cards: l.cards.map((c) =>
-            c.id === 'c3' ? { ...c, title: 'Renommée' } : c,
+            c.id === 'c3' ? { ...c, title: 'Renamed' } : c,
           ),
         })),
       }));
@@ -555,7 +555,7 @@ describe('changes shown at once', () => {
       position: 1,
     });
     expect(ids(cached().lists[1]!.cards)).toEqual(['c3']);
-    expect(cached().lists[1]!.cards[0]!.title).toBe('Renommée');
+    expect(cached().lists[1]!.cards[0]!.title).toBe('Renamed');
   });
 
   it('keeps the card where it is when its old list is gone by the failure', async () => {
@@ -742,7 +742,7 @@ describe('changes shown at once', () => {
         lists: now!.lists.map((l) => ({
           ...l,
           cards: l.cards.map((c) =>
-            c.id === 'c2' ? { ...c, title: 'Renommée' } : c,
+            c.id === 'c2' ? { ...c, title: 'Renamed' } : c,
           ),
         })),
       }));
@@ -753,7 +753,7 @@ describe('changes shown at once', () => {
     });
     expect(cached().lists[0]!.cards[1]).toMatchObject({
       dueDate: null,
-      title: 'Renommée',
+      title: 'Renamed',
     });
   });
 

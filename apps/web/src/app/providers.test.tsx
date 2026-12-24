@@ -23,7 +23,7 @@ function SignOut() {
   const logout = useLogout();
   return (
     <button type="button" onClick={() => logout.mutate()}>
-      Se déconnecter
+      Sign out
     </button>
   );
 }
@@ -45,7 +45,7 @@ function Rename() {
   return (
     <>
       <button type="button" onClick={() => rename.mutate()}>
-        Renommer
+        Rename
       </button>
       <p>{rename.status}</p>
     </>
@@ -72,7 +72,7 @@ describe('Providers', () => {
         <SignOut />
       </Providers>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(navigate.mock.calls).toEqual([['/login']]);
@@ -85,7 +85,7 @@ describe('Providers', () => {
         <SignOut />
       </Providers>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(navigate.mock.calls).toEqual([['/login']]));
   });
 
@@ -97,7 +97,7 @@ describe('Providers', () => {
         <Rename />
       </Providers>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Renommer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
     expect(await screen.findByText('error')).toBeTruthy();
   });
 });

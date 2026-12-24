@@ -6,23 +6,19 @@ const formAlert = (page: Page) => page.locator('form').getByRole('alert');
 
 async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
 test('signs up, lands on the boards and stays signed in', async ({ page }) => {
   await signUp(page, uniqueEmail());
+  await expect(page.getByRole('heading', { name: 'My boards' })).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Mes tableaux' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Compte de Camille Martin' }),
+    page.getByRole('button', { name: 'Account of Camille Martin' }),
   ).toBeVisible();
 
   await page.reload();
-  await expect(
-    page.getByRole('heading', { name: 'Mes tableaux' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My boards' })).toBeVisible();
 });
 
 test('signs out, then the boards need signing in again', async ({ page }) => {
@@ -30,7 +26,7 @@ test('signs out, then the boards need signing in again', async ({ page }) => {
   await (
     await openAccountMenu(page)
   )
-    .getByRole('menuitem', { name: 'Se déconnecter' })
+    .getByRole('menuitem', { name: 'Sign out' })
     .click();
   await expect(page).toHaveURL('/login');
 
@@ -69,7 +65,7 @@ test('says the email or password is wrong', async ({ page }) => {
 
   await page.goto('/login');
   await signIn(page, email, 'mauvais-mot-de-passe');
-  await expect(formAlert(page)).toHaveText('Email ou mot de passe incorrect.');
+  await expect(formAlert(page)).toHaveText('Incorrect email or password.');
 });
 
 test('says when the email already has an account', async ({ page }) => {
@@ -78,14 +74,14 @@ test('says when the email already has an account', async ({ page }) => {
   await page.context().clearCookies();
 
   await page.goto('/signup');
-  await page.getByLabel('Prénom').fill('Camille');
-  await page.getByLabel('Nom', { exact: true }).fill('Martin');
+  await page.getByLabel('First name').fill('Camille');
+  await page.getByLabel('Last name', { exact: true }).fill('Martin');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create my account' }).click();
 
   await expect(
-    page.getByText('Un compte existe déjà avec cet email.'),
+    page.getByText('An account already exists with this email.'),
   ).toBeVisible();
   await expect(page.getByLabel('Email')).toHaveAttribute(
     'aria-invalid',
@@ -96,14 +92,14 @@ test('says when the email already has an account', async ({ page }) => {
 test('stops after too many attempts', async ({ page }) => {
   const email = uniqueEmail();
   await page.goto('/login');
-  const button = page.getByRole('button', { name: 'Se connecter' });
+  const button = page.getByRole('button', { name: 'Sign in' });
   // 5 attempts per 15 minutes: the 6th is refused.
   for (let attempt = 0; attempt < 6; attempt++) {
     await signIn(page, email, `mauvais-${attempt}`);
     await expect(formAlert(page)).toBeVisible();
     if (attempt < 5) await expect(button).toBeEnabled();
   }
-  await expect(formAlert(page)).toContainText('Trop de tentatives');
+  await expect(formAlert(page)).toContainText('Too many attempts');
   await expect(button).toBeDisabled();
 });
 
@@ -117,9 +113,7 @@ test('a stale session cookie ends on the sign-in page, without a loop', async ({
   await page.goto('/boards');
 
   await expect(page).toHaveURL('/login?next=%2Fboards');
-  await expect(
-    page.getByRole('button', { name: 'Se connecter' }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
 
 test('the sign-in page sends a signed-in user to the boards', async ({
@@ -131,11 +125,13 @@ test('the sign-in page sends a signed-in user to the boards', async ({
 });
 
 test.describe('with an English browser', () => {
-  test.use({ locale: 'en-US' });
+  test.use({ locale: 'fr-FR' });
 
-  test('shows the sign-in page in English', async ({ page }) => {
+  test('shows the sign-in page in French', async ({ page }) => {
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-    await expect(page).toHaveTitle('Sign in · Kanbase');
+    await expect(
+      page.getByRole('heading', { name: 'Connexion' }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle('Connexion · Kanbase');
   });
 });

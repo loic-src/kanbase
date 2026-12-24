@@ -5,7 +5,7 @@ import { visibleCards, type BoardCard } from './card-filter';
 const card = (overrides: Partial<BoardCard>): BoardCard => ({
   id: 'c',
   listId: 'l1',
-  title: 'Carte',
+  title: 'Card',
   description: null,
   priority: null,
   dueDate: null,
@@ -21,23 +21,25 @@ const ids = (cards: BoardCard[]) => cards.map((c) => c.id);
 describe('visibleCards', () => {
   it('never shows an archived card, even a matching one', () => {
     const cards = [
-      card({ id: 'a', title: 'Devis', archived: true }),
-      card({ id: 'b', title: 'Devis' }),
+      card({ id: 'a', title: 'Quote', archived: true }),
+      card({ id: 'b', title: 'Quote' }),
     ];
     expect(ids(visibleCards(cards, all))).toEqual(['b']);
-    expect(ids(visibleCards(cards, { ...all, query: 'devis' }))).toEqual(['b']);
+    expect(ids(visibleCards(cards, { ...all, query: 'quote' }))).toEqual(['b']);
   });
 
   it('finds the query in the description too, case and accents ignored', () => {
     const cards = [
       card({
         id: 'a',
-        title: 'Envoyer',
-        description: richDoc('Le DÉVIS', 'signé'),
+        title: 'Send',
+        description: richDoc('The RÉSUMÉ', 'signed'),
       }),
-      card({ id: 'b', title: 'Autre' }),
+      card({ id: 'b', title: 'Other' }),
     ];
-    expect(ids(visibleCards(cards, { ...all, query: 'devis' }))).toEqual(['a']);
+    expect(ids(visibleCards(cards, { ...all, query: 'resume' }))).toEqual([
+      'a',
+    ]);
   });
 
   it('hides cards without a priority once one is chosen', () => {
@@ -70,11 +72,11 @@ describe('visibleCards', () => {
 
   it('shows the cards to keep whatever the filter, never archived ones', () => {
     const cards = [
-      card({ id: 'a', title: 'Appeler', priority: 'LOW' }),
-      card({ id: 'b', title: 'Devis', priority: 'HIGH' }),
-      card({ id: 'c', title: 'Vieux', archived: true }),
+      card({ id: 'a', title: 'Call', priority: 'LOW' }),
+      card({ id: 'b', title: 'Quote', priority: 'HIGH' }),
+      card({ id: 'c', title: 'Old', archived: true }),
     ];
-    const filter = { query: 'devis', priority: 'HIGH' as const };
+    const filter = { query: 'quote', priority: 'HIGH' as const };
     expect(ids(visibleCards(cards, filter, new Set(['a', 'c'])))).toEqual([
       'a',
       'b',

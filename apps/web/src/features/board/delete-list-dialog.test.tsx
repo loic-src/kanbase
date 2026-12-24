@@ -13,13 +13,13 @@ const api = vi.mocked(apiFetch);
 const card = (archived = false) => ({ archived });
 const doing = (cards: { archived: boolean }[]) => ({
   id: 'l2',
-  title: 'En cours',
+  title: 'In progress',
   cards,
 });
 
 function setup(
   cards = [card(), card(), card(true)],
-  locale: 'fr' | 'en' = 'fr',
+  locale: 'fr' | 'en' = 'en',
 ) {
   const onOpenChange = vi.fn();
   renderIntl(
@@ -38,8 +38,7 @@ const text = () => {
   const id = screen.getByRole('alertdialog').getAttribute('aria-describedby');
   return id && document.getElementById(id)?.textContent;
 };
-const confirm = () =>
-  screen.getByRole('button', { name: 'Supprimer la liste' });
+const confirm = () => screen.getByRole('button', { name: 'Delete list' });
 const deletes = () =>
   api.mock.calls.filter(([, init]) => init?.method === 'DELETE');
 
@@ -52,40 +51,42 @@ describe('DeleteListDialog', () => {
     setup();
     expect(
       screen.getByRole('alertdialog', {
-        name: 'Supprimer la liste « En cours » ?',
+        name: 'Delete list “In progress”?',
       }),
     ).toBeTruthy();
     expect(text()).toBe(
-      'Ses 3 cartes, dont 1 archivée, seront supprimées définitivement, avec leurs checklists. Pour les garder, déplacez-les d’abord dans une autre liste.',
+      'Its 3 cards, 1 of them archived, will be deleted for good, with their checklists. To keep them, move them to another list first.',
     );
   });
 
   it('speaks of a single card', () => {
     setup([card()]);
     expect(text()).toBe(
-      'Sa carte sera supprimée définitivement, avec sa checklist. Pour la garder, déplacez-la d’abord dans une autre liste.',
+      'Its card will be deleted for good, with its checklist. To keep it, move it to another list first.',
     );
   });
 
   it('says when every card is archived', () => {
     setup([card(true), card(true)]);
-    expect(text()).toContain('Ses 2 cartes, dont 2 archivées, seront');
+    expect(text()).toContain('Its 2 cards, 2 of them archived, will be');
   });
 
-  it('speaks English too', () => {
-    setup([card(), card(true)], 'en');
+  it('speaks French too', () => {
+    setup([card(), card(true)], 'fr');
     expect(
-      screen.getByRole('alertdialog', { name: 'Delete list “En cours”?' }),
+      screen.getByRole('alertdialog', {
+        name: 'Supprimer la liste « In progress » ?',
+      }),
     ).toBeTruthy();
     expect(text()).toBe(
-      'Its 2 cards, 1 of them archived, will be deleted for good, with their checklists. To keep them, move them to another list first.',
+      'Ses 2 cartes, dont 1 archivée, seront supprimées définitivement, avec leurs checklists. Pour les garder, déplacez-les d’abord dans une autre liste.',
     );
   });
 
-  it('puts the focus on Annuler', () => {
+  it('puts the focus on Cancel', () => {
     setup();
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Annuler' }),
+      screen.getByRole('button', { name: 'Cancel' }),
     );
   });
 
@@ -112,7 +113,7 @@ describe('DeleteListDialog', () => {
     const { onOpenChange } = setup();
     fireEvent.click(confirm());
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'La liste n’a pas pu être supprimée.',
+      'The list couldn’t be deleted.',
     );
     expect(
       screen.getByRole('alertdialog').querySelector('[role="alert"]'),

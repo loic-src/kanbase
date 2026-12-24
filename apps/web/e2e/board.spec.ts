@@ -15,15 +15,15 @@ async function call<T>(
 }
 
 /**
- * A board « Site du studio » with, in « À faire »: a HIGH card with a past
+ * A board "Studio website" with, in "To do": a HIGH card with a past
  * due date, a description and a checklist 1/2, a LOW card, and an archived
- * card; in « En cours »: a MEDIUM card and a card with no priority.
+ * card; in "In progress": a MEDIUM card and a card with no priority.
  */
 async function seedBoard(page: Page): Promise<string> {
   const { id } = await call<{ id: string }>(page, 'post', '/boards', {
-    title: 'Site du studio',
-    description: 'Galerie, tarifs, contact.',
-    locale: 'fr',
+    title: 'Studio website',
+    description: 'Gallery, pricing, contact.',
+    locale: 'en',
   });
   const { lists } = await call<BoardDetail>(page, 'get', `/boards/${id}`);
   const [todo, doing] = lists;
@@ -35,7 +35,7 @@ async function seedBoard(page: Page): Promise<string> {
     await call(page, 'patch', `/cards/${created.id}`, patch);
     return created.id;
   };
-  const devis = await card(todo!.id, 'Envoyer le devis', {
+  const quote = await card(todo!.id, 'Send the quote', {
     priority: 'HIGH',
     dueDate: '2020-01-02T10:00:00.000Z',
     description: {
@@ -43,7 +43,7 @@ async function seedBoard(page: Page): Promise<string> {
       content: [
         {
           type: 'paragraph',
-          content: [{ type: 'text', text: 'Avec les tarifs.' }],
+          content: [{ type: 'text', text: 'With the pricing.' }],
         },
       ],
     },
@@ -51,15 +51,15 @@ async function seedBoard(page: Page): Promise<string> {
   const first = await call<{ id: string }>(
     page,
     'post',
-    `/cards/${devis}/checklist`,
-    { text: 'Chiffrer' },
+    `/cards/${quote}/checklist`,
+    { text: 'Estimate' },
   );
-  await call(page, 'post', `/cards/${devis}/checklist`, { text: 'Envoyer' });
+  await call(page, 'post', `/cards/${quote}/checklist`, { text: 'Send' });
   await call(page, 'patch', `/checklist/${first.id}`, { done: true });
-  await card(todo!.id, 'Choisir l’hébergeur', { priority: 'LOW' });
-  await card(todo!.id, 'Ancienne idée', { archived: true });
-  await card(doing!.id, 'Maquette de la galerie', { priority: 'MEDIUM' });
-  await card(doing!.id, 'Préparer les photos', {});
+  await card(todo!.id, 'Choose the web host', { priority: 'LOW' });
+  await card(todo!.id, 'Old idea', { archived: true });
+  await card(doing!.id, 'Gallery mockup', { priority: 'MEDIUM' });
+  await card(doing!.id, 'Prepare the photos', {});
   return id;
 }
 
@@ -74,34 +74,34 @@ test('opens a board from its tile and shows its lists and cards', async ({
   await page.reload();
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'Site du studio' })
+    .getByRole('link', { name: 'Studio website' })
     .click();
 
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Site du studio' }),
+    page.getByRole('heading', { level: 1, name: 'Studio website' }),
   ).toBeVisible();
-  await expect(page).toHaveTitle('Site du studio · Kanbase');
+  await expect(page).toHaveTitle('Studio website · Kanbase');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    'À faire',
-    'En cours',
-    'Terminé',
+    'To do',
+    'In progress',
+    'Done',
   ]);
-  const todo = list(page, 'À faire');
-  const devis = todo
+  const todo = list(page, 'To do');
+  const quote = todo
     .getByRole('listitem')
-    .filter({ hasText: 'Envoyer le devis' });
-  await expect(devis).toContainText('Haute');
-  await expect(devis).toContainText('En retard · 2 janv. 2020');
-  await expect(devis).toContainText('1/2');
-  await expect(devis).toContainText('Contient une description');
-  await expect(todo).not.toContainText('Ancienne idée');
+    .filter({ hasText: 'Send the quote' });
+  await expect(quote).toContainText('High');
+  await expect(quote).toContainText('Overdue · Jan 2, 2020');
+  await expect(quote).toContainText('1/2');
+  await expect(quote).toContainText('Has a description');
+  await expect(todo).not.toContainText('Old idea');
   await expect(todo.getByRole('listitem')).toHaveCount(2);
   // No priority: no badge, nor any details line, only the title.
   await expect(
-    list(page, 'En cours')
+    list(page, 'In progress')
       .getByRole('listitem')
-      .filter({ hasText: 'Préparer les photos' }),
-  ).toHaveText('Préparer les photos');
+      .filter({ hasText: 'Prepare the photos' }),
+  ).toHaveText('Prepare the photos');
 });
 
 test('names the tab after the board, back and forth', async ({ page }) => {
@@ -110,17 +110,17 @@ test('names the tab after the board, back and forth', async ({ page }) => {
   await page.reload();
   const tile = page
     .getByRole('main')
-    .getByRole('link', { name: 'Site du studio' });
+    .getByRole('link', { name: 'Studio website' });
   const back = page
     .getByRole('navigation')
-    .getByRole('link', { name: /^Mes tableaux/ });
+    .getByRole('link', { name: /^My boards/ });
 
   await tile.click();
-  await expect(page).toHaveTitle('Site du studio · Kanbase');
+  await expect(page).toHaveTitle('Studio website · Kanbase');
   await back.click();
-  await expect(page).toHaveTitle('Mes tableaux · Kanbase');
+  await expect(page).toHaveTitle('My boards · Kanbase');
   await tile.click();
-  await expect(page).toHaveTitle('Site du studio · Kanbase');
+  await expect(page).toHaveTitle('Studio website · Kanbase');
   // A single <title>: the page's metadata, not one of its own competing.
   await expect(page.locator('title')).toHaveCount(1);
 });
@@ -130,28 +130,28 @@ test('filters the cards by text and priority', async ({ page }) => {
   const id = await seedBoard(page);
   await page.goto(`/boards/${id}`);
 
-  const filter = page.getByRole('searchbox', { name: 'Filtrer les cartes' });
-  await filter.fill('galerie');
-  await expect(list(page, 'À faire').getByRole('listitem')).toHaveCount(0);
-  await expect(list(page, 'En cours').getByRole('listitem')).toHaveCount(1);
+  const filter = page.getByRole('searchbox', { name: 'Filter cards' });
+  await filter.fill('gallery');
+  await expect(list(page, 'To do').getByRole('listitem')).toHaveCount(0);
+  await expect(list(page, 'In progress').getByRole('listitem')).toHaveCount(1);
   await filter.press('Escape');
 
   await page
-    .getByRole('group', { name: 'Priorité' })
-    .getByRole('button', { name: 'Basse' })
+    .getByRole('group', { name: 'Priority' })
+    .getByRole('button', { name: 'Low' })
     .click();
-  await expect(list(page, 'À faire').getByRole('listitem')).toHaveText([
-    /Choisir l’hébergeur/,
+  await expect(list(page, 'To do').getByRole('listitem')).toHaveText([
+    /Choose the web host/,
   ]);
-  await expect(list(page, 'En cours').getByRole('listitem')).toHaveCount(0);
+  await expect(list(page, 'In progress').getByRole('listitem')).toHaveCount(0);
 
   // The card without priority shows under none of them, Moyenne included.
   await page
-    .getByRole('group', { name: 'Priorité' })
-    .getByRole('button', { name: 'Moyenne' })
+    .getByRole('group', { name: 'Priority' })
+    .getByRole('button', { name: 'Medium' })
     .click();
-  await expect(list(page, 'En cours').getByRole('listitem')).toHaveText([
-    /Maquette de la galerie/,
+  await expect(list(page, 'In progress').getByRole('listitem')).toHaveText([
+    /Gallery mockup/,
   ]);
 });
 
@@ -162,15 +162,13 @@ test('shows why a card found by its description was found', async ({
   const id = await seedBoard(page);
   await page.goto(`/boards/${id}`);
 
-  const cards = list(page, 'À faire').getByRole('listitem');
-  const card = cards.filter({ hasText: 'Envoyer le devis' });
-  await expect(card).not.toContainText('Avec les tarifs.');
-  await page
-    .getByRole('searchbox', { name: 'Filtrer les cartes' })
-    .fill('TARIFS');
+  const cards = list(page, 'To do').getByRole('listitem');
+  const card = cards.filter({ hasText: 'Send the quote' });
+  await expect(card).not.toContainText('With the pricing.');
+  await page.getByRole('searchbox', { name: 'Filter cards' }).fill('PRICING');
   await expect(cards).toHaveCount(1);
-  await expect(card).toContainText('Avec les tarifs.');
-  await expect(card.locator('mark')).toHaveText('tarifs');
+  await expect(card).toContainText('With the pricing.');
+  await expect(card.locator('mark')).toHaveText('pricing');
 });
 
 test('edits the title and description from the page menu', async ({ page }) => {
@@ -179,25 +177,25 @@ test('edits the title and description from the page menu', async ({ page }) => {
   await page.goto(`/boards/${id}`);
 
   await page
-    .getByRole('button', { name: 'Actions du tableau Site du studio' })
+    .getByRole('button', { name: 'Actions for board Studio website' })
     .click();
-  await page.getByRole('menuitem', { name: 'Modifier…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Modifier le tableau' });
-  await dialog.getByLabel('Titre').fill('Site Lumière');
-  await dialog.getByLabel(/Description/).fill('Mise en ligne fin janvier.');
-  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('menuitem', { name: 'Edit…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit board' });
+  await dialog.getByLabel('Title').fill('Lumière website');
+  await dialog.getByLabel(/Description/).fill('Launch in late January.');
+  await dialog.getByRole('button', { name: 'Save' }).click();
 
   await expect(dialog).toBeHidden();
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Site Lumière' }),
+    page.getByRole('heading', { level: 1, name: 'Lumière website' }),
   ).toBeVisible();
-  await expect(page.getByText('Mise en ligne fin janvier.')).toBeVisible();
-  await expect(page).toHaveTitle('Site Lumière · Kanbase');
+  await expect(page.getByText('Launch in late January.')).toBeVisible();
+  await expect(page).toHaveTitle('Lumière website · Kanbase');
   await expect(
-    page.getByRole('button', { name: 'Actions du tableau Site Lumière' }),
+    page.getByRole('button', { name: 'Actions for board Lumière website' }),
   ).toBeFocused();
   await page.reload();
-  await expect(page.getByText('Mise en ligne fin janvier.')).toBeVisible();
+  await expect(page.getByText('Launch in late January.')).toBeVisible();
 });
 
 test('the filters sit beside the title, even under a long description', async ({
@@ -207,13 +205,13 @@ test('the filters sit beside the title, even under a long description', async ({
   await signUp(page);
   const { id } = (await (
     await page.request.post('/api/boards', {
-      data: { title: 'Site du studio', description: 'Galerie. '.repeat(31) },
+      data: { title: 'Studio website', description: 'Gallery. '.repeat(31) },
     })
   ).json()) as { id: string };
   await page.goto(`/boards/${id}`);
 
   const filter = (await page
-    .getByRole('searchbox', { name: 'Filtrer les cartes' })
+    .getByRole('searchbox', { name: 'Filter cards' })
     .boundingBox())!;
   const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
   expect(
@@ -227,20 +225,20 @@ test('deletes the board from its page', async ({ page }) => {
   await page.goto(`/boards/${id}`);
 
   await page
-    .getByRole('button', { name: 'Actions du tableau Site du studio' })
+    .getByRole('button', { name: 'Actions for board Studio website' })
     .click();
-  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
   await page
     .getByRole('alertdialog')
-    .getByRole('button', { name: 'Supprimer le tableau' })
+    .getByRole('button', { name: 'Delete board' })
     .click();
 
   await expect(page).toHaveURL('/boards');
   await expect(
-    page.getByRole('heading', { name: 'Créez votre premier tableau' }),
+    page.getByRole('heading', { name: 'Create your first board' }),
   ).toBeVisible();
-  await expect(page).toHaveTitle('Mes tableaux · Kanbase');
-  await expect(page.getByText('Tableau introuvable')).toHaveCount(0);
+  await expect(page).toHaveTitle('My boards · Kanbase');
+  await expect(page.getByText('Board not found')).toHaveCount(0);
 });
 
 for (const id of ['not-a-uuid', '6f1c1a2e-4b7d-4c1e-9a43-2d1b3c4e5f60']) {
@@ -248,9 +246,9 @@ for (const id of ['not-a-uuid', '6f1c1a2e-4b7d-4c1e-9a43-2d1b3c4e5f60']) {
     await signUp(page);
     await page.goto(`/boards/${id}`);
     await expect(
-      page.getByRole('heading', { name: 'Tableau introuvable' }),
+      page.getByRole('heading', { name: 'Board not found' }),
     ).toBeVisible();
-    await page.getByRole('link', { name: 'Retour à mes tableaux' }).click();
+    await page.getByRole('link', { name: 'Back to my boards' }).click();
     await expect(page).toHaveURL('/boards');
   });
 }

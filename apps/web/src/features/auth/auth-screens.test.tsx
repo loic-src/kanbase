@@ -14,7 +14,7 @@ const api = vi.mocked(apiFetch);
 
 const user = {
   id: '1',
-  email: 'camille@exemple.fr',
+  email: 'camille@example.com',
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-08T00:00:00.000Z',
@@ -28,7 +28,7 @@ beforeEach(() => {
 describe('LoginScreen', () => {
   it('shows the form at once without a session cookie, asking nothing', () => {
     renderIntl(<LoginScreen next="/boards" hasSession={false} />);
-    expect(screen.getByRole('button', { name: 'Se connecter' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(api).not.toHaveBeenCalled();
   });
 
@@ -36,18 +36,16 @@ describe('LoginScreen', () => {
     api.mockResolvedValue(user);
     renderIntl(<LoginScreen next="/boards/42" hasSession />);
 
-    expect(screen.queryByRole('button', { name: 'Se connecter' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/boards/42'));
-    expect(screen.queryByRole('button', { name: 'Se connecter' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   });
 
   it('shows the form when the session cookie is stale', async () => {
     api.mockRejectedValue(new ApiError(401, undefined));
     renderIntl(<LoginScreen next="/boards" hasSession />);
 
-    expect(
-      await screen.findByRole('button', { name: 'Se connecter' }),
-    ).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
   });
 });
@@ -57,14 +55,14 @@ describe('SignUpScreen', () => {
     api.mockReturnValue(new Promise(() => {}));
     renderIntl(<SignUpScreen next="/boards" hasSession />);
     expect(
-      screen.queryByRole('button', { name: 'Créer mon compte' }),
+      screen.queryByRole('button', { name: 'Create my account' }),
     ).toBeNull();
   });
 
   it('shows the form at once without a session cookie', () => {
     renderIntl(<SignUpScreen next="/boards" hasSession={false} />);
     expect(
-      screen.getByRole('button', { name: 'Créer mon compte' }),
+      screen.getByRole('button', { name: 'Create my account' }),
     ).toBeTruthy();
   });
 });

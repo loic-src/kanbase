@@ -14,9 +14,9 @@ const DOC: RichTextDoc = {
     {
       type: 'paragraph',
       content: [
-        { type: 'text', text: 'Galerie en ' },
-        { type: 'text', text: 'trois colonnes', marks: [{ type: 'bold' }] },
-        { type: 'text', text: ', voir ' },
+        { type: 'text', text: 'Gallery in ' },
+        { type: 'text', text: 'three columns', marks: [{ type: 'bold' }] },
+        { type: 'text', text: ', see ' },
         {
           type: 'text',
           text: 'plan',
@@ -32,7 +32,7 @@ const DOC: RichTextDoc = {
           content: [
             {
               type: 'paragraph',
-              content: [{ type: 'text', text: 'Mariages' }],
+              content: [{ type: 'text', text: 'Weddings' }],
             },
           ],
         },
@@ -47,8 +47,8 @@ describe('RichText', () => {
     expect(
       screen.getByRole('heading', { level: 4, name: 'Albums' }),
     ).toBeDefined();
-    expect(screen.getByText('trois colonnes').tagName).toBe('STRONG');
-    expect(screen.getByRole('listitem').textContent).toBe('Mariages');
+    expect(screen.getByText('three columns').tagName).toBe('STRONG');
+    expect(screen.getByRole('listitem').textContent).toBe('Weddings');
   });
 
   it('opens links in a new tab, without a hold on the page', () => {
@@ -70,7 +70,7 @@ describe('RichText', () => {
               content: [
                 {
                   type: 'text',
-                  text: 'piège',
+                  text: 'trap',
                   marks: [
                     { type: 'link', attrs: { href: 'javascript:alert(1)' } },
                   ],
@@ -82,7 +82,7 @@ describe('RichText', () => {
       />,
     );
     expect(
-      screen.getByText('piège').closest('a')?.getAttribute('href') ?? '',
+      screen.getByText('trap').closest('a')?.getAttribute('href') ?? '',
     ).not.toMatch(/javascript/);
   });
 
@@ -98,19 +98,19 @@ describe('RichText', () => {
     const shown = one({
       type: 'paragraph',
       content: [
-        text('gras', { type: 'bold' }),
-        text('penché', { type: 'italic' }),
-        text('barré', { type: 'strike' }),
+        text('bold', { type: 'bold' }),
+        text('slanted', { type: 'italic' }),
+        text('struck', { type: 'strike' }),
         text('npm', { type: 'code' }),
-        text('les deux', { type: 'bold' }, { type: 'italic' }),
+        text('both', { type: 'bold' }, { type: 'italic' }),
       ],
     });
-    expect(shown.querySelector('strong')?.textContent).toBe('gras');
-    expect(shown.querySelector('em')?.textContent).toBe('penché');
-    expect(shown.querySelector('s')?.textContent).toBe('barré');
+    expect(shown.querySelector('strong')?.textContent).toBe('bold');
+    expect(shown.querySelector('em')?.textContent).toBe('slanted');
+    expect(shown.querySelector('s')?.textContent).toBe('struck');
     expect(shown.querySelector('code')?.textContent).toBe('npm');
-    expect(screen.getByText('les deux').closest('strong')).not.toBeNull();
-    expect(screen.getByText('les deux').closest('em')).not.toBeNull();
+    expect(screen.getByText('both').closest('strong')).not.toBeNull();
+    expect(screen.getByText('both').closest('em')).not.toBeNull();
   });
 
   it('shows numbered lists from their start, quotes, code blocks, rules and line breaks', () => {
@@ -121,13 +121,13 @@ describe('RichText', () => {
         content: [
           {
             type: 'listItem',
-            content: [{ type: 'paragraph', content: [text('Trois')] }],
+            content: [{ type: 'paragraph', content: [text('Three')] }],
           },
         ],
       },
       {
         type: 'blockquote',
-        content: [{ type: 'paragraph', content: [text('Cité')] }],
+        content: [{ type: 'paragraph', content: [text('Quoted')] }],
       },
       {
         type: 'codeBlock',
@@ -137,11 +137,11 @@ describe('RichText', () => {
       { type: 'horizontalRule' },
       {
         type: 'paragraph',
-        content: [text('avant'), { type: 'hardBreak' }, text('après')],
+        content: [text('before'), { type: 'hardBreak' }, text('after')],
       },
     );
     expect(shown.querySelector('ol')?.getAttribute('start')).toBe('3');
-    expect(shown.querySelector('blockquote')?.textContent).toBe('Cité');
+    expect(shown.querySelector('blockquote')?.textContent).toBe('Quoted');
     expect(shown.querySelector('pre > code')?.textContent).toBe('npm run dev');
     expect(shown.querySelector('hr')).not.toBeNull();
     expect(shown.querySelector('p br')).not.toBeNull();

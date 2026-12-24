@@ -9,32 +9,33 @@ const shown = (description: ReturnType<typeof richDoc> | null, query: string) =>
 
 describe('DescriptionMatch', () => {
   it('shows nothing without a search', () => {
-    expect(shown(richDoc('Joindre le devis signé'), '  ').textContent).toBe('');
+    expect(shown(richDoc('Attach the signed quote'), '  ').textContent).toBe(
+      '',
+    );
   });
 
   it('shows nothing when the description does not hold the text', () => {
-    expect(shown(richDoc('Joindre le dossier'), 'devis').textContent).toBe('');
-    expect(shown(null, 'devis').textContent).toBe('');
+    expect(shown(richDoc('Attach the file'), 'quote').textContent).toBe('');
+    expect(shown(null, 'quote').textContent).toBe('');
   });
 
   it('shows the description with the text found marked, case and accents ignored', () => {
-    const container = shown(richDoc('Joindre le DÉVIS signé'), 'devis');
-    expect(container.textContent).toBe('Joindre le DÉVIS signé');
-    expect(container.querySelector('mark')?.textContent).toBe('DÉVIS');
+    const container = shown(richDoc('Attach the signed RÉSUMÉ'), 'resume');
+    expect(container.textContent).toBe('Attach the signed RÉSUMÉ');
+    expect(container.querySelector('mark')?.textContent).toBe('RÉSUMÉ');
   });
 
   it('joins its paragraphs into one line of text', () => {
     expect(
-      shown(richDoc('Joindre le devis', 'et les conditions'), 'devis')
-        .textContent,
-    ).toBe('Joindre le devis et les conditions');
+      shown(richDoc('Attach the quote', 'and the terms'), 'quote').textContent,
+    ).toBe('Attach the quote and the terms');
   });
 
   it('starts a few words before a match found far in it', () => {
-    const long = `${'Un long préambule sans rapport avec la recherche, '.repeat(3)}puis le devis signé.`;
-    const text = shown(richDoc(long), 'devis').textContent ?? '';
+    const long = `${'A long preamble unrelated to the search, '.repeat(3)}then the signed quote.`;
+    const text = shown(richDoc(long), 'quote').textContent ?? '';
     expect(text.startsWith('…')).toBe(true);
-    expect(text).toContain('le devis signé.');
+    expect(text).toContain('the signed quote.');
     expect(text.length).toBeLessThan(long.length);
   });
 });

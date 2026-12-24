@@ -4,8 +4,8 @@ import { validateLogin, validateSignUp } from './validation';
 const valid = {
   firstName: 'Camille',
   lastName: 'Martin',
-  email: 'camille@exemple.fr',
-  password: 'motdepasse',
+  email: 'camille@example.com',
+  password: 'correct-horse',
 };
 
 describe('validateSignUp', () => {
@@ -35,22 +35,22 @@ describe('validateSignUp', () => {
     expect(validateSignUp({ ...valid, email: ' ' })).toEqual({
       email: { key: 'emailRequired' },
     });
-    expect(validateSignUp({ ...valid, email: 'camille@exemple' })).toEqual({
+    expect(validateSignUp({ ...valid, email: 'camille@example' })).toEqual({
       email: { key: 'emailInvalid' },
     });
     expect(
-      validateSignUp({ ...valid, email: '  camille@exemple.fr ' }),
+      validateSignUp({ ...valid, email: '  camille@example.com ' }),
     ).toEqual({});
   });
 
   it('refuses a one-letter top-level domain, as the API does', () => {
-    expect(validateSignUp({ ...valid, email: 'jean@exemple.c' })).toEqual({
+    expect(validateSignUp({ ...valid, email: 'jean@example.c' })).toEqual({
       email: { key: 'emailInvalid' },
     });
   });
 
   it('says how many characters the password lacks', () => {
-    expect(validateSignUp({ ...valid, password: 'court' })).toEqual({
+    expect(validateSignUp({ ...valid, password: 'short' })).toEqual({
       password: { key: 'passwordTooShort', values: { missing: 3 } },
     });
     expect(validateSignUp({ ...valid, password: '' })).toEqual({

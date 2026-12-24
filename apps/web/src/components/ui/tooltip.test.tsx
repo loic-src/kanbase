@@ -5,9 +5,9 @@ import { TooltipProvider, WithTooltip } from './tooltip';
 function renderTip() {
   return render(
     <TooltipProvider>
-      <WithTooltip label="Comptabilité 2026">
-        <button type="button" aria-label="Comptabilité 2026">
-          CO
+      <WithTooltip label="Accounts 2026">
+        <button type="button" aria-label="Accounts 2026">
+          AC
         </button>
       </WithTooltip>
     </TooltipProvider>,
@@ -17,18 +17,16 @@ function renderTip() {
 describe('WithTooltip', () => {
   it('shows its label when the trigger takes the keyboard focus', async () => {
     renderTip();
-    expect(screen.queryByText('Comptabilité 2026')).toBeNull();
+    expect(screen.queryByText('Accounts 2026')).toBeNull();
     act(() => {
       screen.getByRole('button').focus();
     });
-    expect((await screen.findAllByText('Comptabilité 2026'))[0]).toBeTruthy();
+    expect((await screen.findAllByText('Accounts 2026'))[0]).toBeTruthy();
   });
 
   it('keeps the trigger named by its own label', () => {
     renderTip();
-    expect(
-      screen.getByRole('button', { name: 'Comptabilité 2026' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Accounts 2026' })).toBeTruthy();
   });
 
   it('hides its label again on Escape', async () => {
@@ -36,8 +34,8 @@ describe('WithTooltip', () => {
     act(() => {
       screen.getByRole('button').focus();
     });
-    await screen.findAllByText('Comptabilité 2026');
+    await screen.findAllByText('Accounts 2026');
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    expect(screen.queryByText('Comptabilité 2026')).toBeNull();
+    expect(screen.queryByText('Accounts 2026')).toBeNull();
   });
 });

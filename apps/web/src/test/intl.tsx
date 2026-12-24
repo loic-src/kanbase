@@ -19,7 +19,7 @@ import { TIME_ZONE } from '../i18n/locale';
  */
 export function renderIntl(
   ui: ReactElement,
-  locale: Locale = 'fr',
+  locale: Locale = 'en',
   queries: DefaultOptions['queries'] = {},
   prepare?: (queryClient: QueryClient) => void,
 ) {

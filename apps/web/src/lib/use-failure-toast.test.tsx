@@ -13,7 +13,7 @@ function Probe({ retry }: { retry: () => void }) {
   );
 }
 
-function setup(locale: 'fr' | 'en' = 'fr') {
+function setup(locale: 'fr' | 'en' = 'en') {
   const retry = vi.fn();
   renderIntl(<Probe retry={retry} />, locale);
   return { retry };
@@ -27,14 +27,14 @@ describe('useFailureToast', () => {
     setup();
     failNow();
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'La liste n’a pas pu être ajoutée.',
+      'The list couldn’t be added.',
     );
   });
 
   it('retries once, and the toast goes', async () => {
     const { retry } = setup();
     failNow();
-    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
@@ -59,17 +59,17 @@ describe('useFailureToast', () => {
   it('closes', async () => {
     setup();
     failNow();
-    fireEvent.click(await screen.findByRole('button', { name: 'Fermer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
-  it('speaks English too', async () => {
-    setup('en');
+  it('speaks French too', async () => {
+    setup('fr');
     failNow();
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'The list couldn’t be added.',
+      'La liste n’a pas pu être ajoutée.',
     );
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeTruthy();
   });
 });
 

@@ -8,7 +8,7 @@ import type { BoardCard } from './card-filter';
 const card = (overrides: Partial<BoardCard> = {}): BoardCard => ({
   id: 'c1',
   listId: 'l1',
-  title: 'Envoyer le devis',
+  title: 'Send the quote',
   description: null,
   priority: null,
   dueDate: null,
@@ -29,7 +29,7 @@ const items = (done: number, total: number) =>
 
 const onOpen = vi.fn();
 
-function show(overrides: Partial<BoardCard> = {}, locale: 'fr' | 'en' = 'fr') {
+function show(overrides: Partial<BoardCard> = {}, locale: 'fr' | 'en' = 'en') {
   return renderIntl(
     <ul>
       <BoardCardItem
@@ -57,13 +57,13 @@ afterEach(() => {
 describe('BoardCardItem', () => {
   it('shows its title and its priority', () => {
     show({ priority: 'HIGH' });
-    expect(text()).toContain('Envoyer le devis');
-    expect(screen.getByText('Haute')).toBeTruthy();
+    expect(text()).toContain('Send the quote');
+    expect(screen.getByText('High')).toBeTruthy();
   });
 
   it('shows no badge without a priority', () => {
     show();
-    expect(text()).toBe('Envoyer le devis');
+    expect(text()).toBe('Send the quote');
   });
 
   it('leaves out the details line when there is nothing to show', () => {
@@ -72,8 +72,8 @@ describe('BoardCardItem', () => {
   });
 
   it.each([
-    ['MEDIUM', 'Moyenne'],
-    ['LOW', 'Basse'],
+    ['MEDIUM', 'Medium'],
+    ['LOW', 'Low'],
   ] as const)('names the priority %s', (priority, label) => {
     show({ priority });
     expect(screen.getByText(label)).toBeTruthy();
@@ -81,13 +81,13 @@ describe('BoardCardItem', () => {
 
   it('shows a coming due date, day and short month', () => {
     show({ dueDate: '2026-12-12T10:00:00.000Z' });
-    expect(text()).toContain('12 déc.');
-    expect(text()).not.toContain('En retard');
+    expect(text()).toContain('Dec 12');
+    expect(text()).not.toContain('Overdue');
   });
 
   it('flags a past due date as overdue', () => {
     show({ dueDate: '2026-12-02T10:00:00.000Z' });
-    const overdue = screen.getByText('En retard · 2 déc.');
+    const overdue = screen.getByText('Overdue · Dec 2');
     expect(overdue.closest('.text-danger')).not.toBeNull();
   });
 
@@ -96,16 +96,16 @@ describe('BoardCardItem', () => {
     // 23:58 in Paris, the due day.
     vi.setSystemTime(new Date('2026-12-09T22:58:00Z'));
     show({ dueDate: '2026-12-09T10:00:00.000Z' });
-    expect(text()).not.toContain('En retard');
+    expect(text()).not.toContain('Overdue');
     act(() => {
       vi.advanceTimersByTime(3 * 60_000);
     });
-    expect(text()).toContain('En retard · 9 déc.');
+    expect(text()).toContain('Overdue · Dec 9');
   });
 
   it('adds the year when it is not this one', () => {
     show({ dueDate: '2027-01-03T10:00:00.000Z' });
-    expect(text()).toContain('3 janv. 2027');
+    expect(text()).toContain('Jan 3, 2027');
   });
 
   it('counts the checklist items done', () => {
@@ -126,7 +126,7 @@ describe('BoardCardItem', () => {
 
   it('tells when the card has a description', () => {
     show({ description: richDoc('Notes') });
-    expect(text()).toContain('Contient une description');
+    expect(text()).toContain('Has a description');
   });
 
   it.each([null, richDoc('  ')])(
@@ -137,29 +137,29 @@ describe('BoardCardItem', () => {
     },
   );
 
-  it('speaks English too', () => {
-    show({ priority: 'HIGH', dueDate: '2026-12-02T10:00:00.000Z' }, 'en');
-    expect(screen.getByText('High')).toBeTruthy();
-    expect(text()).toContain('Overdue · Dec 2');
+  it('speaks French too', () => {
+    show({ priority: 'HIGH', dueDate: '2026-12-02T10:00:00.000Z' }, 'fr');
+    expect(screen.getByText('Haute')).toBeTruthy();
+    expect(text()).toContain('En retard · 2 déc.');
   });
 });
 
 describe('BoardCardItem, opening', () => {
   it('is a link to the card, named by its title', () => {
     show({ priority: 'HIGH' });
-    const link = screen.getByRole('link', { name: 'Envoyer le devis' });
+    const link = screen.getByRole('link', { name: 'Send the quote' });
     expect(link.getAttribute('href')).toBe('/boards/b1?card=c1');
   });
 
   it('opens the card in place on a click', () => {
     show();
-    fireEvent.click(screen.getByRole('link', { name: 'Envoyer le devis' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Send the quote' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it('leaves Ctrl+click to the browser (a new tab)', () => {
     show();
-    fireEvent.click(screen.getByRole('link', { name: 'Envoyer le devis' }), {
+    fireEvent.click(screen.getByRole('link', { name: 'Send the quote' }), {
       ctrlKey: true,
     });
     expect(onOpen).not.toHaveBeenCalled();
@@ -185,12 +185,12 @@ describe('BoardCardItem on a touch screen', () => {
 
   it('shows where its description holds the text searched', () => {
     renderIntl(
-      <CardQuery value="devis">
+      <CardQuery value="quote">
         <ul>
           <BoardCardItem
             card={card({
-              title: 'Envoyer le dossier',
-              description: richDoc('Joindre le devis signé'),
+              title: 'Send the file',
+              description: richDoc('Attach the signed quote'),
             })}
             href="/boards/b1?card=c1"
             onOpen={onOpen}
@@ -198,14 +198,14 @@ describe('BoardCardItem on a touch screen', () => {
         </ul>
       </CardQuery>,
     );
-    expect(text()).toContain('Joindre le devis signé');
+    expect(text()).toContain('Attach the signed quote');
     expect(
       screen.getByRole('listitem').querySelector('mark')?.textContent,
-    ).toBe('devis');
+    ).toBe('quote');
   });
 
   it('does not show its description without a search', () => {
-    show({ description: richDoc('Joindre le devis signé') });
-    expect(text()).not.toContain('Joindre le devis signé');
+    show({ description: richDoc('Attach the signed quote') });
+    expect(text()).not.toContain('Attach the signed quote');
   });
 });

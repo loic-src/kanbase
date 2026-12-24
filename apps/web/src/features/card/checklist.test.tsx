@@ -20,7 +20,7 @@ const item = (id: string, text: string, done = false) => ({
 const card = (checklist: ReturnType<typeof item>[]) => ({
   id: 'c1',
   listId: 'l1',
-  title: 'Galerie',
+  title: 'Gallery',
   description: null,
   priority: null,
   dueDate: null,
@@ -29,7 +29,7 @@ const card = (checklist: ReturnType<typeof item>[]) => ({
   checklist,
 });
 
-const two = [item('i1', 'Choisir la grille', true), item('i2', 'Maquette')];
+const two = [item('i1', 'Pick the grid', true), item('i2', 'Mockup')];
 
 function show(checklist = two) {
   return renderIntl(<Checklist boardId="b1" card={card(checklist)} />);
@@ -50,15 +50,15 @@ describe('Checklist', () => {
     show();
     const section = screen.getByRole('region', { name: 'Checklist' });
     expect(section.textContent).toContain('1/2');
-    expect(section.textContent).toContain('1 faits sur 2');
-    expect(box('Choisir la grille').checked).toBe(true);
-    expect(box('Maquette').checked).toBe(false);
+    expect(section.textContent).toContain('1 of 2 done');
+    expect(box('Pick the grid').checked).toBe(true);
+    expect(box('Mockup').checked).toBe(false);
   });
 
   it('always shows each item’s handle and bin, big enough for a finger', () => {
     // A phone has no hover: what shows only on hover is out of sight there.
     show();
-    for (const name of ['Déplacer « Maquette »', 'Supprimer « Maquette »']) {
+    for (const name of ['Move “Mockup”', 'Delete “Mockup”']) {
       const button = screen.getByRole('button', { name });
       expect(button.closest('[class*="opacity-0"]')).toBeNull();
       expect(button.className).toMatch(/\bh-9\b/);
@@ -66,26 +66,24 @@ describe('Checklist', () => {
     }
   });
 
-  it('shows no count and only « Ajouter un élément » without items', () => {
+  it('shows no count and only “Add an item” without items', () => {
     show([]);
     const section = screen.getByRole('region', { name: 'Checklist' });
     expect(section.textContent).not.toMatch(/\d\/\d/);
     expect(within(section).queryAllByRole('checkbox')).toHaveLength(0);
-    expect(
-      screen.getByRole('button', { name: 'Ajouter un élément' }),
-    ).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Add an item' })).toBeDefined();
   });
 
   it('checks and unchecks an item', async () => {
     show();
-    fireEvent.click(box('Maquette'));
+    fireEvent.click(box('Mockup'));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/checklist/i2', {
         method: 'PATCH',
         body: { done: true },
       }),
     );
-    fireEvent.click(box('Choisir la grille'));
+    fireEvent.click(box('Pick the grid'));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/checklist/i1', {
         method: 'PATCH',
@@ -97,25 +95,25 @@ describe('Checklist', () => {
   it('shows the box checked on the click itself, before any answer', () => {
     api.mockReturnValue(new Promise(() => {}));
     show();
-    fireEvent.click(box('Maquette'));
-    expect(box('Maquette').checked).toBe(true);
+    fireEvent.click(box('Mockup'));
+    expect(box('Mockup').checked).toBe(true);
   });
 
   it('puts the box back once a check fails', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     show();
-    fireEvent.click(box('Maquette'));
-    await screen.findByText('L’élément n’a pas pu être coché ou décoché.');
-    expect(box('Maquette').checked).toBe(false);
+    fireEvent.click(box('Mockup'));
+    await screen.findByText('The item couldn’t be checked or unchecked.');
+    expect(box('Mockup').checked).toBe(false);
   });
 
   it('says so in a toast when a check fails, with Retry', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     show();
-    fireEvent.click(box('Maquette'));
-    await screen.findByText('L’élément n’a pas pu être coché ou décoché.');
+    fireEvent.click(box('Mockup'));
+    await screen.findByText('The item couldn’t be checked or unchecked.');
     api.mockResolvedValue({});
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(calls('PATCH')).toHaveLength(2));
     expect(calls('PATCH')[1]![1]).toEqual({
       method: 'PATCH',
@@ -125,23 +123,23 @@ describe('Checklist', () => {
 
   it('renames an item in place: Enter saves the trimmed text', async () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Maquette' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mockup' }));
     const field = screen.getByRole('textbox', {
-      name: 'Texte de l’élément',
+      name: 'Item text',
     }) as HTMLInputElement;
     await waitFor(() => expect(document.activeElement).toBe(field));
     expect(field.maxLength).toBe(500);
-    fireEvent.change(field, { target: { value: '  Maquette mobile ' } });
+    fireEvent.change(field, { target: { value: '  Mobile mockup ' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/checklist/i2', {
         method: 'PATCH',
-        body: { text: 'Maquette mobile' },
+        body: { text: 'Mobile mockup' },
       }),
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Maquette' }),
+        screen.getByRole('button', { name: 'Mockup' }),
       ),
     );
   });
@@ -152,22 +150,20 @@ describe('Checklist', () => {
     renderIntl(
       <>
         <Checklist boardId="b1" card={card(two)} />
-        <input aria-label="Ailleurs" />
+        <input aria-label="Elsewhere" />
       </>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Maquette' }));
-    const field = screen.getByRole('textbox', { name: 'Texte de l’élément' });
+    fireEvent.click(screen.getByRole('button', { name: 'Mockup' }));
+    const field = screen.getByRole('textbox', { name: 'Item text' });
     await waitFor(() => expect(document.activeElement).toBe(field));
-    fireEvent.change(field, { target: { value: 'Autre' } });
+    fireEvent.change(field, { target: { value: 'Other' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     await waitFor(() => expect(calls('PATCH')).toHaveLength(1));
-    const elsewhere = screen.getByRole('textbox', { name: 'Ailleurs' });
+    const elsewhere = screen.getByRole('textbox', { name: 'Elsewhere' });
     elsewhere.focus();
     saved({});
     await waitFor(() =>
-      expect(
-        screen.queryByRole('textbox', { name: 'Texte de l’élément' }),
-      ).toBeNull(),
+      expect(screen.queryByRole('textbox', { name: 'Item text' })).toBeNull(),
     );
     expect(document.activeElement).toBe(elsewhere);
     expect(calls('PATCH')).toHaveLength(1);
@@ -175,23 +171,23 @@ describe('Checklist', () => {
 
   it('saves a rename when the field is left', async () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Maquette' }));
-    const field = screen.getByRole('textbox', { name: 'Texte de l’élément' });
-    fireEvent.change(field, { target: { value: 'Autre' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mockup' }));
+    const field = screen.getByRole('textbox', { name: 'Item text' });
+    fireEvent.change(field, { target: { value: 'Other' } });
     fireEvent.blur(field);
     await waitFor(() => expect(calls('PATCH')).toHaveLength(1));
   });
 
   it('cancels a rename on Escape, kept from the modal, focus back on the text', async () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Maquette' }));
-    const field = screen.getByRole('textbox', { name: 'Texte de l’élément' });
+    fireEvent.click(screen.getByRole('button', { name: 'Mockup' }));
+    const field = screen.getByRole('textbox', { name: 'Item text' });
     expect(field.hasAttribute('data-own-escape')).toBe(true);
-    fireEvent.change(field, { target: { value: 'Autre' } });
+    fireEvent.change(field, { target: { value: 'Other' } });
     fireEvent.keyDown(field, { key: 'Escape' });
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Maquette' }),
+        screen.getByRole('button', { name: 'Mockup' }),
       ),
     );
     expect(calls('PATCH')).toHaveLength(0);
@@ -199,55 +195,50 @@ describe('Checklist', () => {
 
   it('sends nothing for an empty or unchanged text', async () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Maquette' }));
-    fireEvent.keyDown(
-      screen.getByRole('textbox', { name: 'Texte de l’élément' }),
-      { key: 'Enter' },
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Maquette' }));
-    const field = screen.getByRole('textbox', { name: 'Texte de l’élément' });
+    fireEvent.click(screen.getByRole('button', { name: 'Mockup' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Item text' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Mockup' }));
+    const field = screen.getByRole('textbox', { name: 'Item text' });
     fireEvent.change(field, { target: { value: '  ' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Maquette' })).toBeDefined(),
+      expect(screen.getByRole('button', { name: 'Mockup' })).toBeDefined(),
     );
     expect(calls('PATCH')).toHaveLength(0);
   });
 
   it('deletes an item at once', async () => {
     show();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Supprimer « Maquette »' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Delete “Mockup”' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/checklist/i2', { method: 'DELETE' }),
     );
   });
 
-  it('gives the focus to « Ajouter un élément » at once as an item is deleted', () => {
+  it('gives the focus to “Add an item” at once as an item is deleted', () => {
     api.mockReturnValue(new Promise(() => {}));
     show();
     const remove = screen.getByRole('button', {
-      name: 'Supprimer « Maquette »',
+      name: 'Delete “Mockup”',
     });
     remove.focus();
     fireEvent.click(remove);
-    expect(document.activeElement?.textContent).toBe('Ajouter un élément');
+    expect(document.activeElement?.textContent).toBe('Add an item');
   });
 
   it('says so in a toast when a deletion fails, with Retry', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     show();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Supprimer « Maquette »' }),
-    );
-    await screen.findByText('L’élément n’a pas pu être supprimé.');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete “Mockup”' }));
+    await screen.findByText('The item couldn’t be deleted.');
   });
 
   it('adds items at the end: Enter adds and keeps the field open', async () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un élément' }));
-    const field = screen.getByRole('textbox', { name: 'Nouvel élément' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add an item' }));
+    const field = screen.getByRole('textbox', { name: 'New item' });
     await waitFor(() => expect(document.activeElement).toBe(field));
     fireEvent.change(field, { target: { value: 'Visionneuse' } });
     fireEvent.keyDown(field, { key: 'Enter' });
@@ -261,7 +252,7 @@ describe('Checklist', () => {
       expect(
         (
           screen.getByRole('textbox', {
-            name: 'Nouvel élément',
+            name: 'New item',
           }) as HTMLInputElement
         ).value,
       ).toBe(''),
@@ -271,12 +262,12 @@ describe('Checklist', () => {
 
 describe('Checklist, reordering', () => {
   const three = [
-    item('i1', 'Choisir la grille'),
-    item('i2', 'Maquette'),
-    item('i3', 'Recette'),
+    item('i1', 'Pick the grid'),
+    item('i2', 'Mockup'),
+    item('i3', 'Testing'),
   ];
   const handle = (text: string) =>
-    screen.getByRole('button', { name: `Déplacer « ${text} »` });
+    screen.getByRole('button', { name: `Move “${text}”` });
   const announced = () =>
     screen
       .getAllByRole('status', { hidden: true })
@@ -284,18 +275,16 @@ describe('Checklist, reordering', () => {
 
   it('has a handle per item, before its Delete', () => {
     show(three);
-    const row = handle('Maquette').closest('li')!;
+    const row = handle('Mockup').closest('li')!;
     const buttons = within(row).getAllByRole('button');
-    expect(buttons.at(-2)).toBe(handle('Maquette'));
-    expect(buttons.at(-1)!.getAttribute('aria-label')).toBe(
-      'Supprimer « Maquette »',
-    );
+    expect(buttons.at(-2)).toBe(handle('Mockup'));
+    expect(buttons.at(-1)!.getAttribute('aria-label')).toBe('Delete “Mockup”');
   });
 
   it('moves an item down with Alt+ArrowDown, and says where it is now', async () => {
     show(three);
-    handle('Choisir la grille').focus();
-    fireEvent.keyDown(handle('Choisir la grille'), {
+    handle('Pick the grid').focus();
+    fireEvent.keyDown(handle('Pick the grid'), {
       key: 'ArrowDown',
       altKey: true,
     });
@@ -304,13 +293,13 @@ describe('Checklist, reordering', () => {
       '/checklist/i1',
       { method: 'PATCH', body: { position: 2.5 } },
     ]);
-    expect(announced()).toBe('Choisir la grille : position 2 sur 3');
-    expect(document.activeElement).toBe(handle('Choisir la grille'));
+    expect(announced()).toBe('Pick the grid: position 2 of 3');
+    expect(document.activeElement).toBe(handle('Pick the grid'));
   });
 
   it('moves again from where it was moved, before the board shows it', async () => {
     show(three);
-    const grip = handle('Choisir la grille');
+    const grip = handle('Pick the grid');
     fireEvent.keyDown(grip, { key: 'ArrowDown', altKey: true });
     fireEvent.keyDown(grip, { key: 'ArrowUp', altKey: true });
     await waitFor(() => expect(calls('PATCH')).toHaveLength(2));
@@ -322,7 +311,7 @@ describe('Checklist, reordering', () => {
 
   it('moves an item up with Alt+ArrowUp', async () => {
     show(three);
-    fireEvent.keyDown(handle('Recette'), { key: 'ArrowUp', altKey: true });
+    fireEvent.keyDown(handle('Testing'), { key: 'ArrowUp', altKey: true });
     await waitFor(() => expect(calls('PATCH')).toHaveLength(1));
     expect(calls('PATCH')[0]![1]).toEqual({
       method: 'PATCH',
@@ -332,12 +321,12 @@ describe('Checklist, reordering', () => {
 
   it('sends nothing past the ends, nor for an arrow without Alt', async () => {
     show(three);
-    fireEvent.keyDown(handle('Choisir la grille'), {
+    fireEvent.keyDown(handle('Pick the grid'), {
       key: 'ArrowUp',
       altKey: true,
     });
-    fireEvent.keyDown(handle('Recette'), { key: 'ArrowDown', altKey: true });
-    fireEvent.keyDown(handle('Maquette'), { key: 'ArrowDown' });
+    fireEvent.keyDown(handle('Testing'), { key: 'ArrowDown', altKey: true });
+    fireEvent.keyDown(handle('Mockup'), { key: 'ArrowDown' });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(calls('PATCH')).toHaveLength(0);
   });
@@ -345,10 +334,10 @@ describe('Checklist, reordering', () => {
   it('says so in a toast when a move fails, with Retry', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
     show(three);
-    fireEvent.keyDown(handle('Maquette'), { key: 'ArrowDown', altKey: true });
-    await screen.findByText('L’élément n’a pas pu être déplacé.');
+    fireEvent.keyDown(handle('Mockup'), { key: 'ArrowDown', altKey: true });
+    await screen.findByText('The item couldn’t be moved.');
     api.mockResolvedValue({});
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(calls('PATCH')).toHaveLength(2));
     expect(calls('PATCH')[1]![1]).toEqual({
       method: 'PATCH',

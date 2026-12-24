@@ -5,13 +5,13 @@ import { Button, buttonVariants } from './button';
 
 describe('Button', () => {
   it('is a plain button by default, not a submit', () => {
-    render(<Button>Annuler</Button>);
-    const button = screen.getByRole('button', { name: 'Annuler' });
+    render(<Button>Cancel</Button>);
+    const button = screen.getByRole('button', { name: 'Cancel' });
     expect(button.getAttribute('type')).toBe('button');
   });
 
   it('lets the type be set', () => {
-    render(<Button type="submit">Envoyer</Button>);
+    render(<Button type="submit">Send</Button>);
     expect(screen.getByRole('button').getAttribute('type')).toBe('submit');
   });
 
@@ -19,10 +19,10 @@ describe('Button', () => {
     render(
       <Button busy>
         <Plus aria-hidden />
-        Connexion…
+        Signing in…
       </Button>,
     );
-    const button = screen.getByRole('button', { name: 'Connexion…' });
+    const button = screen.getByRole('button', { name: 'Signing in…' });
     expect(button.getAttribute('aria-busy')).toBe('true');
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
@@ -31,7 +31,7 @@ describe('Button', () => {
     const { container } = render(
       <Button busy>
         <Plus aria-hidden data-testid="plus" />
-        Créer
+        Create
       </Button>,
     );
     expect(screen.queryByTestId('plus')).toBeNull();

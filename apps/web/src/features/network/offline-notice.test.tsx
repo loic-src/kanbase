@@ -5,7 +5,7 @@ import { connection } from '../../lib/connection';
 import { renderIntl } from '../../test/intl';
 import { OfflineNotice } from './offline-notice';
 
-const LOST = 'Connexion perdue : vos modifications ne seront pas enregistrées.';
+const LOST = "Connection lost: your changes won't be saved.";
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -32,7 +32,7 @@ describe('OfflineNotice', () => {
     expect(await screen.findByText(LOST)).toBeTruthy();
 
     act(() => onlineManager.setOnline(true));
-    expect(await screen.findByText('Connexion rétablie.')).toBeTruthy();
+    expect(await screen.findByText('Back online.')).toBeTruthy();
     expect(screen.queryByText(LOST)).toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe('OfflineNotice', () => {
     await act(async () => {
       vi.advanceTimersByTime(5000);
     });
-    expect(await screen.findByText('Connexion rétablie.')).toBeTruthy();
+    expect(await screen.findByText('Back online.')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -77,11 +77,13 @@ describe('OfflineNotice', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('speaks English too', async () => {
-    renderIntl(<OfflineNotice />, 'en');
+  it('speaks French too', async () => {
+    renderIntl(<OfflineNotice />, 'fr');
     act(() => onlineManager.setOnline(false));
     expect(
-      await screen.findByText("Connection lost: your changes won't be saved."),
+      await screen.findByText(
+        'Connexion perdue : vos modifications ne seront pas enregistrées.',
+      ),
     ).toBeTruthy();
   });
 

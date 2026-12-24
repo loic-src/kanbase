@@ -18,7 +18,7 @@ const api = vi.mocked(apiFetch);
 
 const camille: User = {
   id: 'u1',
-  email: 'camille@exemple.fr',
+  email: 'camille@example.com',
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -31,9 +31,9 @@ const board = (
 ): Board => ({ id, title, description: null, color, createdAt });
 
 const boards = [
-  board('b1', 'Comptabilité 2026', '2026-11-12T10:00:00.000Z', 'ORANGE'),
-  board('b2', 'Site du studio photo', '2026-11-04T10:00:00.000Z'),
-  board('b3', 'Appli de réservation', '2026-11-20T10:00:00.000Z'),
+  board('b1', 'Accounts 2026', '2026-11-12T10:00:00.000Z', 'ORANGE'),
+  board('b2', 'Photo studio website', '2026-11-04T10:00:00.000Z'),
+  board('b3', 'Booking app', '2026-11-20T10:00:00.000Z'),
 ];
 
 function render(path = '/boards', list: Board[] = boards) {
@@ -46,12 +46,12 @@ function render(path = '/boards', list: Board[] = boards) {
         }),
   );
   return renderIntl(
-    <SidebarPanel user={camille} closeButton={<button>Replier</button>} />,
+    <SidebarPanel user={camille} closeButton={<button>Collapse</button>} />,
   );
 }
 
 const boardLinks = async () =>
-  within(await screen.findByRole('list', { name: 'Tableaux' })).findAllByRole(
+  within(await screen.findByRole('list', { name: 'Boards' })).findAllByRole(
     'link',
   );
 
@@ -67,29 +67,29 @@ describe('SidebarPanel', () => {
     expect(
       screen.getByRole('link', { name: 'Kanbase' }).getAttribute('href'),
     ).toBe('/boards');
-    const home = screen.getByRole('link', { name: /^Mes tableaux/ });
+    const home = screen.getByRole('link', { name: /^My boards/ });
     expect(home.getAttribute('href')).toBe('/boards');
     await waitFor(() => expect(home.textContent).toContain('3'));
     expect(home.getAttribute('aria-current')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Replier' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Collapse' })).toBeTruthy();
   });
 
-  it('marks « Mes tableaux » as the page shown on the boards', () => {
+  it('marks “My boards” as the page shown on the boards', () => {
     render('/boards');
     expect(
       screen
-        .getByRole('link', { name: /^Mes tableaux/ })
+        .getByRole('link', { name: /^My boards/ })
         .getAttribute('aria-current'),
     ).toBe('page');
   });
 
-  it('lists the boards in the order of « Mes tableaux », the open one marked', async () => {
+  it('lists the boards in the order of “My boards”, the open one marked', async () => {
     render('/boards/b2');
     const links = await boardLinks();
     expect(links.map((link) => link.textContent)).toEqual([
-      'Appli de réservation',
-      'Comptabilité 2026',
-      'Site du studio photo',
+      'Booking app',
+      'Accounts 2026',
+      'Photo studio website',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/boards/b3',
@@ -103,21 +103,21 @@ describe('SidebarPanel', () => {
     ]);
   });
 
-  it('follows the order chosen on « Mes tableaux »', async () => {
+  it('follows the order chosen on “My boards”', async () => {
     localStorage.setItem(BOARD_SORT_KEY, 'name');
     render();
     expect((await boardLinks()).map((link) => link.textContent)).toEqual([
-      'Appli de réservation',
-      'Comptabilité 2026',
-      'Site du studio photo',
+      'Accounts 2026',
+      'Booking app',
+      'Photo studio website',
     ]);
     localStorage.setItem(BOARD_SORT_KEY, 'oldest');
     window.dispatchEvent(new Event('storage'));
     await waitFor(async () =>
       expect((await boardLinks()).map((link) => link.textContent)).toEqual([
-        'Site du studio photo',
-        'Comptabilité 2026',
-        'Appli de réservation',
+        'Photo studio website',
+        'Accounts 2026',
+        'Booking app',
       ]),
     );
   });
@@ -131,33 +131,29 @@ describe('SidebarPanel', () => {
   it('searches the titles, case and accents ignored', async () => {
     render();
     await boardLinks();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Rechercher un tableau' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Search for a board' }));
     const field = screen.getByRole('searchbox', {
-      name: 'Rechercher un tableau',
+      name: 'Search for a board',
     });
     expect(document.activeElement).toBe(field);
-    fireEvent.change(field, { target: { value: 'COMPTA' } });
+    fireEvent.change(field, { target: { value: 'ACCOUNTS' } });
     expect((await boardLinks()).map((link) => link.textContent)).toEqual([
-      'Comptabilité 2026',
+      'Accounts 2026',
     ]);
     fireEvent.change(field, { target: { value: 'zzz' } });
-    expect(screen.getByText('Aucun tableau')).toBeTruthy();
+    expect(screen.getByText('No board')).toBeTruthy();
   });
 
-  it('marks the text searched in the titles found, as « Mes tableaux » does', async () => {
+  it('marks the text searched in the titles found, as “My boards” does', async () => {
     render();
     await boardLinks();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Rechercher un tableau' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Search for a board' }));
     fireEvent.change(screen.getByRole('searchbox'), {
-      target: { value: 'compta' },
+      target: { value: 'accounts' },
     });
     const [found] = await boardLinks();
-    expect(found!.querySelector('mark')?.textContent).toBe('Compta');
-    expect(found!.textContent).toBe('Comptabilité 2026');
+    expect(found!.querySelector('mark')?.textContent).toBe('Accounts');
+    expect(found!.textContent).toBe('Accounts 2026');
 
     fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
     await waitFor(() => expect(document.querySelector('mark')).toBeNull());
@@ -166,49 +162,45 @@ describe('SidebarPanel', () => {
   it('closes the search with Escape, the boards all back', async () => {
     render();
     await boardLinks();
-    const open = screen.getByRole('button', { name: 'Rechercher un tableau' });
+    const open = screen.getByRole('button', { name: 'Search for a board' });
     fireEvent.click(open);
     const field = screen.getByRole('searchbox');
-    fireEvent.change(field, { target: { value: 'compta' } });
+    fireEvent.change(field, { target: { value: 'accounts' } });
     fireEvent.keyDown(field, { key: 'Escape' });
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(await boardLinks()).toHaveLength(3);
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Rechercher un tableau' }),
+      screen.getByRole('button', { name: 'Search for a board' }),
     );
   });
 
   it('closes the search with its ✕, even empty', async () => {
     render();
     await boardLinks();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Rechercher un tableau' }),
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Effacer la recherche' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Search for a board' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Rechercher un tableau' }),
+      screen.getByRole('button', { name: 'Search for a board' }),
     );
   });
 
-  it('opens the « Nouveau tableau » dialog', async () => {
+  it('opens the “New board” dialog', async () => {
     render();
-    fireEvent.click(screen.getByRole('button', { name: 'Nouveau tableau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New board' }));
     expect(
-      await screen.findByRole('dialog', { name: 'Nouveau tableau' }),
+      await screen.findByRole('dialog', { name: 'New board' }),
     ).toBeTruthy();
   });
 
   it('opens the account menu from the account button', async () => {
     render();
     const account = screen.getByRole('button', {
-      name: 'Compte de Camille Martin',
+      name: 'Account of Camille Martin',
     });
     expect(account.textContent).toContain('Camille Martin');
     fireEvent.keyDown(account, { key: 'Enter' });
     expect(await screen.findByRole('menu')).toBeTruthy();
-    expect(screen.getByText('camille@exemple.fr')).toBeTruthy();
+    expect(screen.getByText('camille@example.com')).toBeTruthy();
   });
 });

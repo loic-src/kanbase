@@ -59,12 +59,12 @@ describe('useCreateBoard', () => {
 
     api.mockResolvedValueOnce(board('b1', '2026-12-08T10:00:00.000Z'));
     await act(() =>
-      result.current.create.mutateAsync({ title: 'X', locale: 'fr' }),
+      result.current.create.mutateAsync({ title: 'X', locale: 'en' }),
     );
 
     expect(api).toHaveBeenNthCalledWith(1, '/boards', {
       method: 'POST',
-      body: { title: 'X', locale: 'fr' },
+      body: { title: 'X', locale: 'en' },
     });
     await waitFor(() =>
       expect(api).toHaveBeenNthCalledWith(2, '/boards', expect.anything()),

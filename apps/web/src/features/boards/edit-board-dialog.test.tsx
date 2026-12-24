@@ -11,15 +11,15 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 }));
 const api = vi.mocked(apiFetch);
 
-const compta: Board = {
+const accounts: Board = {
   id: 'b1',
-  title: 'Comptabilité 2026',
-  description: 'Factures et notes de frais.',
+  title: 'Accounts 2026',
+  description: 'Invoices and expenses.',
   color: 'TURQUOISE',
   createdAt: '2026-11-12T10:00:00.000Z',
 };
 
-function setup(board: Board = compta, locale: 'fr' | 'en' = 'fr') {
+function setup(board: Board = accounts, locale: 'fr' | 'en' = 'en') {
   const onOpenChange = vi.fn();
   renderIntl(
     <EditBoardDialog board={board} open onOpenChange={onOpenChange} />,
@@ -28,10 +28,10 @@ function setup(board: Board = compta, locale: 'fr' | 'en' = 'fr') {
   return { onOpenChange };
 }
 
-const title = () => screen.getByLabelText('Titre') as HTMLInputElement;
+const title = () => screen.getByLabelText('Title') as HTMLInputElement;
 const description = () =>
   screen.getByLabelText(/Description/) as HTMLTextAreaElement;
-const save = () => screen.getByRole('button', { name: 'Enregistrer' });
+const save = () => screen.getByRole('button', { name: 'Save' });
 
 beforeEach(() => {
   api.mockReset();
@@ -40,47 +40,47 @@ beforeEach(() => {
 describe('EditBoardDialog', () => {
   it('opens on the current title and description', () => {
     setup();
-    expect(
-      screen.getByRole('dialog', { name: 'Modifier le tableau' }),
-    ).toBeTruthy();
-    expect(title().value).toBe('Comptabilité 2026');
-    expect(description().value).toBe('Factures et notes de frais.');
-    expect(screen.getByText('27 / 280')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Edit board' })).toBeTruthy();
+    expect(title().value).toBe('Accounts 2026');
+    expect(description().value).toBe('Invoices and expenses.');
+    expect(screen.getByText('22 / 280')).toBeTruthy();
     expect(document.activeElement).toBe(title());
   });
 
   it('counts the description without its surrounding spaces', () => {
     setup();
-    fireEvent.change(description(), { target: { value: '  Factures \n' } });
+    fireEvent.change(description(), { target: { value: '  Invoices \n' } });
     expect(screen.getByText('8 / 280')).toBeTruthy();
   });
 
   it('starts empty when the board has no description', () => {
-    setup({ ...compta, description: null });
+    setup({ ...accounts, description: null });
     expect(description().value).toBe('');
   });
 
-  it('speaks English too', () => {
-    setup(compta, 'en');
-    expect(screen.getByRole('dialog', { name: 'Edit board' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+  it('speaks French too', () => {
+    setup(accounts, 'fr');
+    expect(
+      screen.getByRole('dialog', { name: 'Modifier le tableau' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeTruthy();
   });
 
   it('saves the trimmed title and description, then closes', async () => {
-    api.mockResolvedValue(compta);
+    api.mockResolvedValue(accounts);
     const { onOpenChange } = setup();
-    fireEvent.change(title(), { target: { value: ' Compta ' } });
-    fireEvent.change(description(), { target: { value: ' Factures ' } });
+    fireEvent.change(title(), { target: { value: ' Accounts ' } });
+    fireEvent.change(description(), { target: { value: ' Invoices ' } });
     fireEvent.click(save());
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api).toHaveBeenCalledWith('/boards/b1', {
       method: 'PATCH',
-      body: { title: 'Compta', description: 'Factures', color: 'TURQUOISE' },
+      body: { title: 'Accounts', description: 'Invoices', color: 'TURQUOISE' },
     });
   });
 
   it('clears the description when it is emptied', async () => {
-    api.mockResolvedValue(compta);
+    api.mockResolvedValue(accounts);
     setup();
     fireEvent.change(description(), { target: { value: '   ' } });
     fireEvent.click(save());
@@ -88,7 +88,7 @@ describe('EditBoardDialog', () => {
       expect(api).toHaveBeenCalledWith('/boards/b1', {
         method: 'PATCH',
         body: {
-          title: 'Comptabilité 2026',
+          title: 'Accounts 2026',
           description: null,
           color: 'TURQUOISE',
         },
@@ -100,7 +100,7 @@ describe('EditBoardDialog', () => {
     setup();
     fireEvent.change(title(), { target: { value: '  ' } });
     fireEvent.click(save());
-    expect(screen.getByText('Indiquez un titre.')).toBeTruthy();
+    expect(screen.getByText('Enter a title.')).toBeTruthy();
     expect(api).not.toHaveBeenCalled();
   });
 
@@ -110,38 +110,38 @@ describe('EditBoardDialog', () => {
     setup();
     fireEvent.click(save());
     fireEvent.click(save());
-    await act(async () => finish(compta));
+    await act(async () => finish(accounts));
     expect(api).toHaveBeenCalledTimes(1);
   });
 
   it('reports a server error in a toast, the dialog open with its values', async () => {
     api.mockRejectedValue(new ApiError(500, undefined));
     const { onOpenChange } = setup();
-    fireEvent.change(title(), { target: { value: 'Compta' } });
+    fireEvent.change(title(), { target: { value: 'Accounts' } });
     fireEvent.click(save());
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Le tableau n’a pas pu être modifié.',
+      'The board couldn’t be saved.',
     );
     expect(
       screen.getByRole('dialog').querySelector('[role="alert"]'),
     ).toBeNull();
-    expect(title().value).toBe('Compta');
+    expect(title().value).toBe('Accounts');
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it('shows the color of the board and saves another one', async () => {
-    api.mockResolvedValue(compta);
-    setup({ ...compta, color: 'BLUE' });
-    const blue = screen.getByRole<HTMLInputElement>('radio', { name: 'Bleu' });
+    api.mockResolvedValue(accounts);
+    setup({ ...accounts, color: 'BLUE' });
+    const blue = screen.getByRole<HTMLInputElement>('radio', { name: 'Blue' });
     expect(blue.checked).toBe(true);
-    fireEvent.click(screen.getByRole('radio', { name: 'Rose' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Pink' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/boards/b1', {
         method: 'PATCH',
         body: {
-          title: 'Comptabilité 2026',
-          description: 'Factures et notes de frais.',
+          title: 'Accounts 2026',
+          description: 'Invoices and expenses.',
           color: 'PINK',
         },
       }),

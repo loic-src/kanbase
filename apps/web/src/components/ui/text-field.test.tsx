@@ -18,30 +18,30 @@ describe('TextField', () => {
   });
 
   it('describes the input with its hint', () => {
-    render(<TextField label="Mot de passe" hint="8 caractères minimum" />);
-    const input = screen.getByLabelText('Mot de passe');
-    expect(describedBy(input)).toBe('8 caractères minimum');
+    render(<TextField label="Password" hint="8 characters minimum" />);
+    const input = screen.getByLabelText('Password');
+    expect(describedBy(input)).toBe('8 characters minimum');
     expect(input.getAttribute('aria-invalid')).toBeNull();
   });
 
   it('marks the input invalid and shows the error in place of the hint', () => {
     render(
       <TextField
-        label="Nom"
-        hint="Comme sur vos factures"
-        error="Indiquez votre nom."
+        label="Last name"
+        hint="As on your invoices"
+        error="Enter your last name."
       />,
     );
-    const input = screen.getByLabelText('Nom');
+    const input = screen.getByLabelText('Last name');
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(describedBy(input)).toBe('Indiquez votre nom.');
-    expect(screen.queryByText('Comme sur vos factures')).toBeNull();
+    expect(describedBy(input)).toBe('Enter your last name.');
+    expect(screen.queryByText('As on your invoices')).toBeNull();
   });
 
   it('has no description without hint or error', () => {
-    render(<TextField label="Prénom" />);
+    render(<TextField label="First name" />);
     expect(
-      screen.getByLabelText('Prénom').getAttribute('aria-describedby'),
+      screen.getByLabelText('First name').getAttribute('aria-describedby'),
     ).toBeNull();
   });
 

@@ -4,12 +4,12 @@ import { signUp } from './support';
 type Board = { id: string; lists: { id: string; title: string }[] };
 
 /**
- * A board « Lancement »: « À faire » holds Un, Deux, Trois (Deux high
- * priority), « En cours » holds Quatre; opened.
+ * A board "Launch": "To do" holds One, Two, Three (Two high
+ * priority), "In progress" holds Four; opened.
  */
 async function openBoard(page: Page) {
   const created = await page.request.post('/api/boards', {
-    data: { title: 'Lancement', locale: 'fr' },
+    data: { title: 'Launch', locale: 'en' },
   });
   const { id } = (await created.json()) as { id: string };
   const board = (await (
@@ -23,16 +23,16 @@ async function openBoard(page: Page) {
     expect(response.ok()).toBe(true);
     return (await response.json()) as { id: string };
   };
-  await add(todo!.id, 'Un');
-  const two = await add(todo!.id, 'Deux');
+  await add(todo!.id, 'One');
+  const two = await add(todo!.id, 'Two');
   await page.request.patch(`/api/cards/${two.id}`, {
     data: { priority: 'HIGH' },
   });
-  await add(todo!.id, 'Trois');
-  await add(doing!.id, 'Quatre');
+  await add(todo!.id, 'Three');
+  await add(doing!.id, 'Four');
   await page.goto(`/boards/${id}`);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Lancement' }),
+    page.getByRole('heading', { level: 1, name: 'Launch' }),
   ).toBeVisible();
 }
 
@@ -77,10 +77,10 @@ test('moves a card down its list; the order survives a reload', async ({
 }) => {
   await signUp(page);
   await openBoard(page);
-  await drag(page, card(page, 'Un'), card(page, 'Trois'), 'bottom');
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Deux/, /^Trois/, /^Un/]);
+  await drag(page, card(page, 'One'), card(page, 'Three'), 'bottom');
+  await expect(cardsOf(page, 'To do')).toHaveText([/^Two/, /^Three/, /^One/]);
   await page.reload();
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Deux/, /^Trois/, /^Un/]);
+  await expect(cardsOf(page, 'To do')).toHaveText([/^Two/, /^Three/, /^One/]);
   // The drop opened nothing.
   await expect(page).not.toHaveURL(/card=/);
 });
@@ -88,11 +88,11 @@ test('moves a card down its list; the order survives a reload', async ({
 test('moves a card to another list', async ({ page }) => {
   await signUp(page);
   await openBoard(page);
-  await drag(page, card(page, 'Deux'), card(page, 'Quatre'), 'top');
-  await expect(cardsOf(page, 'En cours')).toHaveText([/^Deux/, /^Quatre/]);
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Un/, /^Trois/]);
+  await drag(page, card(page, 'Two'), card(page, 'Four'), 'top');
+  await expect(cardsOf(page, 'In progress')).toHaveText([/^Two/, /^Four/]);
+  await expect(cardsOf(page, 'To do')).toHaveText([/^One/, /^Three/]);
   await page.reload();
-  await expect(cardsOf(page, 'En cours')).toHaveText([/^Deux/, /^Quatre/]);
+  await expect(cardsOf(page, 'In progress')).toHaveText([/^Two/, /^Four/]);
 });
 
 test('below a card of another list, a card is said and dropped after it', async ({
@@ -101,62 +101,60 @@ test('below a card of another list, a card is said and dropped after it', async 
   await signUp(page);
   await openBoard(page);
   const live = page.locator('[id^="DndLiveRegion"]');
-  const a = (await card(page, 'Un').boundingBox())!;
-  const b = (await card(page, 'Quatre').boundingBox())!;
+  const a = (await card(page, 'One').boundingBox())!;
+  const b = (await card(page, 'Four').boundingBox())!;
   await page.mouse.move(a.x + 20, a.y + 10);
   await page.mouse.down();
   await page.mouse.move(a.x + 20, a.y + 30, { steps: 3 });
-  // Straight to below Quatre's middle (the card's top under it).
+  // Straight to below Four's middle (the card's top under it).
   await page.mouse.move(b.x + 20, b.y + 50);
   await page.mouse.move(b.x + 22, b.y + 51);
-  await expect(live).toHaveText('Carte Un : En cours, position 2 sur 2.');
+  await expect(live).toHaveText('Card One: In progress, position 2 of 2.');
   await page.mouse.up();
-  await expect(cardsOf(page, 'En cours')).toHaveText([/^Quatre/, /^Un/]);
+  await expect(cardsOf(page, 'In progress')).toHaveText([/^Four/, /^One/]);
   await page.reload();
-  await expect(cardsOf(page, 'En cours')).toHaveText([/^Quatre/, /^Un/]);
+  await expect(cardsOf(page, 'In progress')).toHaveText([/^Four/, /^One/]);
 });
 
 test('moves a card to an empty list', async ({ page }) => {
   await signUp(page);
   await openBoard(page);
-  await drag(page, card(page, 'Un'), list(page, 'Terminé'));
-  await expect(cardsOf(page, 'Terminé')).toHaveText([/^Un/]);
+  await drag(page, card(page, 'One'), list(page, 'Done'));
+  await expect(cardsOf(page, 'Done')).toHaveText([/^One/]);
   await page.reload();
-  await expect(cardsOf(page, 'Terminé')).toHaveText([/^Un/]);
+  await expect(cardsOf(page, 'Done')).toHaveText([/^One/]);
 });
 
 test('moves a card with the keyboard', async ({ page }) => {
   await signUp(page);
   await openBoard(page);
-  await card(page, 'Un').focus();
+  await card(page, 'One').focus();
   const live = page.locator('[id^="DndLiveRegion"]');
   await page.keyboard.press('Space');
-  await pickedUp(page, 'Carte Un : À faire, position 1 sur 3.');
+  await pickedUp(page, 'Card One: To do, position 1 of 3.');
   await page.keyboard.press('ArrowDown');
-  await expect(live).toHaveText('Carte Un : À faire, position 2 sur 3.');
+  await expect(live).toHaveText('Card One: To do, position 2 of 3.');
   await page.keyboard.press('Space');
-  await expect(live).toHaveText(
-    'Carte Un posée dans À faire, position 2 sur 3.',
-  );
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Deux/, /^Un/, /^Trois/]);
+  await expect(live).toHaveText('Card One dropped in To do, position 2 of 3.');
+  await expect(cardsOf(page, 'To do')).toHaveText([/^Two/, /^One/, /^Three/]);
   await expect(page).not.toHaveURL(/card=/);
   await page.reload();
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Deux/, /^Un/, /^Trois/]);
+  await expect(cardsOf(page, 'To do')).toHaveText([/^Two/, /^One/, /^Three/]);
 });
 
 test('moves a card to the next list with the keyboard', async ({ page }) => {
   await signUp(page);
   await openBoard(page);
-  await card(page, 'Trois').focus();
+  await card(page, 'Three').focus();
   const live = page.locator('[id^="DndLiveRegion"]');
   await page.keyboard.press('Space');
-  await pickedUp(page, 'Carte Trois : À faire, position 3 sur 3.');
+  await pickedUp(page, 'Card Three: To do, position 3 of 3.');
   await page.keyboard.press('ArrowRight');
-  await expect(live).toHaveText('Carte Trois : En cours, position 1 sur 2.');
+  await expect(live).toHaveText('Card Three: In progress, position 1 of 2.');
   await page.keyboard.press('Space');
-  await expect(cardsOf(page, 'En cours')).toHaveText([/^Trois/, /^Quatre/]);
+  await expect(cardsOf(page, 'In progress')).toHaveText([/^Three/, /^Four/]);
   await page.reload();
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Un/, /^Deux/]);
+  await expect(cardsOf(page, 'To do')).toHaveText([/^One/, /^Two/]);
 });
 
 test('moves a list by its header', async ({ page }) => {
@@ -164,12 +162,12 @@ test('moves a list by its header', async ({ page }) => {
   await openBoard(page);
   await drag(
     page,
-    list(page, 'À faire').getByRole('heading'),
-    list(page, 'Terminé'),
+    list(page, 'To do').getByRole('heading'),
+    list(page, 'Done'),
   );
-  await expect(titles(page)).toHaveText(['En cours', 'Terminé', 'À faire']);
+  await expect(titles(page)).toHaveText(['In progress', 'Done', 'To do']);
   await page.reload();
-  await expect(titles(page)).toHaveText(['En cours', 'Terminé', 'À faire']);
+  await expect(titles(page)).toHaveText(['In progress', 'Done', 'To do']);
 });
 
 test('Escape cancels a drag', async ({ page }) => {
@@ -179,28 +177,28 @@ test('Escape cancels a drag', async ({ page }) => {
   page.on('request', (request) => {
     if (request.method() === 'PATCH') moves.push(request.url());
   });
-  const a = (await card(page, 'Un').boundingBox())!;
-  const b = (await card(page, 'Quatre').boundingBox())!;
+  const a = (await card(page, 'One').boundingBox())!;
+  const b = (await card(page, 'Four').boundingBox())!;
   await page.mouse.move(a.x + 20, a.y + 10);
   await page.mouse.down();
   await page.mouse.move(a.x + 20, a.y + 30, { steps: 3 });
   await page.mouse.move(b.x + 20, b.y + 10, { steps: 10 });
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Un/, /^Deux/, /^Trois/]);
-  await expect(cardsOf(page, 'En cours')).toHaveText([/^Quatre/]);
+  await expect(cardsOf(page, 'To do')).toHaveText([/^One/, /^Two/, /^Three/]);
+  await expect(cardsOf(page, 'In progress')).toHaveText([/^Four/]);
   expect(moves).toEqual([]);
 });
 
 test('a click still opens the card, and the list menu', async ({ page }) => {
   await signUp(page);
   await openBoard(page);
-  await card(page, 'Deux').click();
-  await expect(page.getByRole('dialog', { name: 'Deux' })).toBeVisible();
+  await card(page, 'Two').click();
+  await expect(page.getByRole('dialog', { name: 'Two' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await page
-    .getByRole('button', { name: 'Actions de la liste En cours' })
+    .getByRole('button', { name: 'Actions for list In progress' })
     .click();
   await expect(page.getByRole('menu')).toBeVisible();
 });
@@ -210,25 +208,25 @@ test('with a filter, a card dropped above a shown one goes right before it', asy
 }) => {
   await signUp(page);
   await openBoard(page);
-  // « r »: Trois and Quatre show; Un and Deux, hidden, stay above Trois.
-  const filter = page.getByRole('searchbox', { name: 'Filtrer les cartes' });
+  // "r": Three and Four show; One and Two, hidden, stay above Three.
+  const filter = page.getByRole('searchbox', { name: 'Filter cards' });
   await filter.fill('r');
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Trois/]);
-  await drag(page, card(page, 'Quatre'), card(page, 'Trois'), 'top');
-  await expect(cardsOf(page, 'À faire')).toHaveText([/^Quatre/, /^Trois/]);
+  await expect(cardsOf(page, 'To do')).toHaveText([/^Three/]);
+  await drag(page, card(page, 'Four'), card(page, 'Three'), 'top');
+  await expect(cardsOf(page, 'To do')).toHaveText([/^Four/, /^Three/]);
   await filter.fill('');
-  await expect(cardsOf(page, 'À faire')).toHaveText([
-    /^Un/,
-    /^Deux/,
-    /^Quatre/,
-    /^Trois/,
+  await expect(cardsOf(page, 'To do')).toHaveText([
+    /^One/,
+    /^Two/,
+    /^Four/,
+    /^Three/,
   ]);
   await page.reload();
-  await expect(cardsOf(page, 'À faire')).toHaveText([
-    /^Un/,
-    /^Deux/,
-    /^Quatre/,
-    /^Trois/,
+  await expect(cardsOf(page, 'To do')).toHaveText([
+    /^One/,
+    /^Two/,
+    /^Four/,
+    /^Three/,
   ]);
 });
 
@@ -237,12 +235,12 @@ test('a collapsed list stays so after a reload, takes a card dropped on it at it
 }) => {
   await signUp(page);
   await openBoard(page);
-  await page.getByRole('button', { name: 'Replier la liste En cours' }).click();
-  const strip = page.getByRole('button', { name: 'Déplier la liste En cours' });
+  await page.getByRole('button', { name: 'Collapse list In progress' }).click();
+  const strip = page.getByRole('button', { name: 'Expand list In progress' });
   await expect(strip).toBeFocused();
   // Narrower than an open list, as tall as the tallest.
-  const stripBox = (await list(page, 'En cours').boundingBox())!;
-  const tallest = (await list(page, 'À faire').boundingBox())!;
+  const stripBox = (await list(page, 'In progress').boundingBox())!;
+  const tallest = (await list(page, 'To do').boundingBox())!;
   expect(stripBox.width).toBeLessThan(60);
   expect(stripBox.height).toBeGreaterThanOrEqual(tallest.height);
 
@@ -250,19 +248,19 @@ test('a collapsed list stays so after a reload, takes a card dropped on it at it
   await expect(strip).toBeVisible();
 
   // A card dropped on the strip goes to the end of the list.
-  await drag(page, card(page, 'Un'), list(page, 'En cours'));
-  await expect(list(page, 'En cours')).toContainText('2');
+  await drag(page, card(page, 'One'), list(page, 'In progress'));
+  await expect(list(page, 'In progress')).toContainText('2');
   // dnd-kit swallows any click for 50 ms after a drop.
   await page.waitForTimeout(100);
   await strip.click();
-  await expect(cardsOf(page, 'En cours')).toHaveText(['Quatre', 'Un']);
+  await expect(cardsOf(page, 'In progress')).toHaveText(['Four', 'One']);
   await page.reload();
-  await expect(cardsOf(page, 'En cours')).toHaveText(['Quatre', 'Un']);
+  await expect(cardsOf(page, 'In progress')).toHaveText(['Four', 'One']);
 
   // Collapsed, it still moves by its strip.
-  await page.getByRole('button', { name: 'Replier la liste En cours' }).click();
-  await drag(page, list(page, 'En cours'), list(page, 'À faire'), 'middle');
-  await expect(titles(page)).toHaveText(['En cours', 'À faire', 'Terminé']);
+  await page.getByRole('button', { name: 'Collapse list In progress' }).click();
+  await drag(page, list(page, 'In progress'), list(page, 'To do'), 'middle');
+  await expect(titles(page)).toHaveText(['In progress', 'To do', 'Done']);
 });
 
 test('on a phone, a list collapsed or opened stays in sight', async ({
@@ -275,13 +273,13 @@ test('on a phone, a list collapsed or opened stays in sight', async ({
     const box = (await locator.boundingBox())!;
     return box.x >= 0 && box.x + box.width <= 390;
   };
-  await page.getByRole('button', { name: 'Replier la liste En cours' }).click();
-  const strip = page.getByRole('button', { name: 'Déplier la liste En cours' });
+  await page.getByRole('button', { name: 'Collapse list In progress' }).click();
+  const strip = page.getByRole('button', { name: 'Expand list In progress' });
   await expect.poll(() => inSight(strip)).toBe(true);
   await strip.click();
   await expect
     .poll(() =>
-      inSight(page.getByRole('button', { name: 'Replier la liste En cours' })),
+      inSight(page.getByRole('button', { name: 'Collapse list In progress' })),
     )
     .toBe(true);
 });

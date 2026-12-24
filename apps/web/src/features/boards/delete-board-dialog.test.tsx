@@ -11,25 +11,24 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 }));
 const api = vi.mocked(apiFetch);
 
-const compta: Board = {
+const accounts: Board = {
   id: 'b1',
-  title: 'Comptabilité 2026',
+  title: 'Accounts 2026',
   description: null,
   color: 'TURQUOISE',
   createdAt: '2026-11-12T10:00:00.000Z',
 };
 
-function setup(locale: 'fr' | 'en' = 'fr') {
+function setup(locale: 'fr' | 'en' = 'en') {
   const onOpenChange = vi.fn();
   const view = renderIntl(
-    <DeleteBoardDialog board={compta} open onOpenChange={onOpenChange} />,
+    <DeleteBoardDialog board={accounts} open onOpenChange={onOpenChange} />,
     locale,
   );
   return { onOpenChange, ...view };
 }
 
-const confirm = () =>
-  screen.getByRole('button', { name: 'Supprimer le tableau' });
+const confirm = () => screen.getByRole('button', { name: 'Delete board' });
 
 beforeEach(() => {
   api.mockReset();
@@ -39,36 +38,36 @@ describe('DeleteBoardDialog', () => {
   it('asks before deleting, naming the board', () => {
     setup();
     const dialog = screen.getByRole('alertdialog', {
-      name: 'Supprimer le tableau ?',
+      name: 'Delete board?',
     });
     const id = dialog.getAttribute('aria-describedby');
     expect(id && document.getElementById(id)?.textContent).toBe(
-      '«\u00a0Comptabilité 2026\u00a0» sera supprimé avec toutes ses listes et ses cartes, archivées comprises. Impossible de revenir en arrière.',
+      '“Accounts 2026” will be deleted with all its lists and cards, archived ones included. This can’t be undone.',
     );
     expect(api).not.toHaveBeenCalled();
   });
 
-  it('puts the focus on Annuler, not on the dangerous button', () => {
+  it('puts the focus on Cancel, not on the dangerous button', () => {
     setup();
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Annuler' }),
+      screen.getByRole('button', { name: 'Cancel' }),
     );
   });
 
-  it('speaks English too', () => {
-    setup('en');
+  it('speaks French too', () => {
+    setup('fr');
     expect(
-      screen.getByRole('alertdialog', { name: 'Delete board?' }),
+      screen.getByRole('alertdialog', { name: 'Supprimer le tableau ?' }),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Delete board' })).toBeTruthy();
     expect(
-      screen.getByText(/“Comptabilité 2026” will be deleted/),
+      screen.getByRole('button', { name: 'Supprimer le tableau' }),
     ).toBeTruthy();
+    expect(screen.getByText(/« Accounts 2026 » sera supprimé/)).toBeTruthy();
   });
 
-  it('closes on Annuler without deleting', () => {
+  it('closes on Cancel without deleting', () => {
     const { onOpenChange } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(api).not.toHaveBeenCalled();
   });
@@ -104,7 +103,7 @@ describe('DeleteBoardDialog', () => {
     const { onOpenChange } = setup();
     fireEvent.click(confirm());
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Le tableau n’a pas pu être supprimé.',
+      'The board couldn’t be deleted.',
     );
     expect(
       screen.getByRole('alertdialog').querySelector('[role="alert"]'),
@@ -118,7 +117,7 @@ describe('DeleteBoardDialog', () => {
     api.mockResolvedValue(undefined);
     const { onOpenChange } = setup();
     fireEvent.click(confirm());
-    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api).toHaveBeenCalledTimes(2);
   });
@@ -130,7 +129,7 @@ describe('DeleteBoardDialog', () => {
     await screen.findByRole('alert');
     rerender(
       <DeleteBoardDialog
-        board={compta}
+        board={accounts}
         open={false}
         onOpenChange={onOpenChange}
       />,
@@ -148,7 +147,7 @@ describe('DeleteBoardDialog', () => {
     const onDeleted = vi.fn();
     renderIntl(
       <DeleteBoardDialog
-        board={compta}
+        board={accounts}
         open
         onOpenChange={() => {}}
         onDeleted={onDeleted}
@@ -166,7 +165,7 @@ describe('DeleteBoardDialog', () => {
     const onDeleted = vi.fn();
     renderIntl(
       <DeleteBoardDialog
-        board={compta}
+        board={accounts}
         open
         onOpenChange={() => {}}
         onDeleted={onDeleted}

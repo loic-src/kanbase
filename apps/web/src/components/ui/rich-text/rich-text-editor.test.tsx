@@ -13,7 +13,7 @@ const BOLD: RichTextDoc = {
     {
       type: 'paragraph',
       content: [
-        { type: 'text', text: 'Gras', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'Bold', marks: [{ type: 'bold' }] },
         { type: 'text', text: ' x' },
       ],
     },
@@ -65,22 +65,22 @@ describe('RichTextEditor', () => {
       screen.getByRole('toolbar').querySelectorAll('button'),
     ).map((button) => button.getAttribute('aria-label'));
     expect(names).toEqual([
-      'Gras',
-      'Italique',
-      'Barré',
-      'Titre',
-      'Liste à puces',
-      'Liste numérotée',
-      'Citation',
+      'Bold',
+      'Italic',
+      'Strikethrough',
+      'Heading',
+      'Bulleted list',
+      'Numbered list',
+      'Quote',
       'Code',
-      'Lien',
+      'Link',
     ]);
   });
 
   it('shows the document and gives it back', async () => {
     const editor = await show(BOLD);
     const box = screen.getByRole('textbox', { name: 'Description' });
-    expect(box.querySelector('strong')?.textContent).toBe('Gras');
+    expect(box.querySelector('strong')?.textContent).toBe('Bold');
     expect(editor.getDoc()).toEqual(BOLD);
   });
 
@@ -101,13 +101,13 @@ describe('RichTextEditor', () => {
 
   it('presses the tool whose style applies where the cursor is', async () => {
     await show(BOLD);
-    expect(tool('Gras').getAttribute('aria-pressed')).toBe('true');
-    expect(tool('Italique').getAttribute('aria-pressed')).toBe('false');
+    expect(tool('Bold').getAttribute('aria-pressed')).toBe('true');
+    expect(tool('Italic').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('turns the line into a bulleted list', async () => {
     const editor = await show(richDoc('a'));
-    fireEvent.click(tool('Liste à puces'));
+    fireEvent.click(tool('Bulleted list'));
     expect(editor.getDoc()).toEqual({
       type: 'doc',
       content: [
@@ -121,8 +121,8 @@ describe('RichTextEditor', () => {
 
   it('adds a link, with https:// when none is typed', async () => {
     await show(richDoc('a'));
-    fireEvent.click(tool('Lien'));
-    const url = await screen.findByRole('textbox', { name: 'Adresse du lien' });
+    fireEvent.click(tool('Link'));
+    const url = await screen.findByRole('textbox', { name: 'Link address' });
     fireEvent.change(url, { target: { value: 'kanbase.fr' } });
     fireEvent.keyDown(url, { key: 'Enter' });
     const box = screen.getByRole('textbox', { name: 'Description' });
@@ -135,9 +135,9 @@ describe('RichTextEditor', () => {
 
   it('removes the link when its address is emptied', async () => {
     await show(LINK);
-    expect(tool('Lien').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(tool('Lien'));
-    const url = await screen.findByRole('textbox', { name: 'Adresse du lien' });
+    expect(tool('Link').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(tool('Link'));
+    const url = await screen.findByRole('textbox', { name: 'Link address' });
     expect((url as HTMLInputElement).value).toBe('https://x.fr');
     fireEvent.change(url, { target: { value: '' } });
     fireEvent.keyDown(url, { key: 'Enter' });
@@ -158,12 +158,12 @@ describe('RichTextEditor', () => {
         />
       </>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Lien' }));
-    const url = await screen.findByRole('textbox', { name: 'Adresse du lien' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Link' }));
+    const url = await screen.findByRole('textbox', { name: 'Link address' });
     fireEvent.keyDown(url, { key: 'Escape' });
     await waitFor(() =>
       expect(
-        screen.queryByRole('textbox', { name: 'Adresse du lien' }),
+        screen.queryByRole('textbox', { name: 'Link address' }),
       ).toBeNull(),
     );
     expect(onKeyDown).not.toHaveBeenCalled();
@@ -178,24 +178,24 @@ describe('RichTextEditor', () => {
         { type: 'horizontalRule' },
         {
           type: 'orderedList',
-          content: [{ type: 'listItem', content: richDoc('un').content }],
+          content: [{ type: 'listItem', content: richDoc('one').content }],
         },
       ],
     });
     const box = screen.getByRole('textbox', { name: 'Description' });
     fireEvent.keyDown(box, { key: 'a', ctrlKey: true });
-    for (const name of ['Gras', 'Italique', 'Barré']) {
+    for (const name of ['Bold', 'Italic', 'Strikethrough']) {
       fireEvent.click(tool(name));
     }
     // Tiptap gives the focus back to the text a frame later: before that,
     // it would land outside the link box, which would close.
     await waitFor(() => expect(document.activeElement).toBe(box));
-    fireEvent.click(tool('Lien'));
-    const url = await screen.findByRole('textbox', { name: 'Adresse du lien' });
+    fireEvent.click(tool('Link'));
+    const url = await screen.findByRole('textbox', { name: 'Link address' });
     fireEvent.change(url, { target: { value: 'kanbase.fr' } });
     fireEvent.keyDown(url, { key: 'Enter' });
     await waitFor(() => expect(box.querySelector('a')).not.toBeNull());
-    for (const name of ['Titre', 'Citation', 'Liste à puces']) {
+    for (const name of ['Heading', 'Quote', 'Bulleted list']) {
       fireEvent.click(tool(name));
     }
     expect(richTextProblem(editor.getDoc())).toBeNull();
