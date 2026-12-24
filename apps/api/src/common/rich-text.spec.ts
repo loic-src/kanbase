@@ -16,9 +16,9 @@ const doc = (...content: object[]) => ({ type: 'doc', content });
 const FULL = doc(
   { type: 'heading', attrs: { level: 3 }, content: [text('Albums')] },
   paragraph(
-    text('Gras', [{ type: 'bold' }]),
-    text(' et '),
-    text('lien', [
+    text('Bold', [{ type: 'bold' }]),
+    text(' and '),
+    text('link', [
       {
         type: 'link',
         attrs: {
@@ -35,21 +35,21 @@ const FULL = doc(
   ),
   {
     type: 'bulletList',
-    content: [{ type: 'listItem', content: [paragraph(text('Mariages'))] }],
+    content: [{ type: 'listItem', content: [paragraph(text('Weddings'))] }],
   },
   {
     type: 'orderedList',
     attrs: { start: 1, type: null },
-    content: [{ type: 'listItem', content: [paragraph(text('Un'))] }],
+    content: [{ type: 'listItem', content: [paragraph(text('One'))] }],
   },
-  { type: 'blockquote', content: [paragraph(text('Citation'))] },
+  { type: 'blockquote', content: [paragraph(text('Quote'))] },
   { type: 'codeBlock', attrs: { language: null }, content: [text('npm i')] },
   { type: 'horizontalRule' },
 );
 
 const nested = (depth: number): object =>
   depth === 0
-    ? paragraph(text('fond'))
+    ? paragraph(text('deep'))
     : { type: 'blockquote', content: [nested(depth - 1)] };
 
 describe('richTextProblem', () => {
@@ -59,7 +59,7 @@ describe('richTextProblem', () => {
 
   it.each([
     ['a root that is not a doc', paragraph(text('a'))],
-    ['a string (Markdown)', '## Titre'],
+    ['a string (Markdown)', '## Title'],
     ['an image', doc({ type: 'image', attrs: { src: 'https://x.fr/a.png' } })],
     ['an underline', doc(paragraph(text('a', [{ type: 'underline' }])))],
     [
@@ -95,7 +95,7 @@ describe('richTextProblem', () => {
 describe('richTextPlainText', () => {
   it('gives the text, one line per block', () => {
     expect(richTextPlainText(FULL as RichTextDoc)).toBe(
-      'Albums\nGras et lien\ncode\nMariages\nUn\nCitation\nnpm i\n',
+      'Albums\nBold and link\ncode\nWeddings\nOne\nQuote\nnpm i\n',
     );
   });
 
