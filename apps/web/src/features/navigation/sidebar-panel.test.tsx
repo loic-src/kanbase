@@ -122,10 +122,11 @@ describe('SidebarPanel', () => {
     );
   });
 
-  it('draws each board with its color', async () => {
+  it('marks each board with a dot in its color', async () => {
     render();
-    const [, comptabilite] = await boardLinks();
-    expect(comptabilite!.getAttribute('style')).toContain('var(--board-');
+    const [, accounts] = await boardLinks();
+    const dot = accounts!.querySelector<HTMLElement>('[aria-hidden] > span');
+    expect(dot?.style.backgroundColor).toBe('var(--board-3)');
   });
 
   it('searches the titles, case and accents ignored', async () => {
