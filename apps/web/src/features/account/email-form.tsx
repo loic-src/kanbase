@@ -27,6 +27,7 @@ export function EmailForm({ user }: { user: User }) {
     useChangeEmail(),
     'accountEmail',
     {
+      values,
       saved: t('emailSaved'),
       onSaved: ({ email }) => reset({ email, currentPassword: '' }),
       onRefused: ({ status }) => {
@@ -57,6 +58,7 @@ export function EmailForm({ user }: { user: User }) {
       {failure !== null && <RequestAlert error={failure} />}
       <TextField
         {...field('email')}
+        readOnly={busy}
         label={t('email')}
         type="email"
         inputMode="email"
@@ -65,6 +67,7 @@ export function EmailForm({ user }: { user: User }) {
       />
       <PasswordField
         {...field('currentPassword')}
+        readOnly={busy}
         label={t('currentPassword')}
         autoComplete="current-password"
         error={message(errors.currentPassword)}

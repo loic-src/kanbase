@@ -25,7 +25,7 @@ export function ProfileForm({ user }: { user: User }) {
   const { send, failure, busy } = useAccountSave(
     useUpdateProfile(),
     'accountName',
-    { saved: t('nameSaved') },
+    { values, saved: t('nameSaved') },
   );
   const names = {
     firstName: values.firstName.trim(),
@@ -44,12 +44,14 @@ export function ProfileForm({ user }: { user: User }) {
       <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
         <TextField
           {...field('firstName')}
+          readOnly={busy}
           label={ta('firstName')}
           autoComplete="given-name"
           error={message(errors.firstName)}
         />
         <TextField
           {...field('lastName')}
+          readOnly={busy}
           label={ta('lastName')}
           autoComplete="family-name"
           error={message(errors.lastName)}

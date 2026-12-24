@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
@@ -90,5 +90,29 @@ describe('PasswordForm', () => {
     expect(input('New password').value).toBe(' new password ');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await screen.findByText('Your password is changed.');
+  });
+
+  it('takes Retry away once a password is edited: it would send the old one', async () => {
+    api.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    api.mockResolvedValue(undefined);
+    submit('old password', 'first-choice');
+    await screen.findByText('Your password couldn’t be changed.');
+    type('New password', 'second-choice');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull(),
+    );
+    fireEvent.click(button());
+    await screen.findByText('Your password is changed.');
+    expect(api).toHaveBeenLastCalledWith('/auth/password', {
+      method: 'PATCH',
+      body: { currentPassword: 'old password', newPassword: 'second-choice' },
+    });
+  });
+
+  it('cannot be edited while it is being sent', async () => {
+    api.mockReturnValue(new Promise(() => {}));
+    submit();
+    await waitFor(() => expect(input('New password').readOnly).toBe(true));
+    expect(input('Current password').readOnly).toBe(true);
   });
 });

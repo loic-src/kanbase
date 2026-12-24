@@ -27,6 +27,7 @@ export function PasswordForm({ email }: { email: string }) {
     useChangePassword(),
     'accountPassword',
     {
+      values,
       saved: t('passwordSaved'),
       onSaved: () => reset(EMPTY),
       onRefused: ({ status }) => {
@@ -55,12 +56,14 @@ export function PasswordForm({ email }: { email: string }) {
       />
       <PasswordField
         {...field('currentPassword')}
+        readOnly={busy}
         label={t('currentPassword')}
         autoComplete="current-password"
         error={message(errors.currentPassword)}
       />
       <PasswordField
         {...field('newPassword')}
+        readOnly={busy}
         label={t('newPassword')}
         autoComplete="new-password"
         error={message(errors.newPassword)}

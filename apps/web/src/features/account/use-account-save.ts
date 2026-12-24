@@ -10,18 +10,21 @@ import { useRequestFailure } from '../auth/use-request-failure';
 
 /**
  * Sends one block of the account page. Saved: a message says so. No network,
- * server down: a toast with Retry, gone once the page is left (it would keep
- * a password otherwise). Refused: `onRefused` puts it on its field and
+ * server down: a toast with Retry, gone once the form is edited (it would send
+ * the old input) or the page left (it would keep a password). Refused: `onRefused` puts it on its field and
  * returns true, else it is `failure`, shown above the fields.
  */
 export function useAccountSave<Answer, Request>(
   mutation: UseMutationResult<Answer, Error, Request>,
   id: FailureId,
   {
+    values,
     saved,
     onSaved,
     onRefused,
   }: {
+    /** What the form holds: Retry goes away as soon as it changes. */
+    values: unknown;
     saved: string;
     onSaved?: (answer: Answer) => void;
     onRefused?: (error: ApiError) => boolean;
@@ -30,7 +33,9 @@ export function useAccountSave<Answer, Request>(
   const { fail, clear } = useFailureToast();
   const notify = useNotice();
   const { failure, waiting, show, hide } = useRequestFailure();
-  useEffect(() => () => clear(id), [clear, id]);
+  // Retry sends what was typed when it failed: never once that has changed,
+  // nor once the page is left.
+  useEffect(() => () => clear(id), [clear, id, values]);
 
   function send(request: Request) {
     hide();

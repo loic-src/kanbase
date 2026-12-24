@@ -105,4 +105,12 @@ describe('EmailForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(input('Current password').value).toBe(''));
   });
+
+  it('cannot be edited while it is being sent', async () => {
+    api.mockReturnValue(new Promise(() => {}));
+    renderIntl(<EmailForm user={camille} />);
+    submit();
+    await waitFor(() => expect(input('Email').readOnly).toBe(true));
+    expect(input('Current password').readOnly).toBe(true);
+  });
 });
