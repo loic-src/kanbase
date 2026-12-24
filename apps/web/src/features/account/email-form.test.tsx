@@ -24,32 +24,37 @@ const input = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const type = (label: string, value: string) =>
   fireEvent.change(input(label), { target: { value } });
 const button = () =>
-  screen.getByRole<HTMLButtonElement>('button', { name: 'Change email' });
+  screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
 
 /** Asks for a new email, the way a person does. */
 function submit(email = 'new@example.com') {
-  type('Email', email);
+  type('New email', email);
   type('Current password', ' my password ');
   fireEvent.click(button());
 }
 
+const onClose = vi.fn();
+
 beforeEach(() => {
+  onClose.mockReset();
   api.mockReset();
 });
 
 describe('EmailForm', () => {
   it('opens on the current email, with nothing to change', () => {
-    renderIntl(<EmailForm user={camille} />);
-    expect(input('Email').value).toBe('camille@example.com');
+    renderIntl(<EmailForm user={camille} onClose={onClose} />);
+    expect(input('New email').value).toBe('camille@example.com');
     expect(button().disabled).toBe(true);
-    type('Email', ' Camille@Example.com ');
+    type('New email', ' Camille@Example.com ');
     expect(button().disabled).toBe(true);
   });
 
-  it('changes the email, shows it as saved and forgets the password', async () => {
+  it('changes the email, says so and closes', async () => {
     const saved = { ...camille, email: 'new@example.com' };
     api.mockResolvedValue(saved);
-    const { queryClient } = renderIntl(<EmailForm user={camille} />);
+    const { queryClient } = renderIntl(
+      <EmailForm user={camille} onClose={onClose} />,
+    );
     submit(' New@example.com ');
     expect(await screen.findByText('Your email is changed.')).toBeTruthy();
     expect(api).toHaveBeenCalledWith('/auth/email', {
@@ -57,39 +62,38 @@ describe('EmailForm', () => {
       body: { email: 'New@example.com', currentPassword: ' my password ' },
     });
     expect(queryClient.getQueryData(ME_KEY)).toEqual(saved);
-    expect(input('Email').value).toBe('new@example.com');
-    expect(input('Current password').value).toBe('');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('says the password is wrong under its field, the email kept', async () => {
     api.mockRejectedValue(new ApiError(403, 'raw'));
-    renderIntl(<EmailForm user={camille} />);
+    renderIntl(<EmailForm user={camille} onClose={onClose} />);
     submit();
     await screen.findByText('This is not your current password.');
     expect(document.activeElement).toBe(input('Current password'));
-    expect(input('Email').value).toBe('new@example.com');
+    expect(input('New email').value).toBe('new@example.com');
   });
 
   it('says the email is taken under its field, without a way to sign in', async () => {
     api.mockRejectedValue(new ApiError(409, 'raw'));
-    renderIntl(<EmailForm user={camille} />);
+    renderIntl(<EmailForm user={camille} onClose={onClose} />);
     submit();
     await screen.findByText('An account already exists with this email.');
-    expect(document.activeElement).toBe(input('Email'));
+    expect(document.activeElement).toBe(input('New email'));
     expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('says the email is not valid when only the API sees it', async () => {
     api.mockRejectedValue(new ApiError(400, 'raw'));
-    renderIntl(<EmailForm user={camille} />);
+    renderIntl(<EmailForm user={camille} onClose={onClose} />);
     submit();
     await screen.findByText("This email isn't valid.");
-    expect(document.activeElement).toBe(input('Email'));
+    expect(document.activeElement).toBe(input('New email'));
   });
 
   it('waits after too many wrong passwords', async () => {
     api.mockRejectedValue(new ApiError(429, 'raw', 720));
-    renderIntl(<EmailForm user={camille} />);
+    renderIntl(<EmailForm user={camille} onClose={onClose} />);
     submit();
     await screen.findByText('Too many attempts. Try again in 12 minutes.');
     expect(button().disabled).toBe(true);
@@ -98,19 +102,19 @@ describe('EmailForm', () => {
   it('reports a network failure in a toast, with Retry, the input kept', async () => {
     api.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     api.mockResolvedValue({ ...camille, email: 'new@example.com' });
-    renderIntl(<EmailForm user={camille} />);
+    renderIntl(<EmailForm user={camille} onClose={onClose} />);
     submit();
     await screen.findByText('Your email couldn’t be changed.');
     expect(input('Current password').value).toBe(' my password ');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(input('Current password').value).toBe(''));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it('cannot be edited while it is being sent', async () => {
     api.mockReturnValue(new Promise(() => {}));
-    renderIntl(<EmailForm user={camille} />);
+    renderIntl(<EmailForm user={camille} onClose={onClose} />);
     submit();
-    await waitFor(() => expect(input('Email').readOnly).toBe(true));
+    await waitFor(() => expect(input('New email').readOnly).toBe(true));
     expect(input('Current password').readOnly).toBe(true);
   });
 });

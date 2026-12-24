@@ -28,13 +28,16 @@ const save = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
 const me = (queryClient: QueryClient) => queryClient.getQueryData(ME_KEY);
 
+const onClose = vi.fn();
+
 beforeEach(() => {
+  onClose.mockReset();
   api.mockReset();
 });
 
 describe('ProfileForm', () => {
   it('opens on the current names, with nothing to save', () => {
-    renderIntl(<ProfileForm user={camille} />);
+    renderIntl(<ProfileForm user={camille} onClose={onClose} />);
     expect(input('First name').value).toBe('Camille');
     expect(input('Last name').value).toBe('Martin');
     expect(save().disabled).toBe(true);
@@ -45,7 +48,9 @@ describe('ProfileForm', () => {
   it('saves the trimmed names, says so, and shows them everywhere', async () => {
     const saved = { ...camille, lastName: 'Durand' };
     api.mockResolvedValue(saved);
-    const { queryClient } = renderIntl(<ProfileForm user={camille} />);
+    const { queryClient } = renderIntl(
+      <ProfileForm user={camille} onClose={onClose} />,
+    );
     type('Last name', ' Durand ');
     fireEvent.click(save());
     expect(await screen.findByText('Your name is saved.')).toBeTruthy();
@@ -57,7 +62,7 @@ describe('ProfileForm', () => {
   });
 
   it('asks for a missing name, sending nothing', () => {
-    renderIntl(<ProfileForm user={camille} />);
+    renderIntl(<ProfileForm user={camille} onClose={onClose} />);
     type('First name', ' ');
     fireEvent.click(save());
     expect(screen.getByText('Enter your first name.')).toBeTruthy();
@@ -68,7 +73,10 @@ describe('ProfileForm', () => {
   it('lets an account without names add them', async () => {
     api.mockResolvedValue(camille);
     renderIntl(
-      <ProfileForm user={{ ...camille, firstName: '', lastName: '' }} />,
+      <ProfileForm
+        user={{ ...camille, firstName: '', lastName: '' }}
+        onClose={onClose}
+      />,
     );
     type('First name', 'Camille');
     type('Last name', 'Martin');
@@ -77,16 +85,18 @@ describe('ProfileForm', () => {
   });
 
   it('keeps what is being typed when the user is loaded again', () => {
-    const { rerender } = renderIntl(<ProfileForm user={camille} />);
+    const { rerender } = renderIntl(
+      <ProfileForm user={camille} onClose={onClose} />,
+    );
     type('Last name', 'Dur');
-    rerender(<ProfileForm user={{ ...camille }} />);
+    rerender(<ProfileForm user={{ ...camille }} onClose={onClose} />);
     expect(input('Last name').value).toBe('Dur');
   });
 
   it('reports a network failure in a toast, with Retry, the names kept', async () => {
     api.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     api.mockResolvedValue({ ...camille, lastName: 'Durand' });
-    renderIntl(<ProfileForm user={camille} />);
+    renderIntl(<ProfileForm user={camille} onClose={onClose} />);
     type('Last name', 'Durand');
     fireEvent.click(save());
     await screen.findByText('Your name couldn’t be saved.');
@@ -98,7 +108,9 @@ describe('ProfileForm', () => {
 
   it('takes its toast away once the page is left', async () => {
     api.mockRejectedValue(new TypeError('Failed to fetch'));
-    const { rerender } = renderIntl(<ProfileForm user={camille} />);
+    const { rerender } = renderIntl(
+      <ProfileForm user={camille} onClose={onClose} />,
+    );
     type('Last name', 'Durand');
     fireEvent.click(save());
     await screen.findByRole('alert');

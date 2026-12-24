@@ -44,7 +44,7 @@ Each requirement below is written as a user story, followed by the details decid
 Signing up asks for a first name, a last name, an email and a password. The initials of the name are used as the avatar. After signing up, the session is open and the user lands on their (empty) list of boards. A wrong email or password gives the same answer either way, so nobody can find out which emails have an account. Repeated failed sign-ins are blocked for a while (see [Product rules](#product-rules)).
 
 **I can change my name, my email and my password.**
-A "My account" page, opened from the account menu, has three blocks saved separately: the name, the email, the password. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar. Other devices stay signed in after a password change.
+A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar. Other devices stay signed in after a password change.
 
 **I only ever see my own boards.**
 Another user's board, list or card is treated exactly like one that doesn't exist: the app never reveals that it is there.

@@ -2,34 +2,37 @@
 
 import { useTranslations } from 'next-intl';
 import type { FormEvent } from 'react';
-import { Button } from '../../components/ui/button';
 import { PasswordField } from '../../components/ui/password-field';
-import { RequestAlert, useFieldMessage } from '../auth/form-errors';
+import { useFieldMessage } from '../auth/form-errors';
 import { useAuthForm } from '../auth/use-auth-form';
 import { validatePasswordChange } from '../auth/validation';
+import { AccountForm } from './account-form';
 import { useChangePassword } from './queries';
 import { useAccountSave } from './use-account-save';
 
-const EMPTY = { currentPassword: '', newPassword: '' };
-
 /** Changes the password; the current one confirms it. */
-export function PasswordForm({ email }: { email: string }) {
+export function PasswordForm({
+  email,
+  onClose,
+}: {
+  email: string;
+  onClose: () => void;
+}) {
   const t = useTranslations('Account');
   const message = useFieldMessage();
-  const { values, errors, field, validateAll, setServerError, reset } =
-    useAuthForm(
-      EMPTY,
-      validatePasswordChange,
-      ['currentPassword', 'newPassword'],
-      { checkUntouched: false },
-    );
+  const { values, errors, field, validateAll, setServerError } = useAuthForm(
+    { currentPassword: '', newPassword: '' },
+    validatePasswordChange,
+    ['currentPassword', 'newPassword'],
+    { checkUntouched: false },
+  );
   const { send, failure, busy, waiting } = useAccountSave(
     useChangePassword(),
     'accountPassword',
     {
       values,
       saved: t('passwordSaved'),
-      onSaved: () => reset(EMPTY),
+      onSaved: onClose,
       onRefused: ({ status }) => {
         if (status !== 403) return false;
         setServerError('currentPassword', { key: 'wrongPassword' });
@@ -43,8 +46,13 @@ export function PasswordForm({ email }: { email: string }) {
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {failure !== null && <RequestAlert error={failure} />}
+    <AccountForm
+      failure={failure}
+      busy={busy}
+      disabled={waiting}
+      onSubmit={submit}
+      onClose={onClose}
+    >
       {/* Tells a password manager which entry to update. */}
       <input
         type="text"
@@ -56,6 +64,7 @@ export function PasswordForm({ email }: { email: string }) {
       />
       <PasswordField
         {...field('currentPassword')}
+        autoFocus
         readOnly={busy}
         label={t('currentPassword')}
         autoComplete="current-password"
@@ -68,15 +77,6 @@ export function PasswordForm({ email }: { email: string }) {
         autoComplete="new-password"
         error={message(errors.newPassword)}
       />
-      <Button
-        type="submit"
-        variant="primary"
-        busy={busy}
-        disabled={waiting}
-        className="self-end"
-      >
-        {t('passwordSubmit')}
-      </Button>
-    </form>
+    </AccountForm>
   );
 }

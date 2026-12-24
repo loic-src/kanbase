@@ -6,11 +6,11 @@ import type { FieldErrors } from './validation';
 type Values = Record<string, string>;
 
 /**
- * Field state shared by the sign-in, sign-up and account forms: a field is checked
- * when left and on submit; an error goes as soon as the field is valid.
+ * Field state shared by the sign-in, sign-up and account forms: a field is
+ * checked when left and on submit; an error goes as soon as the field is valid.
  * On submit, focus goes to the first invalid field (in `order`).
  * `checkUntouched: false`: until something is typed, leaving a field checks
- * nothing (a page someone may only be reading).
+ * nothing (a form someone may open, then cancel).
  */
 export function useAuthForm<T extends Values>(
   initial: T,
@@ -63,12 +63,5 @@ export function useAuthForm<T extends Values>(
     inputs.current[name]?.focus();
   }
 
-  /** Starts again from these values, as if nothing had been typed. */
-  function reset(next: T) {
-    touched.current = false;
-    setValues(next);
-    setErrors({});
-  }
-
-  return { values, errors, field, validateAll, setServerError, reset };
+  return { values, errors, field, validateAll, setServerError };
 }

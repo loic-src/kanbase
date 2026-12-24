@@ -10,10 +10,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import { ME_KEY } from '../auth/session';
 
+/** Marks the changes below, so the page knows one is being sent. */
+export const ACCOUNT_CHANGE = ['account'];
+
 /** A change that answers the user: the sidebar shows it at once. */
 function useUserChange<Request>(path: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ACCOUNT_CHANGE,
     mutationFn: (request: Request) =>
       apiFetch<User>(path, { method: 'PATCH', body: request }),
     onSuccess: async (user) => {
@@ -32,6 +36,7 @@ export const useChangeEmail = () =>
 
 export function useChangePassword() {
   return useMutation({
+    mutationKey: ACCOUNT_CHANGE,
     mutationFn: (request: ChangePasswordRequest) =>
       apiFetch<void>('/auth/password', { method: 'PATCH', body: request }),
   });

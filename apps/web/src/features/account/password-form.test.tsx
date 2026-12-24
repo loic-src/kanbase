@@ -14,7 +14,7 @@ const input = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const type = (label: string, value: string) =>
   fireEvent.change(input(label), { target: { value } });
 const button = () =>
-  screen.getByRole<HTMLButtonElement>('button', { name: 'Change password' });
+  screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
 
 function submit(current = ' old password ', next = ' new password ') {
   type('Current password', current);
@@ -22,13 +22,16 @@ function submit(current = ' old password ', next = ' new password ') {
   fireEvent.click(button());
 }
 
+const onClose = vi.fn();
+
 beforeEach(() => {
+  onClose.mockReset();
   api.mockReset();
-  renderIntl(<PasswordForm email="camille@example.com" />);
+  renderIntl(<PasswordForm email="camille@example.com" onClose={onClose} />);
 });
 
 describe('PasswordForm', () => {
-  it('changes the password, sent as typed, and forgets both', async () => {
+  it('changes the password, sent as typed, and closes', async () => {
     api.mockResolvedValue(undefined);
     submit();
     expect(await screen.findByText('Your password is changed.')).toBeTruthy();
@@ -39,11 +42,7 @@ describe('PasswordForm', () => {
         newPassword: ' new password ',
       },
     });
-    expect(input('Current password').value).toBe('');
-    expect(input('New password').value).toBe('');
-    // Leaving the emptied field is not a mistake.
-    fireEvent.blur(input('New password'));
-    expect(screen.queryByText('Enter your password.')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('asks nothing of someone who only goes through the fields', () => {

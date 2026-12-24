@@ -13,7 +13,7 @@ const variants = cva(
     'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap',
     'h-9 rounded-md border border-transparent bg-transparent px-3.5 text-sm/5 font-semibold text-ink',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-    'disabled:cursor-progress disabled:opacity-70',
+    'disabled:cursor-default disabled:opacity-70 disabled:aria-busy:cursor-progress',
     '[&_svg]:size-4 [&_svg]:shrink-0',
   ],
   {
