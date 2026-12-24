@@ -89,37 +89,22 @@ function DropdownMenuRadioGroup(
   );
 }
 
-/** An option: the chosen one has a brand-text check on the right (unless `check` is false). */
+/** An option: the chosen one has a brand-text check on the right. */
 function DropdownMenuRadioItem({
   className,
   children,
-  check = true,
   ...props
-}: ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
-  check?: boolean;
-}) {
+}: ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(itemClass, className)}
       {...props}
     >
-      {check ? (
-        <>
-          <span className="flex min-w-0 flex-1 items-center gap-2">
-            {children}
-          </span>
-          <DropdownMenuPrimitive.ItemIndicator>
-            <CheckIcon
-              aria-hidden
-              strokeWidth={1.75}
-              className="text-brand-text"
-            />
-          </DropdownMenuPrimitive.ItemIndicator>
-        </>
-      ) : (
-        children
-      )}
+      <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
+      <DropdownMenuPrimitive.ItemIndicator>
+        <CheckIcon aria-hidden strokeWidth={1.75} className="text-brand-text" />
+      </DropdownMenuPrimitive.ItemIndicator>
     </DropdownMenuPrimitive.RadioItem>
   );
 }

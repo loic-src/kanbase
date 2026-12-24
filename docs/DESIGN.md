@@ -130,7 +130,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 **Field.** A text input with an optional icon on the left: `card` background, `line-strong` outline, 36 px high (40 px in account forms), focus ring around the whole field. It always has a label, visible or, for a search field whose icon and placeholder are enough, given to screen readers. A help message under the field (12 px, muted) can be replaced by an error message (600, `danger`, with an icon), and the field's outline turns `danger`. A clear button can sit on the right, as for removing a due date.
 
-**Segmented choice.** A row of buttons on a `column` background, the active one on `card`. Used for the priority filter (All, High, Medium, Low) and the theme (Light, Dark, System).
+**Segmented choice.** A row of buttons on a `column` background, the active one on `card`. Used for the priority filter (All, High, Medium, Low).
 
 **Priority badge.** 20 px high, 12 px / 600, always with its label: High, Medium, Low. It comes first in a card's details. A card without priority has no badge, and nothing replaces it.
 
@@ -180,7 +180,7 @@ Above the grid, the page title is followed by the number of boards in a small bl
 - **"My boards"** with the number of boards.
 - **"BOARDS"** in small capitals, with a search button (which turns the heading into a search field filtering on titles) and "+" for a new board.
 - **The boards**, in the order chosen on "My boards": plain lines of text, the name on one line, cut if needed, with a 3 px left border in the board's color. On hover, a light background rounded on the right only. The page shown has the `column` background and bold text.
-- **Bottom**: the account (avatar, name, chevron), which opens the account menu upwards.
+- **Bottom**: the account (avatar, name, the email below it, small and muted, and a chevron), which opens the account menu upwards.
 
 **Collapsed, the sidebar becomes a 64 px rail**: the logo, the expand button, "My boards", "+", then one 36 px badge per board, in the board's color with its two initials in white (the first letters of the first two words, skipping small words such as "de" or "of"; a single word gives its first two letters), the open board ringed in `ink`, and the avatar at the bottom. Every item without text has a tooltip on its right, on hover and on keyboard focus: the board's full name, or the action. The badges are not board icons: only a color and an abbreviation. The sidebar slides between its two widths in 200 ms.
 
@@ -215,7 +215,7 @@ Above the grid, the page title is followed by the number of boards in a small bl
 
 - **Priority**: "None" first, then High, Medium, Low with their badges. Without a priority, the closed select reads "No priority", muted.
 - **List**, in three steps within the same menu, to stay short with many boards: this board's lists, then "Other board…" (a search and the other boards, newest first), then that board's lists. Moving to another board closes the window and a message says where the card went.
-- **Account menu**, three groups separated by a line: the email, small and muted, which tells which account is open, with "My account", which opens the page; the preferences, with the theme, then "Language", a step listing Français and English, each with its flag (France, United Kingdom) and the language name always written; "Sign out". The name is not repeated: it is already on the button that opens the menu. Choosing a language translates everything at once and returns to the menu, already translated.
+- **Account menu**, three groups separated by a line: "My account", which opens the page; the preferences, "Theme" and "Language"; "Sign out". Each line starts with an icon. The two preferences look alike: their current value on the right, muted, and an arrow opening a step that lists the choices (Light, Dark, System; Français and English, each with its flag, France or United Kingdom, and its name always written). A choice applies at once and returns to the menu, already changed. The name and email are not repeated: they are on the button that opens the menu.
 - **Keyboard**: arrows to move, Enter to choose or open the next step, Backspace or Left to go back a step, Escape to close and return the focus to the button.
 
 ### Dialogs, panels and messages

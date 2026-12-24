@@ -38,12 +38,14 @@ beforeEach(() => {
 });
 
 describe('AccountMenu', () => {
-  it('shows the initials on a button named after the user', () => {
+  it('shows the initials, the name and the email on a button named after the user', () => {
     renderIntl(<AccountMenu user={camille} />);
     const button = screen.getByRole('button', {
       name: 'Account of Camille Martin',
     });
-    expect(button.textContent).toContain('CM');
+    expect(button.textContent).toBe(
+      'CMCamille Martincamille.martin@example.com',
+    );
   });
 
   it('shows the avatar alone when compact, opening the same menu', async () => {
@@ -62,7 +64,7 @@ describe('AccountMenu', () => {
     ).toBeTruthy();
   });
 
-  it('uses the email for an account without names', () => {
+  it('shows the email alone for an account without names', () => {
     renderIntl(
       <AccountMenu
         user={{
@@ -76,15 +78,7 @@ describe('AccountMenu', () => {
     const button = screen.getByRole('button', {
       name: 'Account of zoe@example.com',
     });
-    expect(button.textContent).toContain('Z');
-  });
-
-  it('shows the email of the account that is open', () => {
-    renderIntl(<AccountMenu user={camille} />);
-    open();
-    expect(screen.getByRole('menu').textContent).toContain(
-      'camille.martin@example.com',
-    );
+    expect(button.textContent).toBe('Zzoe@example.com');
   });
 
   it('leads to the account page, saying so when followed', () => {
@@ -97,26 +91,25 @@ describe('AccountMenu', () => {
     expect(onNavigate).toHaveBeenCalledTimes(1);
   });
 
-  it('follows the system theme until another is chosen', () => {
+  it('follows the system theme until another is chosen, from its own step', () => {
     renderIntl(<AccountMenu user={camille} />);
     open();
-    expect(
-      screen
-        .getByRole('menuitemradio', { name: 'System' })
-        .getAttribute('aria-checked'),
-    ).toBe('true');
+    const row = screen.getByRole('menuitem', { name: /Theme/ });
+    expect(row.textContent).toContain('System');
 
-    // A segmented control: the chosen option is raised, without a check.
-    expect(
-      screen
-        .getByRole('menuitemradio', { name: 'System' })
-        .querySelector('svg'),
-    ).toBeNull();
+    fireEvent.click(row);
+    const system = screen.getByRole('menuitemradio', { name: 'System' });
+    expect(system.getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(system);
 
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
 
     expect(localStorage.getItem('kanbase-theme')).toBe('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
+    // Back on the main menu, still open, the focus on the line just changed.
+    const theme = screen.getByRole('menuitem', { name: /Theme/ });
+    expect(theme.textContent).toContain('Dark');
+    expect(document.activeElement).toBe(theme);
   });
 
   it('switches the language from its own step', () => {
