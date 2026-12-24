@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import type { FieldErrors } from './validation';
 
 type Values = Record<string, string>;
@@ -22,6 +22,24 @@ export function useAuthForm<T extends Values>(
   const [errors, setErrors] = useState<FieldErrors<T>>({});
   const touched = useRef(false);
   const inputs = useRef<Partial<Record<keyof T, HTMLInputElement | null>>>({});
+
+  // Typed, or filled in by a password manager, before React ran the page: it
+  // is in the inputs only. Before paint, so no render empties them first.
+  useLayoutEffect(() => {
+    setValues((current) => {
+      const typed = Object.entries(inputs.current).filter(
+        ([name, input]) => input && input.value !== current[name],
+      );
+      if (typed.length === 0) return current;
+      touched.current = true;
+      return {
+        ...current,
+        ...Object.fromEntries(
+          typed.map(([name, input]) => [name, input!.value]),
+        ),
+      };
+    });
+  }, []);
 
   function check(name: keyof T, next: T) {
     setErrors((current) => ({ ...current, [name]: validate(next)[name] }));

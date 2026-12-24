@@ -9,6 +9,7 @@ import { TextField } from '../../components/ui/text-field';
 import { ApiError } from '../../lib/api';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
+import { useHydrated } from '../../lib/use-hydrated';
 import { RequestAlert, useFieldMessage } from './form-errors';
 import { useLogin } from './session';
 import { useAuthForm } from './use-auth-form';
@@ -19,6 +20,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const t = useTranslations('Auth');
   const message = useFieldMessage();
   const login = useLogin();
+  const hydrated = useHydrated();
   const { fail, clear } = useFailureToast();
   const { values, errors, field, validateAll, setServerError } = useAuthForm(
     { email: '', password: '' },
@@ -57,7 +59,14 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    // Before the scripts load, the browser would send the form by itself, the
+    // password in the address: the button waits, and post keeps it out anyway.
+    <form
+      method="post"
+      noValidate
+      onSubmit={submit}
+      className="flex flex-col gap-4"
+    >
       {failure !== null &&
         (failure instanceof ApiError && failure.status === 401 ? (
           <Alert>{t('errors.invalidCredentials')}</Alert>
@@ -86,7 +95,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         variant="primary"
         size="lg"
         busy={login.isPending}
-        disabled={waiting}
+        disabled={!hydrated || waiting}
       >
         {login.isPending ? t('login.busy') : t('login.submit')}
       </Button>
