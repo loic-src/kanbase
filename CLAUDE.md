@@ -38,7 +38,7 @@ From the root: `npm install` (compiles `packages/shared`, generates the Prisma c
 
 ## Front end (`apps/web`)
 
-- **Styles**: Tailwind 4 + shadcn/ui (Radix). `src/styles/ds/kanbase-tokens.css` is an exact copy of the design system's tokens: **never edit it here** (change the design system, then copy it again, see `docs/DESIGN.md#in-the-code`). `globals.css` exposes them (`@theme`); `dark:` follows `data-theme`. No hard-coded value (color, radius, font): utilities derived from the tokens.
+- **Styles**: Tailwind 4 + shadcn/ui (Radix). `src/styles/ds/kanbase-tokens.css` holds the token values and is their source: change them there (see `docs/DESIGN.md#in-the-code`). `globals.css` exposes them (`@theme`); `dark:` follows `data-theme`. No hard-coded value (color, radius, font): utilities derived from the tokens.
 - **Components**: generic and free of business logic in `src/components/ui/`; shadcn only for complex interactive components (`npx shadcn@4.24.1 add <name>`, then review and restyle), the rest by hand with `cva` + `cn()`. A link that looks like a button takes `buttonVariants()`; hover/press in `not-disabled:`, never `enabled:`. Lucide icons.
 - **Layout**: anything specific to a feature in `src/features/<feature>/`; `src/app/` keeps only thin pages.
 - **API calls**: always `apiFetch()` (`src/lib/api.ts`, `/api/*` relayed by `src/proxy.ts`, throws `ApiError`). TanStack Query, no retry on a 4xx.
@@ -76,6 +76,7 @@ From the root: `npm install` (compiles `packages/shared`, generates the Prisma c
 - **Meaningful tests rather than many.** Before writing one: which behavior, what real risk, already covered?, at which level (unit for isolated logic, API e2e for routes, Playwright for critical journeys). Observable behavior, not implementation; business rules, security, isolation and data integrity first. No duplicate of an existing test (even at another level), no test of purely visual rendering. When changing a feature, review its tests first; adapt or remove the obsolete ones, never a meaningful test just to make the suite pass.
 - Every PR updates the documents it touches: READMEs and `docs/` (in English, written for humans: explain before naming the code), diagrams included (hand-written SVG in `.github/assets/diagrams/`, dark theme through `prefers-color-scheme`). The READMEs stay short: presentation and getting started; details go in `docs/`.
 - **American English** everywhere (interface, code, comments, docs, commits): color, behavior, organize, canceled, center, "check" a box rather than "tick". Exception: the migrations already applied (editing one changes its checksum).
+- The design system and mockups in Claude Design are not updated with each change, token values included: only on request. `docs/DESIGN.md` is the reference.
 - No secret in the repo; `.env` is ignored by Git.
 
 ## Decisions not to undo without a reason
