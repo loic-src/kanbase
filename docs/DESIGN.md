@@ -18,7 +18,7 @@ The design was made before the front end, in Claude Design: a design system with
 
 ## Color
 
-Colors are design tokens: named values shared by the mockups and the app. This section gives each token's role; the values are in the design system and in the app's copy of it (see [In the code](#in-the-code)).
+Colors are design tokens: named values shared by the mockups and the app. This section gives each token's role; the values are in the app's token file (see [In the code](#in-the-code)).
 
 **Neutrals**, which change value between light and dark:
 
@@ -264,11 +264,11 @@ These live in Claude Design and need access to the project's Claude workspace.
 - **Design system**, with a live preview of every component and the tokens: https://claude.ai/artifact/FTxaywsdMxKQ8bLCuuDMmc
 - **Mockups** of every screen, in light and dark: https://claude.ai/artifact/8M3QBw6di4vRy13NvXpSdx
 
-The design system in Claude keeps the visual foundations and a short sheet per component, which is what is needed to draw a mockup. **Neither follows every change to the app**: they are updated only when needed, for example to design a new screen, so some components and screens may look older than the app. This document is updated with each change and is the full reference: when they disagree, it wins. Only the token values still start from the design system (see [In the code](#in-the-code)).
+The design system in Claude keeps the visual foundations and a short sheet per component, which is what is needed to draw a mockup. **Neither follows every change to the app**: they are updated only when needed, for example to design a new screen, so some components and screens may look older than the app. This document is updated with each change and is the full reference: when they disagree, it wins.
 
 ## In the code
 
 This is the only section about the code.
 
-- **Tokens.** The design system is the reference for token values. The app keeps an exact copy in `apps/web/src/styles/ds/kanbase-tokens.css`, never edited there. To change a value: change it in the design system, copy the file again unchanged, and update this document if a role changes. Nothing checks automatically that the copy matches the design system; tests do check that every color token is available to the app's styles.
+- **Tokens.** Their values are in `apps/web/src/styles/ds/kanbase-tokens.css`, which came from the design system and is now the reference. To change a value, change it there, for light and dark if it differs, and update this document if a role changes. The design system keeps the older values until someone updates it. Tests check that the radii match those given to Tailwind and that every color token is available to the app's styles.
 - **Components.** Generic components, without business logic, are in `apps/web/src/components/ui/`; those that belong to one feature are in `apps/web/src/features/`. They take every color, radius and font from the tokens, and a test fails if a component writes a color value by hand.

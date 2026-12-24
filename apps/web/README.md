@@ -25,7 +25,7 @@ To change them, copy `.env.example` to `.env.local`.
 
 - **Calling the API**: always through `apiFetch()` (`src/lib/api.ts`), which calls `/api/*` on the same site and throws an `ApiError`.
 - **Adding a text**: add its key to both `messages/fr.json` and `messages/en.json` (a test checks they match), then use `t('key')`. No interface text is written directly in a component.
-- **Styles**: Tailwind utilities generated from the design system tokens, never a hard-coded color, radius or font. `src/styles/ds/kanbase-tokens.css` is a copy of the design system's tokens: never edit it here (see [DESIGN.md](../../docs/DESIGN.md#in-the-code)).
+- **Styles**: Tailwind utilities generated from the design system tokens, never a hard-coded color, radius or font. `src/styles/ds/kanbase-tokens.css` holds their values: change them there (see [DESIGN.md](../../docs/DESIGN.md#in-the-code)).
 - **Components**: generic ones in `src/components/ui/`, the rest in `src/features/<feature>/`. shadcn/ui only for complex interactive components: `npx shadcn@4.24.1 add <name>`, then review and restyle what it wrote.
 
 ## Tests
@@ -66,7 +66,7 @@ src/
   i18n/         language resolution, next-intl setup, LocaleProvider
   lib/          API client, relay helpers, environment, theme, cn()
   proxy.ts      the /api/* relay and the guard of signed-in pages
-  styles/ds/    copy of the design system tokens
+  styles/ds/    the design tokens (colors, spacing, radii)
   test/         test helpers
 e2e/            Playwright tests
 screenshots/    the script that makes the landing page's screenshots

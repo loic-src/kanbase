@@ -1,5 +1,5 @@
 /*
- * Tailwind, driven by the design system tokens (../styles/ds, a verbatim copy).
+ * Tailwind, driven by the design system tokens (../styles/ds).
  * Utilities only use these tokens: no hard-coded colors, radii or fonts.
  */
 @import 'tailwindcss';

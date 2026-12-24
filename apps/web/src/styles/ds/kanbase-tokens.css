@@ -1,5 +1,4 @@
-/* Copy of the Kanbase design system (artifact 75238908-5de5-4447-8efc-f1b6213556cb, version 1797444424-b45d). Do not edit here: update the design system, then copy again. */
-/* Kanbase: the tokens as CSS variables, generated from tokens.json (regenerate when it changes).
+/* Kanbase: the design tokens as CSS variables, the source of their values (roles: docs/DESIGN.md).
    Light theme by default; data-theme="dark" on a container turns everything inside it dark. */
 :root, [data-theme="light"] {
   --paper: #f4f4f2;
