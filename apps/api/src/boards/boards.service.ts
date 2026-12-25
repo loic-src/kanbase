@@ -8,11 +8,13 @@ import {
   COLORS,
   DEFAULT_LOCALE,
   nextColor,
+  type BoardVersion,
   type Color,
   type Locale,
 } from '@kanbase/shared';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { accessibleBy } from './board-access.js';
+import { accessibleBy, changeInBoards } from './board-access.js';
 import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
 
 /** A new board's lists, named once in the user's language. */
@@ -99,6 +101,17 @@ export class BoardsService {
       where: { id, ...accessibleBy(userId) },
       select: {
         ...boardFields,
+        // Read before the lists: a change in between gives a version too old,
+        // so one reload too many, never a change missed.
+        version: true,
+        _count: {
+          select: {
+            members: true,
+            invitations: {
+              where: { joinedId: null, expiresAt: { gt: new Date() } },
+            },
+          },
+        },
         lists: {
           orderBy: byPosition,
           include: {
@@ -111,16 +124,34 @@ export class BoardsService {
       },
     });
     if (!board) throw new NotFoundException('Board not found');
-    return withRole(board, userId);
+    const { _count: others, ...detail } = board;
+    return {
+      ...withRole(detail, userId),
+      live: others.members + others.invitations > 0,
+    };
+  }
+
+  /** Cheap: asked every few seconds by each browser showing a shared board. */
+  async version(userId: string, id: string): Promise<BoardVersion> {
+    const board = await this.prisma.board.findFirst({
+      where: { id, ...accessibleBy(userId) },
+      select: { version: true },
+    });
+    if (!board) throw new NotFoundException('Board not found');
+    return board;
   }
 
   async update(userId: string, id: string, data: UpdateBoardDto) {
-    await this.assertAccess(userId, id);
-    const board = await this.prisma.board.update({
-      where: { id, ...accessibleBy(userId) },
-      data,
-      select: boardFields,
-    });
+    const board = await changeInBoards(
+      this.prisma,
+      async (db) => [await this.accessible(userId, id, db)],
+      (tx) =>
+        tx.board.update({
+          where: { id, ...accessibleBy(userId) },
+          data,
+          select: boardFields,
+        }),
+    );
     return withRole(board, userId);
   }
 
@@ -129,12 +160,20 @@ export class BoardsService {
     await this.prisma.board.delete({ where: { id } });
   }
 
-  /** 404 rather than 403: to anyone else, the board must look nonexistent. */
-  async assertAccess(userId: string, id: string): Promise<void> {
-    const count = await this.prisma.board.count({
+  /**
+   * The id itself, or 404 rather than 403: to anyone else, the board must look
+   * nonexistent.
+   */
+  async accessible(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient,
+  ): Promise<string> {
+    const count = await db.board.count({
       where: { id, ...accessibleBy(userId) },
     });
     if (count === 0) throw new NotFoundException('Board not found');
+    return id;
   }
 
   /** 403 for an editor, who knows the board exists; 404 for anyone else. */

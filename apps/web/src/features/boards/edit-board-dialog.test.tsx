@@ -75,7 +75,7 @@ describe('EditBoardDialog', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api).toHaveBeenCalledWith('/boards/b1', {
       method: 'PATCH',
-      body: { title: 'Accounts', description: 'Invoices', color: 'TURQUOISE' },
+      body: { title: 'Accounts', description: 'Invoices' },
     });
   });
 
@@ -87,13 +87,33 @@ describe('EditBoardDialog', () => {
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/boards/b1', {
         method: 'PATCH',
-        body: {
-          title: 'Accounts 2026',
-          description: null,
-          color: 'TURQUOISE',
-        },
+        body: { description: null },
       }),
     );
+  });
+
+  it('keeps what someone else changed since it opened', async () => {
+    api.mockResolvedValue(accounts);
+    const onOpenChange = vi.fn();
+    const dialog = (board: Board) => (
+      <EditBoardDialog board={board} open onOpenChange={onOpenChange} />
+    );
+    const { rerender } = renderIntl(dialog(accounts));
+    rerender(dialog({ ...accounts, description: 'Theirs.', color: 'PINK' }));
+    fireEvent.change(title(), { target: { value: 'Accounts' } });
+    fireEvent.click(save());
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(api).toHaveBeenCalledWith('/boards/b1', {
+      method: 'PATCH',
+      body: { title: 'Accounts' },
+    });
+  });
+
+  it('closes without a request when nothing was changed', async () => {
+    const { onOpenChange } = setup();
+    fireEvent.click(save());
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(api).not.toHaveBeenCalled();
   });
 
   it('asks for a title, without calling the API', () => {
@@ -108,6 +128,7 @@ describe('EditBoardDialog', () => {
     let finish!: (value: unknown) => void;
     api.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     setup();
+    fireEvent.change(title(), { target: { value: 'Accounts' } });
     fireEvent.click(save());
     fireEvent.click(save());
     await act(async () => finish(accounts));
@@ -139,11 +160,7 @@ describe('EditBoardDialog', () => {
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith('/boards/b1', {
         method: 'PATCH',
-        body: {
-          title: 'Accounts 2026',
-          description: 'Invoices and expenses.',
-          color: 'PINK',
-        },
+        body: { color: 'PINK' },
       }),
     );
   });

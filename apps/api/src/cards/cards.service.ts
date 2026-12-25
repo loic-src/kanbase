@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { accessibleBy } from '../boards/board-access.js';
+import { accessibleBy, changeInBoards } from '../boards/board-access.js';
 import { positionAfter } from '../common/position.js';
-import { lockParent, makeRoom } from '../common/siblings.js';
+import { makeRoom } from '../common/siblings.js';
 import { type Card, Prisma } from '../generated/prisma/client.js';
 import { ListsService } from '../lists/lists.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -14,85 +14,92 @@ export class CardsService {
     private readonly lists: ListsService,
   ) {}
 
-  async create(userId: string, { listId, title, position }: CreateCardDto) {
-    await this.lists.assertAccess(userId, listId);
-    return this.prisma.$transaction(async (tx) => {
-      await lockParent(tx, 'card', listId);
-      const { id } = await tx.card.create({
-        data: {
-          listId,
-          title,
-          position: position ?? (await this.positionAtEnd(tx, listId)),
-        },
-      });
-      if (position !== undefined) await makeRoom(tx, 'card', listId, position);
-      return tx.card.findUniqueOrThrow({ where: { id } });
-    });
+  create(
+    userId: string,
+    { listId, title, position }: CreateCardDto,
+  ): Promise<Card> {
+    return changeInBoards(
+      this.prisma,
+      async (db) => [await this.lists.boardOf(userId, listId, db)],
+      async (tx) => {
+        const { id } = await tx.card.create({
+          data: {
+            listId,
+            title,
+            position: position ?? (await this.positionAtEnd(tx, listId)),
+          },
+        });
+        if (position !== undefined)
+          await makeRoom(tx, 'card', listId, position);
+        return tx.card.findUniqueOrThrow({ where: { id } });
+      },
+    );
   }
 
-  async update(
-    userId: string,
-    id: string,
-    request: UpdateCardDto,
-  ): Promise<Card> {
+  update(userId: string, id: string, request: UpdateCardDto): Promise<Card> {
     const { dueDate, description, ...data } = request;
-    const card = await this.findAccessible(userId, id);
-
-    const listId = data.listId ?? card.listId;
-    const movesToAnotherList = listId !== card.listId;
-    if (movesToAnotherList) await this.lists.assertAccess(userId, listId);
-
-    const { position } = data;
-    const updated = await this.prisma.$transaction(async (tx) => {
-      if (movesToAnotherList || position !== undefined) {
-        await lockParent(tx, 'card', card.listId, listId);
-        const current = await tx.card.findUniqueOrThrow({ where: { id } });
-        // Moved by another request meanwhile: the wrong lists are locked.
-        if (current.listId !== card.listId) return null;
-      }
-      await tx.card.update({
-        where: { id, list: { board: accessibleBy(userId) } },
-        data: {
-          ...data,
-          ...(movesToAnotherList && {
-            position: position ?? (await this.positionAtEnd(tx, listId)),
-          }),
-          ...(dueDate !== undefined && {
-            dueDate: dueDate === null ? null : new Date(dueDate),
-          }),
-          // null clears the column (SQL NULL), not a JSON null.
-          ...(description !== undefined && {
-            description:
-              description === null
-                ? Prisma.DbNull
-                : (description as unknown as Prisma.InputJsonObject),
-          }),
-        },
-      });
-      if (position !== undefined) await makeRoom(tx, 'card', listId, position);
-      return tx.card.findUniqueOrThrow({ where: { id } });
-    });
-    return updated ?? this.update(userId, id, request);
+    const target = data.listId;
+    return changeInBoards(
+      this.prisma,
+      async (db) => {
+        const boards = [await this.boardOf(userId, id, db)];
+        if (target !== undefined)
+          boards.push(await this.lists.boardOf(userId, target, db));
+        return boards;
+      },
+      async (tx) => {
+        const card = await tx.card.findUniqueOrThrow({ where: { id } });
+        const listId = target ?? card.listId;
+        const { position } = data;
+        await tx.card.update({
+          where: { id, list: { board: accessibleBy(userId) } },
+          data: {
+            ...data,
+            ...(listId !== card.listId && {
+              position: position ?? (await this.positionAtEnd(tx, listId)),
+            }),
+            ...(dueDate !== undefined && {
+              dueDate: dueDate === null ? null : new Date(dueDate),
+            }),
+            // null clears the column (SQL NULL), not a JSON null.
+            ...(description !== undefined && {
+              description:
+                description === null
+                  ? Prisma.DbNull
+                  : (description as unknown as Prisma.InputJsonObject),
+            }),
+          },
+        });
+        if (position !== undefined)
+          await makeRoom(tx, 'card', listId, position);
+        return tx.card.findUniqueOrThrow({ where: { id } });
+      },
+    );
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    await this.findAccessible(userId, id);
-    await this.prisma.card.delete({
-      where: { id, list: { board: accessibleBy(userId) } },
-    });
+    await changeInBoards(
+      this.prisma,
+      async (db) => [await this.boardOf(userId, id, db)],
+      (tx) =>
+        tx.card.delete({
+          where: { id, list: { board: accessibleBy(userId) } },
+        }),
+    );
   }
 
-  /** The card, or 404 unless it belongs to a board they can open. */
-  async findAccessible(
+  /** The card's board, or 404 unless the user can open it. */
+  async boardOf(
     userId: string,
     id: string,
-    db: Prisma.TransactionClient = this.prisma,
-  ) {
+    db: Prisma.TransactionClient,
+  ): Promise<string> {
     const card = await db.card.findFirst({
       where: { id, list: { board: accessibleBy(userId) } },
+      select: { list: { select: { boardId: true } } },
     });
     if (!card) throw new NotFoundException('Card not found');
-    return card;
+    return card.list.boardId;
   }
 
   private async positionAtEnd(

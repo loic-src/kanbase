@@ -6,7 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import type { Priority } from '@kanbase/shared';
-import { onlineManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import {
   afterEach,
   beforeEach,
@@ -19,6 +19,7 @@ import {
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { ME_KEY } from '../auth/session';
+import { richDoc } from '../../test/rich-text';
 import { stubMatchMedia } from '../../test/match-media';
 import { BoardPage } from './board-page';
 
@@ -110,8 +111,8 @@ const cardTitles = (name: string) =>
 const count = (name: string) =>
   within(listRegion(name)).getByRole('heading').parentElement?.textContent;
 
-async function showBoard() {
-  answer({ '/auth/me': user, '/boards/b1': board });
+async function showBoard(shown: object = board) {
+  answer({ '/auth/me': user, '/boards/b1': shown });
   const rendered = renderIntl(<BoardPage id="b1" />);
   await screen.findByRole('heading', { level: 1, name: 'Studio website' });
   return rendered;
@@ -132,6 +133,7 @@ beforeEach(() => {
 
 afterEach(() => {
   onlineManager.setOnline(true);
+  focusManager.setFocused(undefined);
 });
 
 describe('BoardPage', () => {
@@ -239,6 +241,20 @@ describe('BoardPage', () => {
         .getByRole('link', { name: 'Back to my boards' })
         .getAttribute('href'),
     ).toBe('/boards');
+  });
+
+  it('shows "not found" when the board is lost while open, and lists the boards again', async () => {
+    const { queryClient } = await showBoard();
+    queryClient.setQueryData(['boards'], [board]);
+    answer({ '/auth/me': user, '/boards/b1': new ApiError(404, undefined) });
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: ['boards', 'b1'] }),
+    );
+    expect(await screen.findByText('Board not found')).toBeTruthy();
+    expect(screen.queryByText('Send the quote')).toBeNull();
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['boards'])?.isInvalidated).toBe(true),
+    );
   });
 
   it('offers to try again when the network fails', async () => {
@@ -368,6 +384,36 @@ describe('BoardPage', () => {
       expect(
         screen.getByRole('heading', { level: 1, name: 'Studio website' }),
       ).toBeTruthy();
+    });
+
+    it('does not say "not found" when a check comes before it leaves', async () => {
+      await showBoard({ ...board, version: 1 });
+      let deleted = false;
+      const gone = () => Promise.reject(new ApiError(404, undefined));
+      api.mockImplementation((path: string, init?: { method?: string }) => {
+        if (path === '/auth/me') return Promise.resolve(user);
+        if (init?.method === 'DELETE') {
+          deleted = true;
+          return Promise.resolve(undefined);
+        }
+        if (path === '/boards') return Promise.resolve([]);
+        if (deleted) return gone();
+        return Promise.resolve(
+          path.endsWith('/version') ? { version: 1 } : board,
+        );
+      });
+      openActions();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'Delete board',
+        }),
+      );
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/boards'));
+      act(() => focusManager.setFocused(false));
+      act(() => focusManager.setFocused(true));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(screen.queryByText('Board not found')).toBeNull();
     });
 
     it('stays when the deletion is canceled', async () => {
@@ -542,6 +588,28 @@ describe('BoardPage', () => {
           .getAllByRole('heading', { level: 2, hidden: true })
           .map((heading) => heading.textContent),
       ).toEqual(['To do', 'Done', 'In progress']);
+    });
+
+    it('does not repeat a move when someone else adds a list', async () => {
+      const { queryClient } = await showBoard();
+      const [todo, doing, done] = board.lists;
+      const after = { ...board, lists: [todo, done, doing] };
+      listMenu('In progress');
+      answer({
+        '/auth/me': user,
+        '/boards/b1': after,
+        'PATCH /lists/l2': {},
+      });
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Move right' }));
+      await screen.findByText('In progress, list 3 of 3');
+      act(() => {
+        queryClient.setQueryData(['boards', 'b1'], {
+          ...after,
+          lists: [...after.lists, list('l9', 'Later', [])],
+        });
+      });
+      await screen.findByText('Later');
+      expect(screen.getByText('In progress, list 3 of 3')).toBeTruthy();
     });
 
     it('moves a list left', async () => {
@@ -804,6 +872,54 @@ describe('BoardPage', () => {
       );
     });
 
+    it('leaves the focus alone when someone else deletes a list', async () => {
+      const { queryClient } = await showBoard();
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename…' }));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      act(() => (document.activeElement as HTMLElement).blur());
+      act(() => {
+        queryClient.setQueryData(['boards', 'b1'], {
+          ...board,
+          lists: board.lists.slice(0, 2),
+        });
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Done' })).toBeNull(),
+      );
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('leaves the focus alone after a deletion made here, once it is done', async () => {
+      const { queryClient } = await showBoard();
+      const [todo, doing] = board.lists;
+      const after = { ...board, lists: [todo, doing] };
+      answer({
+        '/auth/me': user,
+        '/boards/b1': after,
+        'DELETE /lists/l3?onlyIfEmpty=true': {},
+      });
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
+      const search = screen.getByRole('searchbox', { hidden: true });
+      act(() => search.focus());
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Done' })).toBeNull(),
+      );
+      expect(document.activeElement).toBe(search);
+      act(() => search.blur());
+      act(() => {
+        queryClient.setQueryData(['boards', 'b1'], {
+          ...after,
+          lists: [todo, { ...doing!, title: 'Doing' }],
+        });
+      });
+      await screen.findByRole('region', { name: 'Doing' });
+      expect(document.activeElement).toBe(document.body);
+    });
+
     it('puts the focus on “Add a list” once a list with cards is deleted', async () => {
       await showBoard();
       const [, doing, done] = board.lists;
@@ -1060,6 +1176,55 @@ describe('BoardPage, the card modal', () => {
     await screen.findByText('This card no longer exists.');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps a description being written when the card leaves the board, then closes once saved', async () => {
+    search = 'card=c4';
+    const described = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.map((c) => ({
+          ...(c as object),
+          description: richDoc('Quote'),
+        })),
+      })),
+    };
+    answer({ '/auth/me': user, '/boards/b1': described });
+    const { queryClient } = renderIntl(<BoardPage id="b1" />);
+    const modal = await screen.findByRole('dialog', { name: 'Gallery mockup' });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Edit' }));
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute('role')).toBe('textbox'),
+    );
+    const without = {
+      ...board,
+      lists: board.lists.map((l) => ({
+        ...l,
+        cards: l.cards.filter((c) => (c as { id: string }).id !== 'c4'),
+      })),
+    };
+    answer({
+      '/auth/me': user,
+      '/boards/b1': without,
+      'PATCH /cards/c4': {},
+    });
+    act(() => {
+      queryClient.setQueryData(['boards', 'b1'], without);
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Gallery mockup' })).toBeNull(),
+    );
+    expect(screen.getByRole('textbox', { name: 'Description' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Bulleted list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        '/cards/c4',
+        expect.objectContaining({ method: 'PATCH' }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('puts the focus on the modal itself, not in the title', async () => {

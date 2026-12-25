@@ -2,7 +2,6 @@ import { INestApplication } from '@nestjs/common';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
 import { CardsService } from '../src/cards/cards.service.js';
-import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
@@ -125,21 +124,39 @@ describe('Requests crossing each other (e2e)', () => {
   const move = (id: string, body: object) =>
     ada.patch(`/cards/${id}`).send(body);
 
-  it('a card reordered while it goes to another list never shares a place', async () => {
+  it('a card changed while it goes to another board is changed there', async () => {
     const { id } = await put(0, 'moving', 1);
-    await put(1, 'already there', 1.5);
-    const cards = app.get(CardsService);
-    const stale = await app
-      .get(PrismaService)
-      .card.findUniqueOrThrow({ where: { id } });
-    await move(id, { listId: board.lists[1]!.id }).expect(200);
+    const other = await createBoard(ada, 'Other');
+    await move(id, { listId: other.lists[0]!.id }).expect(200);
+    const version = async (boardId: string) =>
+      (await ada.get(`/boards/${boardId}/version`).expect(200)).body
+        .version as number;
+    const before = await version(board.id);
     // As the other tab's request read it, just before the move.
-    vi.spyOn(cards, 'findAccessible').mockResolvedValueOnce(stale);
+    vi.spyOn(app.get(CardsService), 'boardOf').mockResolvedValueOnce(board.id);
 
-    await move(id, { position: 1.5 }).expect(200);
+    await move(id, { title: 'moved' }).expect(200);
 
-    const there = (await getBoard(ada, board.id)).lists[1]!.cards;
-    expect(new Set(there.map(({ position }) => position)).size).toBe(2);
+    expect(await version(board.id)).toBe(before);
+    expect(await version(other.id)).toBe(2);
+  });
+
+  it('moves of lists and changes of cards at once all go through', async () => {
+    const cards = await Promise.all(
+      Array.from({ length: 10 }, (_, i) => addCard(`c${i}`)),
+    );
+
+    const answers = await Promise.all(
+      cards.flatMap(({ id }, i) => [
+        ada
+          .patch(`/lists/${board.lists[i % 3]!.id}`)
+          .send({ position: i + 0.5 }),
+        ada.post('/cards').send({ listId: listId(), title: `n${i}` }),
+        move(id, { listId: board.lists[i % 3]!.id, position: i }),
+      ]),
+    );
+
+    expect(answers.filter(({ status }) => status >= 300)).toEqual([]);
   });
 
   it('cards crossing between two crowded lists both arrive', async () => {

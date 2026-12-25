@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { accessibleBy } from '../boards/board-access.js';
+import { accessibleBy, changeInBoards } from '../boards/board-access.js';
 import { CardsService } from '../cards/cards.service.js';
 import { positionAfter } from '../common/position.js';
-import { lockParent, makeRoom } from '../common/siblings.js';
+import { makeRoom } from '../common/siblings.js';
+import type { ChecklistItem, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   CreateChecklistItemDto,
@@ -16,66 +17,75 @@ export class ChecklistService {
     private readonly cards: CardsService,
   ) {}
 
-  async create(
+  create(
     userId: string,
     cardId: string,
     { text, position }: CreateChecklistItemDto,
-  ) {
-    return this.prisma.$transaction(async (tx) => {
-      await lockParent(tx, 'checklistItem', cardId);
-      // Once locked, the card can no longer leave for another board.
-      await this.cards.findAccessible(userId, cardId, tx);
-      const last = await tx.checklistItem.aggregate({
-        where: { cardId },
-        _max: { position: true },
-      });
-      const { id } = await tx.checklistItem.create({
-        data: {
-          cardId,
-          text,
-          position: position ?? positionAfter(last._max.position),
-        },
-      });
-      if (position !== undefined)
-        await makeRoom(tx, 'checklistItem', cardId, position);
-      return tx.checklistItem.findUniqueOrThrow({ where: { id } });
-    });
+  ): Promise<ChecklistItem> {
+    return changeInBoards(
+      this.prisma,
+      async (db) => [await this.cards.boardOf(userId, cardId, db)],
+      async (tx) => {
+        const last = await tx.checklistItem.aggregate({
+          where: { cardId },
+          _max: { position: true },
+        });
+        const { id } = await tx.checklistItem.create({
+          data: {
+            cardId,
+            text,
+            position: position ?? positionAfter(last._max.position),
+          },
+        });
+        if (position !== undefined)
+          await makeRoom(tx, 'checklistItem', cardId, position);
+        return tx.checklistItem.findUniqueOrThrow({ where: { id } });
+      },
+    );
   }
 
-  async update(userId: string, id: string, data: UpdateChecklistItemDto) {
-    await this.assertAccess(userId, id);
-    const { position } = data;
-    if (position === undefined)
-      return this.prisma.checklistItem.update({
-        where: { id, card: { list: { board: accessibleBy(userId) } } },
-        data,
-      });
-    return this.prisma.$transaction(async (tx) => {
-      const { cardId } = await tx.checklistItem.findUniqueOrThrow({
-        where: { id },
-      });
-      await lockParent(tx, 'checklistItem', cardId);
-      await tx.checklistItem.update({
-        where: { id, card: { list: { board: accessibleBy(userId) } } },
-        data,
-      });
-      await makeRoom(tx, 'checklistItem', cardId, position);
-      return tx.checklistItem.findUniqueOrThrow({ where: { id } });
-    });
+  update(
+    userId: string,
+    id: string,
+    data: UpdateChecklistItemDto,
+  ): Promise<ChecklistItem> {
+    return changeInBoards(
+      this.prisma,
+      async (db) => [await this.boardOf(userId, id, db)],
+      async (tx) => {
+        const { cardId } = await tx.checklistItem.update({
+          where: { id, card: { list: { board: accessibleBy(userId) } } },
+          data,
+        });
+        if (data.position !== undefined)
+          await makeRoom(tx, 'checklistItem', cardId, data.position);
+        return tx.checklistItem.findUniqueOrThrow({ where: { id } });
+      },
+    );
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    await this.assertAccess(userId, id);
-    await this.prisma.checklistItem.delete({
-      where: { id, card: { list: { board: accessibleBy(userId) } } },
-    });
+    await changeInBoards(
+      this.prisma,
+      async (db) => [await this.boardOf(userId, id, db)],
+      (tx) =>
+        tx.checklistItem.delete({
+          where: { id, card: { list: { board: accessibleBy(userId) } } },
+        }),
+    );
   }
 
-  /** 404 unless the item belongs to a board they can open. */
-  private async assertAccess(userId: string, id: string): Promise<void> {
-    const count = await this.prisma.checklistItem.count({
+  /** The item's board, or 404 unless the user can open it. */
+  private async boardOf(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient,
+  ): Promise<string> {
+    const item = await db.checklistItem.findFirst({
       where: { id, card: { list: { board: accessibleBy(userId) } } },
+      select: { card: { select: { list: { select: { boardId: true } } } } },
     });
-    if (count === 0) throw new NotFoundException('Checklist item not found');
+    if (!item) throw new NotFoundException('Checklist item not found');
+    return item.card.list.boardId;
   }
 }

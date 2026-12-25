@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { changeBoards } from '../src/boards/board-access.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
@@ -242,6 +243,7 @@ describe('Board access (e2e)', () => {
         };
 
         const late = await prisma.$transaction(async (tx) => {
+          await changeBoards(tx, board.id, unshared.id);
           await tx.card.update({
             where: { id: ids.card },
             data: { listId: unshared.lists[0].id },

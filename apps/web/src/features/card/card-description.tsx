@@ -49,9 +49,12 @@ const RichTextEditor = dynamic(loadEditor, {
 export function CardDescription({
   boardId,
   card,
+  onWriting,
 }: {
   boardId: string;
   card: Card;
+  /** The card whose description is open in the editor; null once it closes. */
+  onWriting?: (cardId: string | null) => void;
 }) {
   const t = useTranslations('Card');
   const update = useUpdateCard(boardId);
@@ -73,6 +76,12 @@ export function CardDescription({
   useEffect(() => {
     if (focusOpener) opener.current?.focus();
   }, [focusOpener]);
+
+  useEffect(() => {
+    if (!editing || !onWriting) return;
+    onWriting(card.id);
+    return () => onWriting(null);
+  }, [editing, onWriting, card.id]);
 
   useEffect(() => {
     void loadEditor();

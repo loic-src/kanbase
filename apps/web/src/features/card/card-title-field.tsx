@@ -29,6 +29,9 @@ export function CardTitleField({
   const { fail, clear } = useFailureToast();
   // What is typed, until it is saved (null: the card's title).
   const [draft, setDraft] = useState<string | null>(null);
+  // The title as the typing began: what "unchanged" means, even if someone
+  // else changes it meanwhile.
+  const start = useRef(card.title);
   const [sending, setSending] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const value = draft ?? card.title;
@@ -43,7 +46,7 @@ export function CardTitleField({
 
   const save = (typed: string) => {
     const title = typed.trim();
-    if (!title || title === card.title) {
+    if (!title || title === start.current) {
       setDraft(null);
       return;
     }
@@ -82,7 +85,10 @@ export function CardTitleField({
       readOnly={sending}
       value={value}
       data-own-escape={draft !== null && draft !== card.title ? '' : undefined}
-      onChange={(event) => setDraft(event.target.value.replace(/\n/g, ' '))}
+      onChange={(event) => {
+        if (draft === null) start.current = card.title;
+        setDraft(event.target.value.replace(/\n/g, ' '));
+      }}
       onKeyDown={onKeyDown}
       onBlur={() => {
         if (draft !== null && !sending) save(draft);

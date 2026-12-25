@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { BOARD_PEOPLE_MAX, type Locale } from '@kanbase/shared';
 import { linkTo, newLinkToken } from '../auth/link-token.js';
 import { RequestLimit } from '../auth/request-limit.js';
-import { lockBoard } from '../boards/board-access.js';
+import { changeBoards } from '../boards/board-access.js';
 import { BoardsService } from '../boards/boards.service.js';
 import { Env } from '../config/env.js';
 import type { BoardInvitation, User } from '../generated/prisma/client.js';
@@ -68,7 +68,7 @@ export class BoardInvitationsService {
     return this.limited(user, email, async () => {
       const { token, row } = newLinkToken(LINK_TTL_MS);
       const stored = await this.prisma.$transaction(async (tx) => {
-        await lockBoard(tx, boardId);
+        await changeBoards(tx, boardId);
         const isMember = await tx.board.count({
           where: {
             id: boardId,
@@ -127,10 +127,13 @@ export class BoardInvitationsService {
       // Stored once it has left: until then, the previous link is the one
       // the person has.
       await this.send(user, email, locale, token);
-      return this.prisma.boardInvitation.update({
-        where: waiting,
-        data: row,
-        select: invitationFields,
+      return this.prisma.$transaction(async (tx) => {
+        await changeBoards(tx, boardId);
+        return tx.boardInvitation.update({
+          where: waiting,
+          data: row,
+          select: invitationFields,
+        });
       });
     });
   }
@@ -138,10 +141,13 @@ export class BoardInvitationsService {
   /** The link stops working. One already accepted is no longer here: 404. */
   async cancel(user: User, boardId: string, id: string): Promise<void> {
     await this.boards.assertOwner(user.id, boardId);
-    const { count } = await this.prisma.boardInvitation.deleteMany({
-      where: { id, boardId, joinedId: null },
+    await this.prisma.$transaction(async (tx) => {
+      await changeBoards(tx, boardId);
+      const { count } = await tx.boardInvitation.deleteMany({
+        where: { id, boardId, joinedId: null },
+      });
+      if (count === 0) throw new NotFoundException('Invitation not found');
     });
-    if (count === 0) throw new NotFoundException('Invitation not found');
   }
 
   /** Leaves the board as it was before an invitation that was not sent. */
@@ -151,7 +157,7 @@ export class BoardInvitationsService {
     replaced: BoardInvitation | null,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await lockBoard(tx, boardId);
+      await changeBoards(tx, boardId);
       await tx.boardInvitation.deleteMany({ where: { tokenHash } });
       if (!replaced?.joinedId) return;
       const { joinedId, email } = replaced;

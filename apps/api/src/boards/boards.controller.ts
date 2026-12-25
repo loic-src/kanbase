@@ -45,6 +45,13 @@ export class BoardsController {
     return this.boards.findOne(user.id, id);
   }
 
+  /** Raised by every change: tells whether the board shown is up to date. */
+  @Get(':id/version')
+  @ApiNotFoundResponse()
+  version(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.boards.version(user.id, id);
+  }
+
   @Patch(':id')
   @ApiNotFoundResponse()
   update(

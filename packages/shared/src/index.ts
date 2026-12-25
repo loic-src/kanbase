@@ -169,8 +169,23 @@ export interface ChecklistItem {
   position: number;
 }
 
+/**
+ * GET /boards/:id/version. Every change to a board, or to what is in it,
+ * raises it: a browser showing a lower one loads the board again.
+ */
+export interface BoardVersion {
+  version: number;
+}
+
 /** Full board returned by GET /boards/:id, ordered by position. */
 export interface BoardDetail extends Board {
+  /** See BoardVersion; missing from an API not updated yet. */
+  version?: number;
+  /**
+   * Others are on the board, or may be soon (an invitation waits): check its
+   * version regularly. Missing from an API not updated yet.
+   */
+  live?: boolean;
   lists: Array<
     List & {
       cards: Array<Card & { checklist: ChecklistItem[] }>;

@@ -416,6 +416,8 @@ export function BoardDnd({
       >
         {children(columns)}
       </SortableContext>
+      {/* Read by useBoardWatch(): the board is not loaded again meanwhile. */}
+      {active && <span hidden data-dragging="" />}
       <DragOverlay>
         {dragged &&
           ('list' in dragged ? (

@@ -72,8 +72,11 @@ export function Checklist({
   // An item being dragged: Escape then cancels the drag only (the modal
   // stays open; it reads `data-dragging`).
   const [dragging, setDragging] = useState(false);
-  // The item last moved: its new place is announced, its handle refocused.
-  const [moved, setMoved] = useState<{ id: string } | null>(null);
+  // The item last moved: its handle is refocused, its new place announced
+  // (as it was then: others' changes must not have it read again).
+  const [moved, setMoved] = useState<{ id: string; place: string } | null>(
+    null,
+  );
   const done = card.checklist.filter((item) => item.done).length;
   const total = card.checklist.length;
   const sensors = useSensors(
@@ -104,7 +107,10 @@ export function Checklist({
         .filter((other) => other.id !== id)
         .toSpliced(toIndex, 0, { ...item, position }),
     });
-    setMoved({ id });
+    setMoved({
+      id,
+      place: t('itemMoved', { text: item.text, position: toIndex + 1, total }),
+    });
     send({ id, position });
   };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -113,7 +119,6 @@ export function Checklist({
     const toIndex = items.findIndex((item) => item.id === over.id);
     if (toIndex >= 0) moveTo(String(active.id), toIndex);
   };
-  const movedIndex = items.findIndex((item) => item.id === moved?.id);
 
   useEffect(() => {
     if (refocusAdd) addButton.current?.focus();
@@ -141,12 +146,7 @@ export function Checklist({
         // relative: the screen-reader text scrolls with the modal.
         <div className="relative" data-dragging={dragging ? '' : undefined}>
           <output aria-live="polite" className="sr-only">
-            {movedIndex >= 0 &&
-              t('itemMoved', {
-                text: items[movedIndex]!.text,
-                position: movedIndex + 1,
-                total,
-              })}
+            {moved?.place}
           </output>
           <DndContext
             sensors={sensors}
@@ -235,6 +235,9 @@ function ChecklistRow({
   const textId = useId();
   // The text being typed (null: not renaming).
   const [draft, setDraft] = useState<string | null>(null);
+  // The text as the typing began: what "unchanged" means, even if someone
+  // else renames the item meanwhile.
+  const start = useRef(item.text);
   const [sending, setSending] = useState(false);
   const saving = useRef(false);
   const field = useRef<HTMLInputElement>(null);
@@ -288,7 +291,7 @@ function ChecklistRow({
   const save = (typed: string, refocus: boolean) => {
     if (saving.current) return;
     const value = typed.trim();
-    if (!value || value === item.text) {
+    if (!value || value === start.current) {
       stop(refocus);
       return;
     }
@@ -396,6 +399,7 @@ function ChecklistRow({
           type="button"
           title={t('renameItem')}
           onClick={() => {
+            start.current = item.text;
             setDraft(item.text);
             setFocus({ to: 'field' });
           }}

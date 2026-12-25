@@ -45,7 +45,7 @@ Five PostgreSQL tables, each a level of the hierarchy, two for the people who sh
 | Table | Main fields | Contains |
 | --- | --- | --- |
 | User | email (unique, lower-case), password hash, first name, last name, session version, date the email was confirmed (empty until then) | boards, links sent by email |
-| Board | title, description (optional plain text), color, creation date | lists |
+| Board | title, description (optional plain text), color, creation date, version (raised by every change) | lists |
 | BoardMember | board, user, date they joined; one row per editor | — |
 | BoardInvitation | board, address invited, hash of the token, expiry date, editor who joined with it (empty until then); at most one per board and address | — |
 | List | title, position, color | cards |
@@ -57,6 +57,8 @@ Five PostgreSQL tables, each a level of the hierarchy, two for the people who sh
 **Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. They join through an invitation (see [Security](#security)). The API is complete, but no screen uses it yet.
 
 **Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Adding or placing an item first locks what holds it (a card's list, for instance), so two items added at the same moment never share a position. Moving a card to another list changes its list and its position in the same request.
+
+**One change at a time per board.** Every change to a board, or to anything in it, starts by locking the board's row and raising its version, in the same transaction. Positions, limits and rights are therefore read as they will be when written, even if two people act at the same moment: a card moved to a board someone cannot open, for instance, is already out of their reach. A single lock, always taken first, also means that two requests can never wait for each other. A change takes a few milliseconds, so the queue does not show.
 
 **Rich text.** A card's description is stored as the editor's own document (Tiptap JSON, in a `jsonb` column), not as Markdown or HTML: what the user sees while writing is exactly what is stored, with no conversion back and forth. The API accepts only the formatting the editor offers (paragraphs, headings, lists, quotes, code blocks, horizontal rules, line breaks; bold, italic, strikethrough, code and links to `http`, `https` or `mailto` addresses) and refuses anything else, as well as a description with no text (send `null` to clear it) or one over 10,000 characters of text or 1,000,000 characters of JSON (short lines cost far more JSON than text). The two things PostgreSQL cannot store, a NUL character or half an emoji cut by another program, are replaced by "�" instead of being refused. The same check lives in `packages/shared`, so the front end's tests verify the editor against the API's own rule.
 
@@ -99,6 +101,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
 | `GET` | `/boards/:id` | member | the whole board: lists, cards (archived included) and checklists, sorted by position |
 | `PATCH` | `/boards/:id` | member | changes the title, description or color |
+| `GET` | `/boards/:id/version` | member | the board's version alone, to know whether the one shown is up to date |
 | `DELETE` | `/boards/:id` | owner | deletes the board and everything in it |
 | `GET` | `/boards/:id/members` | member | the owner, then the editors as they joined: name, email, role |
 | `DELETE` | `/boards/:id/members/:userId` | member | the owner removes an editor, or an editor leaves; what they created stays |
@@ -204,6 +207,17 @@ TanStack Query holds the data from the server. A request refused by the server (
 Changes made in one click ([listed in the PRD](PRD.md#errors-and-network)) appear on screen at once, before the server answers. If the server refuses or cannot be reached, only what that change touched is put back, other changes are kept, and a message offers Retry. The changes are sent one at a time per board, moves in their own queue so a drop never waits behind something else, and the board reloads after the last one.
 
 What the user types (titles, names, the description) waits for the server instead, so that a refusal can be shown in the form next to what was typed.
+
+### Seeing what others change
+
+An open board asks the API for its version, and loads again only if the one shown is behind. It asks every 5 seconds while someone else is on the board, or invited to it, and the tab is visible; and, for any board, when it opens and when its tab is shown again. The version is a single number, so a check costs next to nothing.
+
+- *Regular checks rather than a permanent connection.* Changes show within about 5 seconds, which is enough for a board, without a connection to keep alive between the browser, Vercel and Railway.
+- *Nothing moves under the user's hands.* The board is not loaded again while a change is being saved or something is dragged, and an answer that arrives during one is dropped; the checks go on until the board has caught up. A text being typed stays as it is, and leaving a field without changing it sends nothing, even if someone else changed the text meanwhile. A card taken off the board while its description is being written stays open until the text is saved or given up.
+- *Losing access* (removed, or the board deleted) shows the "not found" page at the next check, and the board leaves the sidebar.
+- *A check that fails says nothing*: the "Connection lost" notice already does.
+
+The limit: when two people edit the same description at once, the last one saved wins.
 
 ### Network
 

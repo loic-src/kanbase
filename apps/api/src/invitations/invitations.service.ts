@@ -11,7 +11,11 @@ import type {
 } from '@kanbase/shared';
 import { hashToken } from '../auth/link-token.js';
 import { lockSignedInUser } from '../auth/lock-user.js';
-import { accessibleBy, lockBoard } from '../boards/board-access.js';
+import {
+  accessibleBy,
+  changeBoards,
+  changeInBoards,
+} from '../boards/board-access.js';
 import type { Prisma, User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { refusal } from './invitation-refusal.js';
@@ -64,10 +68,7 @@ export class InvitationsService {
 
   async decline(user: User, id: string): Promise<void> {
     if (!user.emailVerifiedAt) throw notFound();
-    const { count } = await this.prisma.boardInvitation.deleteMany({
-      where: { ...open(), id, email: user.email },
-    });
-    if (count === 0) throw notFound();
+    await this.discard({ id, email: user.email }, notFound);
   }
 
   /** What the link's page shows, to anyone who holds the link. */
@@ -96,10 +97,24 @@ export class InvitationsService {
 
   /** No account needed: whoever holds the link reads that mailbox. */
   async declineLink(token: string): Promise<void> {
-    const { count } = await this.prisma.boardInvitation.deleteMany({
-      where: { ...open(), tokenHash: hashToken(token) },
-    });
-    if (count === 0) throw linkOver();
+    await this.discard({ tokenHash: hashToken(token) }, linkOver);
+  }
+
+  /** Declining never touches an invitation already accepted. */
+  private async discard(
+    which: Prisma.BoardInvitationWhereInput,
+    over: () => HttpException,
+  ): Promise<void> {
+    const where = { ...which, ...open() };
+    await changeInBoards(
+      this.prisma,
+      async (db) => {
+        const invitation = await db.boardInvitation.findFirst({ where });
+        if (!invitation) throw over();
+        return [invitation.boardId];
+      },
+      (tx) => tx.boardInvitation.deleteMany({ where }),
+    );
   }
 
   /**
@@ -118,7 +133,7 @@ export class InvitationsService {
 
     return this.prisma.$transaction(async (tx) => {
       const current = await lockSignedInUser(tx, user);
-      await lockBoard(tx, boardId);
+      await changeBoards(tx, boardId);
       // Again, now that nothing else can cancel or accept it.
       const invitation = await tx.boardInvitation.findUnique({
         where,

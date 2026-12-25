@@ -236,6 +236,7 @@ Above the grid, the page title is followed by the number of boards in a small bl
 - **A change that failed** (bottom left): names the action ("The card couldn't be moved."), with Retry and Close; stays until acted on.
 - **A technical failure of an action that waits for the server**: the same, while the form or dialog stays open.
 - **Offline** (top center): "Connection lost" for as long as it lasts, then "Back online" for 4 seconds.
+- **Changes made by someone else** show on the board without a message, within about 5 seconds, and never while something is dragged or saved. They do not take the focus, replace a text being typed or have a screen reader repeat an earlier announcement. A card moved or deleted by someone else closes with a message, but only once a description being written in it is saved or canceled.
 - **Information** (bottom left, no button, 4 seconds): something that happened out of view, such as "This card no longer exists." or "Card moved to Accounting 2026 · In progress".
 
 A click in a toast never closes the window or panel behind it.
