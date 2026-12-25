@@ -92,6 +92,15 @@ describe('AccountPage', () => {
       expect(row('Email').queryByText('new@example.com')).toBeNull();
     });
 
+    it('names the address the link went to when it changed elsewhere', async () => {
+      answer({ ...camille, pendingEmail: 'other@example.com' });
+      open(waiting);
+
+      press('Send the link again');
+
+      await screen.findByText('A link was sent to other@example.com.');
+    });
+
     it('says the change is canceled when another account took the email', async () => {
       answer(camille, () => Promise.reject(new ApiError(409, 'raw')));
       open(waiting);

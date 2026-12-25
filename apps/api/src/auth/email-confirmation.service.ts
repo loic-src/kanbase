@@ -18,7 +18,7 @@ import {
   welcomeEmail,
 } from './email-confirmation-email.js';
 import { hashToken, linkTo, newLinkToken } from './link-token.js';
-import { lockUser } from './lock-user.js';
+import { lockSignedInUser, lockUser } from './lock-user.js';
 import { RequestLimit } from './request-limit.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -86,7 +86,7 @@ export class EmailConfirmationService {
     locale: Locale,
   ): Promise<number | null> {
     // Checked again by `confirm`: the address is not reserved until then.
-    if (await this.taken(email))
+    if (await this.prisma.user.findUnique({ where: { email } }))
       throw new ConflictException('Email already registered');
     this.checkAvailable();
     const wait = this.perAccount.take(user.id);
@@ -125,8 +125,14 @@ export class EmailConfirmationService {
       : user.email;
     // Confirmed since, on another device: nothing left to ask.
     if (email === null) return null;
-    if (email !== user.email && (await this.taken(email))) {
-      await this.cancelChange(user);
+    const owner = await this.prisma.user.findUnique({ where: { email } });
+    // Its link was opened a moment ago.
+    if (owner?.id === user.id && email !== user.email) return null;
+    if (owner && owner.id !== user.id) {
+      // This address only: another may have been asked for meanwhile.
+      await this.prisma.emailConfirmation.deleteMany({
+        where: { userId: user.id, email },
+      });
       throw new ConflictException('Email already registered');
     }
     this.checkAvailable();
@@ -192,10 +198,6 @@ export class EmailConfirmationService {
     return email;
   }
 
-  private async taken(email: string): Promise<boolean> {
-    return (await this.prisma.user.findUnique({ where: { email } })) !== null;
-  }
-
   private checkAvailable(): void {
     if (!this.mailer.available)
       throw new ServiceUnavailableException('Emails are not set up');
@@ -240,14 +242,7 @@ export class EmailConfirmationService {
     const userId = user.id;
     const { token, row } = newLinkToken(LINK_TTL_MS);
     const before = await this.prisma.$transaction(async (tx) => {
-      await lockUser(tx, userId);
-      // The password changed since the request began: whoever sent it is
-      // signed out, and must not leave a change of email behind.
-      const { sessionVersion } = await tx.user.findUniqueOrThrow({
-        where: { id: userId },
-      });
-      if (sessionVersion !== user.sessionVersion)
-        throw new UnauthorizedException();
+      await lockSignedInUser(tx, user);
       const previous = await tx.emailConfirmation.findUnique({
         where: { userId },
       });

@@ -40,14 +40,15 @@ export function useSendLink() {
       return;
     }
     clear('sendConfirmation');
-    // Nothing leaves for a change expired, or an address confirmed elsewhere.
+    // Nothing leaves for a change expired, or an address confirmed elsewhere;
+    // it leaves for another address when that is what now waits.
     const user = queryClient.getQueryData<User>(ME_KEY);
     const waiting =
       user?.pendingEmail ?? (user?.emailVerified ? null : user?.email);
     notify(
-      t(waiting === email ? 'ConfirmEmail.sent' : 'ConfirmEmail.gone', {
-        email,
-      }),
+      waiting
+        ? t('ConfirmEmail.sent', { email: waiting })
+        : t('ConfirmEmail.gone', { email }),
     );
   }
 

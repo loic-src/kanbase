@@ -11,7 +11,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { SessionToken } from './auth.constants.js';
 import { UpdateProfileDto } from './dto/account.dto.js';
 import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
-import { lockUser } from './lock-user.js';
+import { lockSignedInUser } from './lock-user.js';
 
 export const hashPassword = (password: string) =>
   argon2.hash(password, { type: argon2.argon2id });
@@ -122,7 +122,7 @@ export class AuthService {
     data: Prisma.UserUpdateInput,
   ): Promise<User> {
     return this.prisma.$transaction(async (tx) => {
-      await lockUser(tx, user.id);
+      await lockSignedInUser(tx, user);
       await tx.passwordResetToken.deleteMany({ where: { userId: user.id } });
       await tx.emailConfirmation.deleteMany({
         where: {

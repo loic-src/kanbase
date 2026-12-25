@@ -476,6 +476,23 @@ describe('Email confirmation (e2e)', () => {
       expect((await me(ada)).pendingEmail).toBeNull();
     });
 
+    it('takes a link opened meanwhile for a success, not for an address taken', async () => {
+      const ada = await confirmedAccount();
+      const token = await askForChange(ada);
+      const stale = await app
+        .get(PrismaService)
+        .user.findUniqueOrThrow({ where: { email: EMAIL } });
+      await confirm(token).expect(200);
+
+      // As the guard read it, just before the confirmation.
+      await expect(
+        app.get(EmailConfirmationService).sendAgain(stale, 'en'),
+      ).resolves.toBeNull();
+
+      expect(mailer.sent).toHaveLength(3);
+      await confirm(token).expect(200);
+    });
+
     it('drops the change instead of sending again to an address taken since', async () => {
       const ada = await confirmedAccount();
       await askForChange(ada);

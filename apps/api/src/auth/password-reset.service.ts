@@ -41,11 +41,17 @@ export class PasswordResetService {
       const user = await this.prisma.user.findUnique({ where: { email } });
       if (!user) return;
       const { token, row } = newLinkToken(LINK_TTL_MS);
-      await this.prisma.passwordResetToken.upsert({
-        where: { userId: user.id },
-        create: { userId: user.id, ...row },
-        update: row,
+      const stored = await this.prisma.$transaction(async (tx) => {
+        // Replaced meanwhile: the old address must not get a working link.
+        if ((await lockUser(tx, user.id)).email !== email) return false;
+        await tx.passwordResetToken.upsert({
+          where: { userId: user.id },
+          create: { userId: user.id, ...row },
+          update: row,
+        });
+        return true;
       });
+      if (!stored) return;
       const origin = this.config.get('CORS_ORIGIN', { infer: true });
       const url = linkTo(origin, '/reset-password', token);
       await this.mailer.send(passwordResetEmail(email, locale, url));
@@ -73,15 +79,12 @@ export class PasswordResetService {
     const passwordHash = await hashPassword(password);
 
     return this.prisma.$transaction(async (tx) => {
-      await lockUser(tx, pending.userId);
+      const { email } = await lockUser(tx, pending.userId);
       // Deleting decides: of two simultaneous requests, one finds the row.
       const { count } = await tx.passwordResetToken.deleteMany({
         where: valid,
       });
       if (count === 0) throw refused();
-      const { email } = await tx.user.findUniqueOrThrow({
-        where: { id: pending.userId },
-      });
       // A change of email under way may be what the owner is defending from.
       await tx.emailConfirmation.deleteMany({
         where: { userId: pending.userId, email: { not: email } },
