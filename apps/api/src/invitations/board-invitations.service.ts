@@ -1,0 +1,167 @@
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { BOARD_PEOPLE_MAX, type Locale } from '@kanbase/shared';
+import { linkTo, newLinkToken } from '../auth/link-token.js';
+import { RequestLimit } from '../auth/request-limit.js';
+import { lockBoard } from '../boards/board-access.js';
+import { BoardsService } from '../boards/boards.service.js';
+import { Env } from '../config/env.js';
+import type { User } from '../generated/prisma/client.js';
+import { Mailer, MailTimeout } from '../mail/mailer.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { invitationEmail } from './invitation-email.js';
+import { refusal } from './invitation-refusal.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const LINK_TTL_MS = 7 * DAY_MS;
+const EMAILS_PER_DAY = 20;
+/** Fewer than in all: nobody should get twenty from the same person. */
+const EMAILS_PER_DAY_AND_ADDRESS = 3;
+
+/** Invitation fields exposed by the API (never the token's hash). */
+const invitationFields = {
+  id: true,
+  email: true,
+  createdAt: true,
+  expiresAt: true,
+} as const;
+
+/** The owner's side: who they invited to a board. */
+@Injectable()
+export class BoardInvitationsService {
+  private readonly logger = new Logger(BoardInvitationsService.name);
+  private readonly perAccount = new RequestLimit(EMAILS_PER_DAY, DAY_MS);
+  private readonly perAddress = new RequestLimit(
+    EMAILS_PER_DAY_AND_ADDRESS,
+    DAY_MS,
+  );
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly boards: BoardsService,
+    private readonly mailer: Mailer,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
+
+  /** Those not accepted yet, expired ones included. */
+  async findAll(user: User, boardId: string) {
+    await this.boards.assertOwner(user.id, boardId);
+    return this.prisma.boardInvitation.findMany({
+      where: { boardId, joinedId: null },
+      select: invitationFields,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  /**
+   * Invites an address, whether or not it has an account: nothing here looks
+   * for one, so that no answer tells. Returns the seconds to wait when too
+   * many emails were sent, else the invitation.
+   */
+  async invite(user: User, boardId: string, email: string, locale: Locale) {
+    await this.boards.assertOwner(user.id, boardId);
+    return this.limited(user, email, async () => {
+      const { token, row } = newLinkToken(LINK_TTL_MS);
+      const invitation = await this.prisma.$transaction(async (tx) => {
+        await lockBoard(tx, boardId);
+        const isMember = await tx.board.count({
+          where: {
+            id: boardId,
+            OR: [
+              { user: { email } },
+              { members: { some: { user: { email } } } },
+            ],
+          },
+        });
+        if (isMember > 0) throw refusal('ALREADY_MEMBER');
+        const waiting = { boardId, joinedId: null };
+        if (await tx.boardInvitation.count({ where: { ...waiting, email } }))
+          throw refusal('ALREADY_INVITED');
+        const people =
+          1 +
+          (await tx.boardMember.count({ where: { boardId } })) +
+          (await tx.boardInvitation.count({ where: waiting }));
+        if (people >= BOARD_PEOPLE_MAX) throw refusal('BOARD_FULL');
+        // Accepted by an editor who has changed address since.
+        await tx.boardInvitation.deleteMany({ where: { boardId, email } });
+        return tx.boardInvitation.create({
+          data: { boardId, email, ...row },
+          select: invitationFields,
+        });
+      });
+      await this.send(user, email, locale, token, () =>
+        this.prisma.boardInvitation.deleteMany({
+          where: { tokenHash: row.tokenHash },
+        }),
+      );
+      return invitation;
+    });
+  }
+
+  /** The link stops working. One already accepted is no longer here: 404. */
+  async cancel(user: User, boardId: string, id: string): Promise<void> {
+    await this.boards.assertOwner(user.id, boardId);
+    const { count } = await this.prisma.boardInvitation.deleteMany({
+      where: { id, boardId, joinedId: null },
+    });
+    if (count === 0) throw new NotFoundException('Invitation not found');
+  }
+
+  /**
+   * Runs what sends an email to an address, unless too many were sent today:
+   * then returns the seconds to wait. What fails does not count.
+   */
+  private async limited<T>(
+    user: User,
+    email: string,
+    send: () => Promise<T>,
+  ): Promise<T | number> {
+    if (!user.emailVerifiedAt) throw refusal('EMAIL_NOT_CONFIRMED');
+    if (!this.mailer.available)
+      throw new ServiceUnavailableException('Emails are not set up');
+    const wait = this.perAccount.take(user.id);
+    if (wait !== null) return wait;
+    const pair = `${user.id} ${email}`;
+    const waitForAddress = this.perAddress.take(pair);
+    if (waitForAddress !== null) {
+      this.perAccount.giveBack(user.id);
+      return waitForAddress;
+    }
+    try {
+      return await send();
+    } catch (error) {
+      this.perAccount.giveBack(user.id);
+      this.perAddress.giveBack(pair);
+      throw error;
+    }
+  }
+
+  /** Sends the link; if it cannot leave, runs `undo` and answers 503. */
+  private async send(
+    user: User,
+    email: string,
+    locale: Locale,
+    token: string,
+    undo: () => Promise<unknown>,
+  ): Promise<void> {
+    try {
+      const origin = this.config.get('CORS_ORIGIN', { infer: true });
+      const link = linkTo(origin, '/invitation', token);
+      await this.mailer.send(invitationEmail(email, locale, user.email, link));
+    } catch (error) {
+      // Neither the address nor the link: this is logged.
+      this.logger.error(
+        `Invitation email: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+      // It may still arrive: its link must work, and it counts.
+      if (error instanceof MailTimeout) return;
+      await undo();
+      throw new ServiceUnavailableException('The email could not be sent');
+    }
+  }
+}

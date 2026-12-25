@@ -88,6 +88,33 @@ export interface BoardMember {
   role: BoardRole;
 }
 
+/** The people on a board: its owner, its editors and those invited. */
+export const BOARD_PEOPLE_MAX = 20;
+
+/** Someone the owner invited, who has not answered; perhaps expired. */
+export interface Invitation {
+  id: string;
+  email: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+/** The `code` in the body of a refused invitation, for the 403s and 409s. */
+export const InvitationRefusal = {
+  /** 403: the owner must confirm their own address first. */
+  EMAIL_NOT_CONFIRMED: 'EMAIL_NOT_CONFIRMED',
+  /** 403: the link was sent to another address than the account's. */
+  OTHER_ADDRESS: 'OTHER_ADDRESS',
+  /** 409: the owner's address, or an editor's. */
+  ALREADY_MEMBER: 'ALREADY_MEMBER',
+  /** 409: already in the list, perhaps expired: resend it instead. */
+  ALREADY_INVITED: 'ALREADY_INVITED',
+  /** 409: BOARD_PEOPLE_MAX reached. */
+  BOARD_FULL: 'BOARD_FULL',
+} as const;
+export type InvitationRefusal =
+  (typeof InvitationRefusal)[keyof typeof InvitationRefusal];
+
 export interface List {
   id: string;
   boardId: string;
@@ -199,6 +226,11 @@ export interface CreateBoardRequest {
   color?: Color;
 }
 export type UpdateBoardRequest = Partial<Omit<CreateBoardRequest, 'locale'>>;
+
+/** POST /boards/:id/invitations. */
+export interface InviteRequest {
+  email: string;
+}
 
 export interface CreateListRequest {
   boardId: string;

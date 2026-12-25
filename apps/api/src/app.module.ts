@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { BoardsModule } from './boards/boards.module.js';
 import { CardsModule } from './cards/cards.module.js';
 import { ChecklistModule } from './checklist/checklist.module.js';
+import { InvitationsModule } from './invitations/invitations.module.js';
 import { ListsModule } from './lists/lists.module.js';
 import { validateEnv } from './config/env.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -15,6 +16,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     PrismaModule,
     AuthModule,
     BoardsModule,
+    InvitationsModule,
     ListsModule,
     CardsModule,
     ChecklistModule,
