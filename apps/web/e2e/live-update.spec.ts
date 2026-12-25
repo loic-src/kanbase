@@ -29,6 +29,10 @@ async function post<T>(
 async function shareBoard(browser: Browser, ada: Page) {
   const [adaEmail, graceEmail] = [uniqueEmail(), uniqueEmail()];
   await signUp(ada, adaEmail);
+  // The welcome email has one too, but they stop after ten sign-ups an hour
+  // from one address, which the whole suite goes past.
+  const asked = await ada.request.post('/api/auth/email/confirmation');
+  expect(asked.ok()).toBe(true);
   await post(ada.request, '/auth/email/confirm', {
     token: tokenOf(await linkSentTo(ada.request, adaEmail, '/confirm-email')),
   });
