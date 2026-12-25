@@ -7,8 +7,10 @@ import { Alert } from '../../components/ui/alert';
 import { describeError } from '../../lib/api-errors';
 import type { FieldError } from './validation';
 
-/** Turns a field error into its message (the 409 one carries a link). */
-export function useFieldMessage(): (error?: FieldError) => ReactNode {
+/** Turns a field error into its message (the 409 one links to `loginHref`). */
+export function useFieldMessage(
+  loginHref = '/login',
+): (error?: FieldError) => ReactNode {
   const t = useTranslations('Auth.errors');
   return (error) => {
     if (error === undefined) return undefined;
@@ -16,7 +18,7 @@ export function useFieldMessage(): (error?: FieldError) => ReactNode {
       return (
         <span>
           {t('emailTaken')}{' '}
-          <Link href="/login" className="text-brand-text underline">
+          <Link href={loginHref} className="text-brand-text underline">
             {t('emailTakenAction')}
           </Link>
         </span>

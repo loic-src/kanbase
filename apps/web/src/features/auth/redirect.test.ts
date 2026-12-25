@@ -85,6 +85,7 @@ describe('sessionLostRedirect', () => {
     expect(sessionLostRedirect(unauthorized, '/login', '')).toBeNull();
     expect(sessionLostRedirect(unauthorized, '/signup', '')).toBeNull();
     expect(sessionLostRedirect(unauthorized, '/reset-password', '')).toBeNull();
+    expect(sessionLostRedirect(unauthorized, '/invitation', '')).toBeNull();
   });
 
   it('ignores other errors', () => {

@@ -2,6 +2,8 @@ import { ApiError } from '../../lib/api';
 
 /** Where to go after signing in when `next` is missing or unsafe. */
 export const HOME = '/boards';
+/** The page of an emailed invitation, signed in or not. */
+export const INVITATION = '/invitation';
 /** Pages that need a session, with everything under them. */
 export const PROTECTED = ['/boards', '/account'];
 const AUTH_PAGES = [
@@ -38,6 +40,10 @@ export function safeNext(next: string | null | undefined): string {
   return url.pathname + url.search + url.hash;
 }
 
+/** A sign-in page's address that keeps where to go next. */
+export const withNext = (path: '/login' | '/signup', next: string): string =>
+  next === HOME ? path : `${path}?next=${encodeURIComponent(next)}`;
+
 /**
  * For a page request: the sign-in URL when it needs a session and has
  * none, else null. Only the cookie's presence is checked here; the API
@@ -68,7 +74,8 @@ export function homeRedirect(
 
 /**
  * After a request failed: the sign-in URL when the session is gone (401),
- * else null. On the sign-in pages a 401 is the form's business.
+ * else null. On the sign-in pages a 401 is the form's business, and the
+ * invitation page shows to anyone.
  */
 export function sessionLostRedirect(
   error: unknown,
@@ -76,6 +83,6 @@ export function sessionLostRedirect(
   search: string,
 ): string | null {
   if (!(error instanceof ApiError) || error.status !== 401) return null;
-  if (isAuthPage(pathname)) return null;
+  if (isAuthPage(pathname) || pathname === INVITATION) return null;
   return `/login?next=${encodeURIComponent(pathname + search)}`;
 }

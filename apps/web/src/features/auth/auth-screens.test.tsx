@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
+import { keepInvitation } from '../sharing/invitation-store';
 import { LoginScreen, SignUpScreen } from './auth-screens';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -47,6 +48,48 @@ describe('LoginScreen', () => {
 
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('on the way to an invitation', () => {
+  beforeEach(() => {
+    keepInvitation({ token: 'abc_123', email: 'grace@example.com' });
+  });
+  const email = () =>
+    (screen.getByLabelText('Email') as HTMLInputElement).value;
+
+  it.each([
+    ['sign in', LoginScreen, 'Create an account', '/signup'],
+    ['sign up', SignUpScreen, 'Sign in', '/login'],
+  ])(
+    '%s: the invited address filled in, the way kept to the other page',
+    (_, Screen, other, path) => {
+      renderIntl(<Screen next="/invitation" hasSession={false} />);
+      expect(email()).toBe('grace@example.com');
+      expect(
+        screen.getByRole('link', { name: other }).getAttribute('href'),
+      ).toBe(`${path}?next=%2Finvitation`);
+    },
+  );
+
+  it('sends an address that has an account to sign in, then back', async () => {
+    api.mockRejectedValue(new ApiError(409, undefined));
+    renderIntl(<SignUpScreen next="/invitation" hasSession={false} />);
+    for (const [label, value] of [
+      ['First name', 'Grace'],
+      ['Last name', 'Hopper'],
+      ['Password', 'correct-horse'],
+    ])
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create my account' }));
+    await screen.findByText(/already exists/);
+    for (const link of screen.getAllByRole('link', { name: 'Sign in' }))
+      expect(link.getAttribute('href')).toBe('/login?next=%2Finvitation');
+  });
+
+  it('fills nothing in when going elsewhere', () => {
+    renderIntl(<LoginScreen next="/boards" hasSession={false} />);
+    expect(email()).toBe('');
   });
 });
 

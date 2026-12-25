@@ -98,19 +98,19 @@ export function useSendConfirmation() {
 }
 
 /**
- * Signs out, then loads the sign-in page afresh: a full load drops
+ * Signs out, then loads the sign-in page (or `to`) afresh: a full load drops
  * everything cached for this user. (Clearing the cache in place would make
  * the page still shown fetch again, get a 401 and come back as `next`.)
  * A 401 means the session had already expired: signed out all the same.
  */
-export function useLogout() {
+export function useLogout(to = '/login') {
   return useMutation({
     mutationFn: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
     meta: { signOut: true },
-    onSuccess: () => hardNavigate('/login'),
+    onSuccess: () => hardNavigate(to),
     onError: (error) => {
       if (error instanceof ApiError && error.status === 401) {
-        hardNavigate('/login');
+        hardNavigate(to);
       }
     },
   });

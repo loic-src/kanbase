@@ -272,7 +272,9 @@
     "checklistMove": "L’élément n’a pas pu être déplacé.",
     "forgotPassword": "Le lien n’a pas pu être envoyé.",
     "resetPassword": "Votre mot de passe n’a pas pu être modifié.",
-    "sendConfirmation": "Le lien n’a pas pu être envoyé."
+    "sendConfirmation": "Le lien n’a pas pu être envoyé.",
+    "invitationAccept": "Vous n’avez pas pu rejoindre le tableau.",
+    "invitationDecline": "L’invitation n’a pas pu être refusée."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -386,5 +388,28 @@
     "clearSearch": "Effacer la recherche",
     "newBoard": "Nouveau tableau",
     "noMatch": "Aucun tableau"
+  },
+  "Invitation": {
+    "title": "Rejoindre un tableau",
+    "busy": "Ouverture de l’invitation…",
+    "failed": "L’invitation n’a pas pu être ouverte.",
+    "retry": "Réessayer",
+    "invited": "<strong>{email}</strong> vous invite à travailler ensemble sur ce tableau.",
+    "useAddress": "Pour le rejoindre, utilisez l’adresse invitée : <strong>{email}</strong>.",
+    "signUp": "Créer un compte",
+    "signIn": "Se connecter",
+    "join": "Rejoindre",
+    "decline": "Refuser",
+    "alreadyJoined": "Vous avez déjà rejoint ce tableau.",
+    "openBoard": "Ouvrir le tableau",
+    "otherTitle": "Changer de compte",
+    "other": "Cette invitation est pour <strong>{invited}</strong>, mais vous utilisez le compte <strong>{current}</strong>.",
+    "switch": "Changer de compte",
+    "toBoards": "Aller à mes tableaux",
+    "overTitle": "Invitation plus valable",
+    "over": "Elle a expiré, ou elle a été annulée ou refusée. Demandez-en une autre à la personne qui partage le tableau.",
+    "declinedTitle": "Invitation refusée",
+    "declined": "Vous n’aurez pas accès à ce tableau.",
+    "openKanbase": "Ouvrir Kanbase"
   }
 }

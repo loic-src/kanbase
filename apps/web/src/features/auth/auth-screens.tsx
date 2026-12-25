@@ -4,8 +4,10 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useKeptInvitation } from '../sharing/invitation-store';
 import { AuthCard, authLink, AuthPending } from './auth-card';
 import { LoginForm } from './login-form';
+import { INVITATION, withNext } from './redirect';
 import { useMe } from './session';
 import { SignUpForm } from './signup-form';
 
@@ -25,6 +27,12 @@ function useLeaveWhenSignedIn(next: string, hasSession: boolean) {
   return { showForm, leave: () => router.replace(next) };
 }
 
+/** The address invited, when signing in or up leads to an invitation. */
+function useInvitedEmail(next: string): string | undefined {
+  const kept = useKeptInvitation();
+  return next === INVITATION ? kept?.email : undefined;
+}
+
 interface ScreenProps {
   /** Where to go once signed in (already checked by safeNext). */
   next: string;
@@ -35,6 +43,7 @@ interface ScreenProps {
 export function LoginScreen({ next, hasSession }: ScreenProps) {
   const t = useTranslations('Auth');
   const { showForm, leave } = useLeaveWhenSignedIn(next, hasSession);
+  const email = useInvitedEmail(next);
   if (!showForm) return <AuthPending />;
   return (
     <AuthCard
@@ -43,13 +52,14 @@ export function LoginScreen({ next, hasSession }: ScreenProps) {
       footer={
         <>
           {t('login.noAccount')}{' '}
-          <Link href="/signup" className={authLink}>
+          <Link href={withNext('/signup', next)} className={authLink}>
             {t('login.signUpLink')}
           </Link>
         </>
       }
     >
-      <LoginForm onSuccess={leave} />
+      {/* A new form once the address is read, after the server's page. */}
+      <LoginForm key={email} onSuccess={leave} initialEmail={email} />
     </AuthCard>
   );
 }
@@ -57,6 +67,8 @@ export function LoginScreen({ next, hasSession }: ScreenProps) {
 export function SignUpScreen({ next, hasSession }: ScreenProps) {
   const t = useTranslations('Auth');
   const { showForm, leave } = useLeaveWhenSignedIn(next, hasSession);
+  const email = useInvitedEmail(next);
+  const loginHref = withNext('/login', next);
   if (!showForm) return <AuthPending />;
   return (
     <AuthCard
@@ -66,13 +78,18 @@ export function SignUpScreen({ next, hasSession }: ScreenProps) {
       footer={
         <>
           {t('signup.haveAccount')}{' '}
-          <Link href="/login" className={authLink}>
+          <Link href={loginHref} className={authLink}>
             {t('signup.loginLink')}
           </Link>
         </>
       }
     >
-      <SignUpForm onSuccess={leave} />
+      <SignUpForm
+        key={email}
+        onSuccess={leave}
+        initialEmail={email}
+        loginHref={loginHref}
+      />
     </AuthCard>
   );
 }

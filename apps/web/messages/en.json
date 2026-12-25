@@ -272,7 +272,9 @@
     "checklistMove": "The item couldn’t be moved.",
     "forgotPassword": "The link couldn’t be sent.",
     "resetPassword": "Your password couldn’t be changed.",
-    "sendConfirmation": "The link couldn’t be sent."
+    "sendConfirmation": "The link couldn’t be sent.",
+    "invitationAccept": "You couldn’t join the board.",
+    "invitationDecline": "The invitation couldn’t be declined."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -386,5 +388,28 @@
     "clearSearch": "Clear the search",
     "newBoard": "New board",
     "noMatch": "No board"
+  },
+  "Invitation": {
+    "title": "Join a board",
+    "busy": "Opening the invitation…",
+    "failed": "The invitation couldn’t be opened.",
+    "retry": "Try again",
+    "invited": "<strong>{email}</strong> invites you to work together on this board.",
+    "useAddress": "To join it, use the invited address: <strong>{email}</strong>.",
+    "signUp": "Create an account",
+    "signIn": "Sign in",
+    "join": "Join",
+    "decline": "Decline",
+    "alreadyJoined": "You have already joined this board.",
+    "openBoard": "Open the board",
+    "otherTitle": "Switch account",
+    "other": "This invitation is for <strong>{invited}</strong>, but you’re using the account <strong>{current}</strong>.",
+    "switch": "Switch account",
+    "toBoards": "Go to my boards",
+    "overTitle": "Invitation no longer valid",
+    "over": "It has expired, or was canceled or declined. Ask the person who shares the board for another one.",
+    "declinedTitle": "Invitation declined",
+    "declined": "You won’t have access to this board.",
+    "openKanbase": "Open Kanbase"
   }
 }
