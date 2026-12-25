@@ -14,7 +14,7 @@ import { IS_PUBLIC_KEY } from './public.decorator.js';
 /**
  * Global guard: every route requires a valid session cookie, except those
  * marked @Public(). The user is reloaded so a deleted account loses access,
- * and so do the sessions opened before a password reset.
+ * and so do the sessions opened before the password was changed or reset.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {

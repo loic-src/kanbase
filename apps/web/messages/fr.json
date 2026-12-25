@@ -124,6 +124,7 @@
     "password": "Mot de passe",
     "currentPassword": "Mot de passe actuel",
     "newPassword": "Nouveau mot de passe",
+    "otherDevices": "Vos autres appareils seront déconnectés.",
     "passwordSaved": "Votre mot de passe est modifié.",
     "menuLabel": "Compte de {name}",
     "theme": "Thème",

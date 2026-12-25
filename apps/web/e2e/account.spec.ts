@@ -44,6 +44,10 @@ test('changes the name, email and password, then signs in with them', async ({
   await password.getByLabel('New password').fill(newPassword);
   await password.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Your password is changed.')).toBeVisible();
+  // This device goes on with the session it was given in exchange.
+  await page.reload();
+  await expect(page).toHaveURL('/account');
+  await expect(page.getByRole('heading', { name: 'My account' })).toBeVisible();
 
   const menu = await openAccountMenu(page);
   await menu.getByRole('menuitem', { name: 'Sign out' }).click();

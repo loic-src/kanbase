@@ -1,5 +1,6 @@
 'use client';
 
+import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { FormEvent } from 'react';
 import { PasswordField } from '../../components/ui/password-field';
@@ -77,6 +78,14 @@ export function PasswordForm({
         autoComplete="new-password"
         error={message(errors.newPassword)}
       />
+      <p className="flex items-start gap-2 rounded-md bg-column px-3 py-2.5 text-sm/5 font-medium">
+        <Info
+          aria-hidden
+          strokeWidth={1.75}
+          className="mt-0.5 size-4 shrink-0 text-brand-text"
+        />
+        {t('otherDevices')}
+      </p>
     </AccountForm>
   );
 }

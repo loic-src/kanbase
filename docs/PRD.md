@@ -44,7 +44,7 @@ Each requirement below is written as a user story, followed by the details decid
 Signing up asks for a first name, a last name, an email and a password. The initials of the name are used as the avatar. After signing up, the session is open and the user lands on their (empty) list of boards. A wrong email or password gives the same answer either way, so nobody can find out which emails have an account. Repeated failed sign-ins are blocked for a while (see [Product rules](#product-rules)).
 
 **I can change my name, my email and my password.**
-A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar. Other devices stay signed in after a password change.
+A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar. Changing the password signs out the other devices, as the form says beforehand; the one in use stays signed in.
 
 **I can get back in when I forget my password.**
 "Forgot your password?", on the sign-in page, asks for an email and sends a link to choose a new password. The link works once, for one hour, and only the latest one sent works; changing the email or the password from "My account" cancels it too. The message shown is the same whether the email has an account or not. The email is in the language of the page it was asked from. Once the new password is saved, every device is signed out and the user signs in with it, even if failed sign-ins had blocked them. A link that no longer works says so and offers a new one.
@@ -174,7 +174,7 @@ Kanbase is available in **French and English**.
   - landing page and production deployment (#47, #51, #53, #54, #57, #60);
   - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52);
   - "My account": change one's name, email and password;
-  - forgotten passwords: a link by email to choose a new one.
+  - forgotten passwords: a link by email to choose a new one (#80).
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
 ### Next: confirmed emails

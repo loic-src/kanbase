@@ -124,6 +124,7 @@
     "password": "Password",
     "currentPassword": "Current password",
     "newPassword": "New password",
+    "otherDevices": "Your other devices will be signed out.",
     "passwordSaved": "Your password is changed.",
     "menuLabel": "Account of {name}",
     "theme": "Theme",

@@ -108,9 +108,9 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 **Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in, forgotten password) are not.
 
-Each session also carries the account's session version. Raising that number, as a password reset does, closes every session opened before.
+Each session also carries the account's session version. Raising that number, as changing or resetting the password does, closes every session opened before.
 
-**Passwords** are hashed with argon2id. A failed sign-in gives the same answer in the same time whether the email exists or not, so the response leaks nothing. Changing the email or the password asks for the current password, checked before anything else: without it, the answer does not say whether the new email already has an account. Other sessions stay open after a password change made from "My account".
+**Passwords** are hashed with argon2id. A failed sign-in gives the same answer in the same time whether the email exists or not, so the response leaks nothing. Changing the email or the password asks for the current password, checked before anything else: without it, the answer does not say whether the new email already has an account. Changing the password raises the session version, which closes every session, then opens a new one for the device in use.
 
 **Forgotten passwords.** The link sent by email holds a random token (32 bytes), of which the database keeps only a hash: reading the database gives no working link.
 
