@@ -76,6 +76,18 @@ export interface Board {
   role?: BoardRole;
 }
 
+/** GET /boards/:id/members: the owner first, then the editors as they joined. */
+export interface BoardMember {
+  /** The user's id. */
+  id: string;
+  /** Empty for accounts created before names were asked. */
+  firstName: string;
+  /** Empty for accounts created before names were asked. */
+  lastName: string;
+  email: string;
+  role: BoardRole;
+}
+
 export interface List {
   id: string;
   boardId: string;

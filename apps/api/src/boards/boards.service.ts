@@ -139,12 +139,17 @@ export class BoardsService {
 
   /** 403 for an editor, who knows the board exists; 404 for anyone else. */
   async assertOwner(userId: string, id: string): Promise<void> {
+    if ((await this.ownerOf(userId, id)) !== userId)
+      throw new ForbiddenException('Only the owner can do this');
+  }
+
+  /** The id of the board's owner, or 404 unless the user can open it. */
+  async ownerOf(userId: string, id: string): Promise<string> {
     const board = await this.prisma.board.findFirst({
       where: { id, ...accessibleBy(userId) },
       select: { userId: true },
     });
     if (!board) throw new NotFoundException('Board not found');
-    if (board.userId !== userId)
-      throw new ForbiddenException('Only the owner can do this');
+    return board.userId;
   }
 }
