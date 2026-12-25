@@ -43,7 +43,7 @@
     },
     "forgot": {
       "title": "Mot de passe oublié ?",
-      "subtitle": "Indiquez votre email : nous vous enverrons un lien pour en choisir un nouveau.",
+      "subtitle": "Recevez un lien pour en choisir un nouveau.",
       "submit": "Envoyer le lien",
       "busy": "Envoi…",
       "sentTitle": "Consultez vos emails",

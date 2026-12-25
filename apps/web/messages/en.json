@@ -43,7 +43,7 @@
     },
     "forgot": {
       "title": "Forgot your password?",
-      "subtitle": "Enter your email: we’ll send you a link to choose a new one.",
+      "subtitle": "We’ll email you a link to choose a new one.",
       "submit": "Send the link",
       "busy": "Sending…",
       "sentTitle": "Check your email",
