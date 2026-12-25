@@ -2,6 +2,8 @@
 
 import type {
   AuthCredentials,
+  ConfirmedEmail,
+  ConfirmEmailRequest,
   ForgotPasswordRequest,
   RegisterRequest,
   ResetPasswordRequest,
@@ -17,12 +19,16 @@ export const ME_KEY = ['me'] as const;
  * The signed-in user, or an ApiError 401. With `enabled: false` nothing is
  * asked, but a user set by signing in still shows up.
  */
-export function useMe({ enabled = true }: { enabled?: boolean } = {}) {
+export function useMe({
+  enabled = true,
+  refetchOnWindowFocus,
+}: { enabled?: boolean; refetchOnWindowFocus?: 'always' } = {}) {
   return useQuery({
     queryKey: ME_KEY,
     queryFn: ({ signal }) => apiFetch<User>('/auth/me', { signal }),
     retry: false,
     enabled,
+    refetchOnWindowFocus,
   });
 }
 
@@ -58,6 +64,27 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (request: ResetPasswordRequest) =>
       apiFetch<void>('/auth/reset-password', { method: 'POST', body: request }),
+  });
+}
+
+/** Confirms the address of the link's account, whoever is signed in here. */
+export function useConfirmEmail() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: ConfirmEmailRequest) =>
+      apiFetch<ConfirmedEmail>('/auth/email/confirm', {
+        method: 'POST',
+        body: request,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
+  });
+}
+
+/** Sends the signed-in user a new link to confirm their address. */
+export function useSendConfirmation() {
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<void>('/auth/email/confirmation', { method: 'POST' }),
   });
 }
 

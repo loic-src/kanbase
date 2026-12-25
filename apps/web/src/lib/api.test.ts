@@ -43,6 +43,16 @@ describe('apiFetch', () => {
     expect(new Headers(init.headers).get('accept')).toBe('application/json');
   });
 
+  it('gives the language shown, for the emails the API writes', async () => {
+    const fetchMock = stubFetch(json({}));
+    document.documentElement.lang = 'fr';
+
+    await apiFetch('/auth/register', { method: 'POST', body: {} });
+
+    const init = fetchMock.mock.calls[0]![1]!;
+    expect(new Headers(init.headers).get('accept-language')).toBe('fr');
+  });
+
   it('sends a body as JSON', async () => {
     const fetchMock = stubFetch(json({ id: '1' }, 201));
 

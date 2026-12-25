@@ -84,8 +84,12 @@ export class AuthService {
     }
   }
 
-  changeEmail(user: User, email: string): Promise<User> {
-    return refuseTakenEmail(this.updateCredentials(user, { email }));
+  /** A new address is not confirmed yet. */
+  async changeEmail(user: User, email: string): Promise<User> {
+    if (email === user.email) return user;
+    return refuseTakenEmail(
+      this.updateCredentials(user, { email, emailVerifiedAt: null }),
+    );
   }
 
   /** Closes every open session: the caller opens a new one for this device. */

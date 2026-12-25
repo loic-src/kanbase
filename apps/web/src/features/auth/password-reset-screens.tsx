@@ -3,11 +3,12 @@
 import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { Button, buttonVariants } from '../../components/ui/button';
 import { AuthCard, authLink } from './auth-card';
 import { ForgotPasswordForm } from './forgot-password-form';
 import { ResetPasswordForm } from './reset-password-form';
+import { useLinkToken } from './use-link-token';
 
 function BackToLogin() {
   const t = useTranslations('Auth');
@@ -60,23 +61,8 @@ export function ForgotPasswordScreen() {
   );
 }
 
-function onHashChange(changed: () => void) {
-  window.addEventListener('hashchange', changed);
-  return () => window.removeEventListener('hashchange', changed);
-}
-
-const tokenInAddress = () =>
-  new URLSearchParams(window.location.hash.slice(1)).get('token');
-
-/** The email's link carries its token after the #, which no server receives. */
 export function ResetPasswordScreen() {
-  // Undefined in the page the server sends, null when the address has none.
-  const token = useSyncExternalStore(
-    onHashChange,
-    tokenInAddress,
-    () => undefined,
-  );
-  // Another link opened in this tab only changes the #: start over.
+  const token = useLinkToken();
   return <ResetPasswordCard key={token} token={token} />;
 }
 

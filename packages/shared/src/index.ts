@@ -44,6 +44,8 @@ export const DEFAULT_LOCALE: Locale = 'en';
 export interface User {
   id: string;
   email: string;
+  /** Whether the user confirmed, by a link, that they receive its emails. */
+  emailVerified: boolean;
   /** Trimmed, 50 characters max. Empty for accounts created before names were asked. */
   firstName: string;
   /** Trimmed, 50 characters max. Empty for accounts created before names were asked. */
@@ -137,6 +139,17 @@ export interface ForgotPasswordRequest {
   email: string;
   /** Language of the email sent. */
   locale?: Locale;
+}
+
+/** POST /auth/email/confirm. A link replaced or expired answers 400. */
+export interface ConfirmEmailRequest {
+  /** From the link in the email. */
+  token: string;
+}
+
+/** The address POST /auth/email/confirm has confirmed. */
+export interface ConfirmedEmail {
+  email: string;
 }
 
 /** POST /auth/reset-password. A link used, replaced or expired answers 400. */

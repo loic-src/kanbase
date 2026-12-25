@@ -64,6 +64,17 @@
       "refused": "Il a expiré, a déjà servi ou a été remplacé par un plus récent.",
       "askAgain": "Demander un nouveau lien"
     },
+    "confirm": {
+      "title": "Confirmez votre adresse",
+      "subtitle": "Un clic et c’est terminé.",
+      "submit": "Confirmer mon adresse",
+      "busy": "Confirmation…",
+      "doneTitle": "Adresse confirmée",
+      "done": "{email} est maintenant confirmée.",
+      "refusedTitle": "Ce lien ne fonctionne plus",
+      "refused": "Il a expiré ou a été remplacé par un plus récent. Vous pouvez en demander un autre depuis l’app.",
+      "open": "Ouvrir Kanbase"
+    },
     "fields": {
       "firstName": "Prénom",
       "lastName": "Nom",
@@ -134,6 +145,13 @@
     "language": "Langue",
     "back": "Retour",
     "signOut": "Se déconnecter"
+  },
+  "ConfirmEmail": {
+    "title": "Confirmez votre email",
+    "text": "Confirmez votre adresse : <email>{address}</email>",
+    "send": "Renvoyer le lien",
+    "change": "Modifier l’adresse",
+    "sent": "Un lien a été envoyé à {email}."
   },
   "BoardForm": {
     "newTitle": "Nouveau tableau",
@@ -246,7 +264,9 @@
     "checklistDelete": "L’élément n’a pas pu être supprimé.",
     "checklistMove": "L’élément n’a pas pu être déplacé.",
     "forgotPassword": "Le lien n’a pas pu être envoyé.",
-    "resetPassword": "Votre mot de passe n’a pas pu être modifié."
+    "resetPassword": "Votre mot de passe n’a pas pu être modifié.",
+    "confirmEmail": "Votre adresse n’a pas pu être confirmée.",
+    "sendConfirmation": "Le lien n’a pas pu être envoyé."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",

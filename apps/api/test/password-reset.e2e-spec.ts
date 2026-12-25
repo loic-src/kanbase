@@ -45,8 +45,11 @@ describe('Forgotten password (e2e)', () => {
 
   /** Emails leave after the answer: waits for the count expected. */
   const emails = async (count: number) => {
-    await vi.waitFor(() => expect(mailer.sent).toHaveLength(count));
-    return mailer.sent;
+    // Signing up sends its own email.
+    const links = () =>
+      mailer.sent.filter(({ text }) => text.includes('/reset-password#'));
+    await vi.waitFor(() => expect(links()).toHaveLength(count));
+    return links();
   };
 
   const tokenIn = (text: string) => /#token=([\w-]+)/.exec(text)![1]!;
@@ -108,6 +111,13 @@ describe('Forgotten password (e2e)', () => {
       expect.arrayContaining([204, 400]),
     );
     await reset(token).expect(400);
+  });
+
+  it('confirms the address: its owner reads the emails', async () => {
+    await reset(await askForToken()).expect(204);
+
+    const res = await login(NEW_PASSWORD).expect(200);
+    expect(res.body).toMatchObject({ emailVerified: true });
   });
 
   it('refuses an expired link', async () => {

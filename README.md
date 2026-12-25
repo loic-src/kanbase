@@ -16,11 +16,11 @@
 
 Kanbase keeps the essentials of a kanban for a single user: boards, lists, and cards you move around with drag and drop, each card with a checklist, a due date and, when it matters, a priority.
 
-**Status**: the first version is complete, tested and online: the [web app](https://kanbase-five.vercel.app) on Vercel and the API on Railway ([API documentation](https://kanbase-production.up.railway.app/docs)). Emails that confirm an address come next.
+**Status**: the first version is complete, tested and online: the [web app](https://kanbase-five.vercel.app) on Vercel and the API on Railway ([API documentation](https://kanbase-production.up.railway.app/docs)). A safer change of email comes next, then sharing boards.
 
 ## Features
 
-- An account with email and password, which you can change along with your name, and a link by email when you forget the password
+- An account with email and password, which you can change along with your name, and a link by email when you forget the password or need to confirm your address
 - Boards in the color of your choice, searchable and sortable, each starting with three lists: to do, in progress, done
 - Lists and cards moved by drag and drop, with the mouse, on a touch screen or from the keyboard
 - Cards with a rich-text description, a checklist, a due date and an optional priority

@@ -9,6 +9,9 @@ export class UserResponseDto implements SharedUser {
   @ApiProperty({ example: 'ada@example.com' })
   email: string;
 
+  @ApiProperty({ description: 'Whether the user confirmed their address.' })
+  emailVerified: boolean;
+
   @ApiProperty({
     example: 'Ada',
     description: 'Empty for accounts created before names were asked.',
@@ -29,6 +32,7 @@ export class UserResponseDto implements SharedUser {
     return {
       id: user.id,
       email: user.email,
+      emailVerified: user.emailVerifiedAt !== null,
       firstName: user.firstName,
       lastName: user.lastName,
       createdAt: user.createdAt.toISOString(),

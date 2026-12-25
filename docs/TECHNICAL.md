@@ -40,16 +40,17 @@ Everything is TypeScript, from the database schema to the interface.
 
 ## Data model
 
-Five PostgreSQL tables, each a level of the hierarchy, and a sixth for forgotten passwords. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
+Five PostgreSQL tables, each a level of the hierarchy, and two for the links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
 
 | Table | Main fields | Contains |
 | --- | --- | --- |
-| User | email (unique, lower-case), password hash, first name, last name, session version | boards, password reset token |
+| User | email (unique, lower-case), password hash, first name, last name, session version, date the email was confirmed (empty until then) | boards, links sent by email |
 | Board | title, description (optional plain text), color, creation date | lists |
 | List | title, position, color | cards |
 | Card | title, description (rich text, optional), priority (optional), due date, position, archived | checklist items |
 | ChecklistItem | text, done, position | — |
 | PasswordResetToken | hash of the token, expiry date; at most one per user | — |
+| EmailConfirmation | address to confirm, hash of the token, expiry date; at most one per user | — |
 
 **Ordering without renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. Moving a card to another list changes its list and its position in the same request.
 
@@ -87,6 +88,8 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `PATCH` | `/auth/password` | signed in, limited | changes the password, given the current one |
 | `POST` | `/auth/forgot-password` | public, limited | emails a link to choose a new password; 202 whether the email has an account or not |
 | `POST` | `/auth/reset-password` | public | sets the new password, given the link's token |
+| `POST` | `/auth/email/confirm` | public | confirms an address, given the link's token |
+| `POST` | `/auth/email/confirmation` | signed in, limited | sends a new link to confirm one's address |
 | `GET` | `/boards` | signed in | my boards, oldest first |
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
 | `GET` | `/boards/:id` | owner | the whole board: lists, cards (archived included) and checklists, sorted by position |
@@ -106,7 +109,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 ## Security
 
-**Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in, forgotten password) are not.
+**Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in, forgotten password, confirming an address) are not.
 
 Each session also carries the account's session version. Raising that number, as changing or resetting the password does, closes every session opened before.
 
@@ -119,6 +122,16 @@ Each session also carries the account's session version. Raising that number, as
 - *It works once.* Using a link deletes its token in the same transaction as the password change; of two simultaneous requests, only one succeeds. Opening the page does not use the link, so mail scanners that visit links do no harm.
 - *It cannot flood a mailbox.* Three emails an hour per address, ten requests an hour per IP, counted in memory like failed sign-ins.
 - *The email never quotes the account's name*: anyone can sign up with someone else's address, and would otherwise choose a text that Kanbase sends them.
+
+**Confirming an address.** The link follows the same rules as the one for forgotten passwords (random token kept as a hash, after the `#`, sent after the answer), with three differences:
+
+- *It takes a click on the page.* Some mail scanners open links by themselves, and may even run the page: that alone must not confirm anything.
+- *It can be used again until it expires.* Confirming twice changes nothing, and someone who clicks the email again should not read that something went wrong.
+- *It is tied to an address, not only to an account*: after a change of email, the old link confirms nothing.
+
+Someone can sign up with an address that is not theirs. The email then says to ignore it, and the real owner can take the account over at any time with "Forgot your password?", which closes the sessions already open. Signing up never fails because of the email; past ten sign-ups an hour from one IP, the welcome email is skipped, so that creating accounts cannot use up the day's emails.
+
+The API writes its emails in the language of the `Accept-Language` header, which the front end sets to the one it shows. A header rather than a field: the front end deploys first, and the API still online would refuse a field it does not know.
 
 **A form sent too early.** On a slow network, the pages with a password show before their scripts run, and a browser that sends a form by itself puts its fields, password included, in the address (so in the history and the server logs). Their button therefore stays disabled until the scripts run, which also blocks the Enter key, and the forms are declared as `post`, which never uses the address. What was typed in the meantime is kept.
 
@@ -141,6 +154,7 @@ Each session also carries the account's session version. Raising that number, as
 | `/` | the landing page; a visitor already signed in goes to their boards |
 | `/signup`, `/login` | create an account, sign in (`?next=` brings the user back to where they were going) |
 | `/forgot-password`, `/reset-password` | ask for a link by email, choose a new password (`#token=`, from the email) |
+| `/confirm-email` | confirm one's address (`#token=`, from the email), signed in or not |
 | `/boards` | "My boards" (signed in) |
 | `/account` | "My account": name, email, password (signed in) |
 | `/boards/<id>` | a board (signed in); `?card=<id>` opens a card on top of it |

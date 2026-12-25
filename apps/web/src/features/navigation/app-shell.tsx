@@ -13,6 +13,7 @@ import {
   DrawerTitle,
 } from '../../components/ui/drawer';
 import { useStoredChoice } from '../../lib/use-stored-choice';
+import { ConfirmEmailBanner } from '../account/confirm-email-banner';
 import { useMe } from '../auth/session';
 import { cn } from '../../lib/utils';
 import { SidebarPanel } from './sidebar-panel';
@@ -157,6 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               Kanbase
             </Link>
           </div>
+          <ConfirmEmailBanner />
           {children}
         </div>
       </div>

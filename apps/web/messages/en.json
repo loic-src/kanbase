@@ -64,6 +64,17 @@
       "refused": "It has expired, was already used, or a newer one replaced it.",
       "askAgain": "Ask for a new link"
     },
+    "confirm": {
+      "title": "Confirm your address",
+      "subtitle": "One click and it’s done.",
+      "submit": "Confirm my address",
+      "busy": "Confirming…",
+      "doneTitle": "Address confirmed",
+      "done": "{email} is now confirmed.",
+      "refusedTitle": "This link no longer works",
+      "refused": "It has expired, or a newer one replaced it. You can ask for another from the app.",
+      "open": "Open Kanbase"
+    },
     "fields": {
       "firstName": "First name",
       "lastName": "Last name",
@@ -134,6 +145,13 @@
     "language": "Language",
     "back": "Back",
     "signOut": "Sign out"
+  },
+  "ConfirmEmail": {
+    "title": "Confirm your email",
+    "text": "Confirm your address: <email>{address}</email>",
+    "send": "Send the link again",
+    "change": "Change it",
+    "sent": "A link was sent to {email}."
   },
   "BoardForm": {
     "newTitle": "New board",
@@ -246,7 +264,9 @@
     "checklistDelete": "The item couldn’t be deleted.",
     "checklistMove": "The item couldn’t be moved.",
     "forgotPassword": "The link couldn’t be sent.",
-    "resetPassword": "Your password couldn’t be changed."
+    "resetPassword": "Your password couldn’t be changed.",
+    "confirmEmail": "Your address couldn’t be confirmed.",
+    "sendConfirmation": "The link couldn’t be sent."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",

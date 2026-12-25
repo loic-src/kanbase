@@ -56,6 +56,10 @@ export async function apiFetch<T>(
   const headers = new Headers({ accept: 'application/json' });
   if (init.body !== undefined) headers.set('content-type', 'application/json');
 
+  // The language shown, kept on <html>: the API writes its emails in it.
+  const { lang } = document.documentElement;
+  if (lang) headers.set('accept-language', lang);
+
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {

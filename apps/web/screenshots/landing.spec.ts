@@ -1,5 +1,6 @@
 import { COLORS } from '@kanbase/shared';
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { linkSentTo } from '../e2e/support';
 
 /**
  * Takes the board shown on the landing page, in both languages and both
@@ -275,17 +276,24 @@ for (const locale of ['fr', 'en'] as const) {
       locale: locale === 'fr' ? 'fr-FR' : 'en-US',
     });
     const page = await context.newPage();
+    // Shown under the name, cut before the part that makes it unique.
+    const email = `camille.martin@example.${locale}${Date.now()}.test`;
     await ok(
       page.request.post('/api/auth/register', {
         data: {
-          // Shown under the name, cut before the part that makes it unique.
-          email: `camille.martin@example.${locale}${Date.now()}.test`,
+          email,
           password: 'correct-horse',
           firstName: 'Camille',
           lastName: 'Martin',
         },
       }),
     );
+    // Confirmed: no banner above the board.
+    await page.goto(await linkSentTo(page.request, email, '/confirm-email'));
+    await page
+      .getByRole('button', { name: /^(Confirm my|Confirmer mon) / })
+      .click();
+    await expect(page.getByRole('status')).toBeVisible();
     const id = await makeBoard(page.request, locale);
     for (const [title, hue] of OTHER_BOARDS[locale])
       await ok(
