@@ -27,24 +27,25 @@ describe('ForgotPasswordScreen', () => {
     renderIntl(<ForgotPasswordScreen />, 'fr');
     send(' camille@example.com ', 'Envoyer le lien');
 
-    expect((await screen.findByRole('status')).textContent).toContain(
-      'Si un compte existe pour camille@example.com',
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Si un compte existe, un lien vous y attend.',
     );
+    expect(screen.getByText('camille@example.com')).toBeTruthy();
     expect(api).toHaveBeenCalledWith('/auth/forgot-password', {
       method: 'POST',
       body: { email: 'camille@example.com', locale: 'fr' },
     });
   });
 
-  it('goes back to the form to try another address', async () => {
+  it('goes back to the form to correct the address', async () => {
     api.mockResolvedValue(undefined);
     renderIntl(<ForgotPasswordScreen />);
     send('camile@example.com');
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'try another address' }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
 
-    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe(
+      'camile@example.com',
+    );
     expect(screen.queryByRole('status')).toBeNull();
   });
 

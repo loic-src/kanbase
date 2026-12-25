@@ -28,7 +28,7 @@ test('gets back in with a link sent by email, which works once', async ({
   await expect(page).toHaveURL('/forgot-password');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send the link' }).click();
-  await expect(page.getByRole('status')).toContainText(email);
+  await expect(page.getByText(email)).toBeVisible();
 
   const link = await linkSentTo(request, email);
   await page.goto(link);

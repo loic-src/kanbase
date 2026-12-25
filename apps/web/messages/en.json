@@ -47,8 +47,9 @@
       "submit": "Send the link",
       "busy": "Sending…",
       "sentTitle": "Check your email",
-      "sent": "If an account exists for <email>{address}</email>, you’ll find a link there, valid for one hour.",
-      "nothing": "Nothing there? Check your spam folder, or <again>try another address</again>.",
+      "sent": "If an account exists, a link is waiting there.",
+      "nothing": "Nothing there? Check your spam folder.",
+      "edit": "Edit",
       "backToLogin": "Back to sign in"
     },
     "reset": {

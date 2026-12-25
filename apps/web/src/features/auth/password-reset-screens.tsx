@@ -1,10 +1,10 @@
 'use client';
 
+import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
-import { buttonVariants } from '../../components/ui/button';
-import { cn } from '../../lib/utils';
+import { Button, buttonVariants } from '../../components/ui/button';
 import { AuthCard, authLink } from './auth-card';
 import { ForgotPasswordForm } from './forgot-password-form';
 import { ResetPasswordForm } from './reset-password-form';
@@ -20,45 +20,42 @@ function BackToLogin() {
 
 export function ForgotPasswordScreen() {
   const t = useTranslations('Auth.forgot');
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  if (sentTo === null)
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  if (!sent)
     return (
       <AuthCard
         title={t('title')}
         subtitle={t('subtitle')}
         footer={<BackToLogin />}
       >
-        <ForgotPasswordForm onSent={setSentTo} />
+        <ForgotPasswordForm
+          initialEmail={email}
+          onSent={(address) => {
+            setEmail(address);
+            setSent(true);
+          }}
+        />
       </AuthCard>
     );
   return (
     <AuthCard
       title={t('sentTitle')}
-      subtitle={
-        <output className="wrap-anywhere">
-          {t.rich('sent', {
-            address: sentTo,
-            email: (chunks) => (
-              <strong className="font-semibold text-ink">{chunks}</strong>
-            ),
-          })}
-        </output>
-      }
+      subtitle={<output>{t('sent')}</output>}
       footer={<BackToLogin />}
     >
-      <p className="text-sm text-ink-muted">
-        {t.rich('nothing', {
-          again: (chunks) => (
-            <button
-              type="button"
-              className={cn(authLink, 'cursor-pointer')}
-              onClick={() => setSentTo(null)}
-            >
-              {chunks}
-            </button>
-          ),
-        })}
-      </p>
+      <div className="flex items-center gap-2.5 rounded-md bg-column py-1.5 pr-1.5 pl-3 text-sm/5 font-semibold">
+        <Mail
+          aria-hidden
+          strokeWidth={1.75}
+          className="size-4 shrink-0 text-ink-muted"
+        />
+        <span className="min-w-0 flex-1 wrap-anywhere">{email}</span>
+        <Button variant="ghost" size="sm" onClick={() => setSent(false)}>
+          {t('edit')}
+        </Button>
+      </div>
+      <p className="text-sm text-ink-muted">{t('nothing')}</p>
     </AuthCard>
   );
 }

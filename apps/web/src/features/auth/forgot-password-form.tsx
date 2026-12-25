@@ -16,8 +16,11 @@ import { useRequestFailure } from './use-request-failure';
 import { validateForgotPassword } from './validation';
 
 export function ForgotPasswordForm({
+  initialEmail,
   onSent,
 }: {
+  /** The address to correct, when coming back to the form. */
+  initialEmail: string;
   onSent: (email: string) => void;
 }) {
   const t = useTranslations('Auth');
@@ -27,7 +30,7 @@ export function ForgotPasswordForm({
   const hydrated = useHydrated();
   const { fail, clear } = useFailureToast();
   const { values, errors, field, validateAll, setServerError } = useAuthForm(
-    { email: '' },
+    { email: initialEmail },
     validateForgotPassword,
     ['email'],
   );

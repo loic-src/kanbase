@@ -47,8 +47,9 @@
       "submit": "Envoyer le lien",
       "busy": "Envoi…",
       "sentTitle": "Consultez vos emails",
-      "sent": "Si un compte existe pour <email>{address}</email>, vous y trouverez un lien valable une heure.",
-      "nothing": "Rien reçu ? Regardez dans vos spams, ou <again>essayez une autre adresse</again>.",
+      "sent": "Si un compte existe, un lien vous y attend.",
+      "nothing": "Rien reçu ? Regardez dans vos spams.",
+      "edit": "Modifier",
       "backToLogin": "Retour à la connexion"
     },
     "reset": {
