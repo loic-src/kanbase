@@ -116,7 +116,9 @@
     "sortLabel": "Sort boards",
     "sortNewest": "Newest",
     "sortOldest": "Oldest",
-    "sortName": "Name (A → Z)"
+    "sortName": "Name (A → Z)",
+    "shared": "Shared",
+    "sharedWithYou": "Shared with you"
   },
   "Account": {
     "title": "My account",
@@ -411,5 +413,14 @@
     "declinedTitle": "Invitation declined",
     "declined": "You won’t have access to this board.",
     "openKanbase": "Open Kanbase"
+  },
+  "Received": {
+    "title": "Invitations",
+    "invited": "{email} invites you to this board",
+    "join": "Join",
+    "joinNamed": "Join “{title}”",
+    "decline": "Decline",
+    "declineNamed": "Decline “{title}”",
+    "gone": "This invitation is no longer valid."
   }
 }

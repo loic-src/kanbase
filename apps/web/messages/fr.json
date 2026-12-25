@@ -116,7 +116,9 @@
     "sortLabel": "Trier les tableaux",
     "sortNewest": "Plus récents",
     "sortOldest": "Plus anciens",
-    "sortName": "Nom (A → Z)"
+    "sortName": "Nom (A → Z)",
+    "shared": "Partagé",
+    "sharedWithYou": "Partagé avec vous"
   },
   "Account": {
     "title": "Mon compte",
@@ -411,5 +413,14 @@
     "declinedTitle": "Invitation refusée",
     "declined": "Vous n’aurez pas accès à ce tableau.",
     "openKanbase": "Ouvrir Kanbase"
+  },
+  "Received": {
+    "title": "Invitations",
+    "invited": "{email} vous invite sur ce tableau",
+    "join": "Rejoindre",
+    "joinNamed": "Rejoindre « {title} »",
+    "decline": "Refuser",
+    "declineNamed": "Refuser « {title} »",
+    "gone": "Cette invitation n’est plus valable."
   }
 }

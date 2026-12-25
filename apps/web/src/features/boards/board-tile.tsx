@@ -2,6 +2,7 @@
 
 import type { Board } from '@kanbase/shared';
 import { useFormatter, useTranslations } from 'next-intl';
+import { Users } from 'lucide-react';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Highlighted } from '../../components/ui/highlighted';
@@ -52,15 +53,23 @@ export function BoardTile({
         </Link>
       </div>
       <div className="mt-2.5 flex flex-col gap-1">
-        <span className="text-xs text-ink-muted">
-          {t('createdOn', {
-            date: format.dateTime(new Date(board.createdAt), {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            }),
-          })}
-        </span>
+        <div className="flex flex-wrap gap-x-2 text-xs text-ink-muted">
+          <span>
+            {t('createdOn', {
+              date: format.dateTime(new Date(board.createdAt), {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              }),
+            })}
+          </span>
+          {board.shared && (
+            <span className="flex items-center gap-1 font-semibold">
+              <Users aria-hidden strokeWidth={1.75} className="size-3.5" />
+              {t(board.role === 'EDITOR' ? 'sharedWithYou' : 'shared')}
+            </span>
+          )}
+        </div>
         {board.description && (
           <p className="m-0 mt-1 line-clamp-2 text-[13px]/[18px] text-ink-muted wrap-anywhere">
             <Highlighted

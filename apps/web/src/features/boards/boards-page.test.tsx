@@ -102,6 +102,7 @@ describe('BoardsPage', () => {
     let boards: unknown[] = [];
     api.mockImplementation((path: string, init?: { method?: string }) => {
       if (path === '/auth/me') return Promise.resolve(user);
+      if (path === '/invitations') return Promise.resolve([]);
       if (init?.method === 'POST') {
         boards = [board('b1', 'Accounts', '2026-12-08T10:00:00.000Z')];
         return Promise.resolve(boards[0]);
@@ -281,6 +282,7 @@ describe('BoardsPage', () => {
       let boards: unknown[] = [accounts];
       api.mockImplementation((path: string, init?: { method?: string }) => {
         if (path === '/auth/me') return Promise.resolve(user);
+        if (path === '/invitations') return Promise.resolve([]);
         if (init?.method === 'DELETE') {
           boards = [];
           return Promise.resolve(undefined);

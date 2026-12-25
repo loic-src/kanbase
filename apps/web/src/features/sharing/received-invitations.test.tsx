@@ -1,0 +1,138 @@
+import type { ReceivedInvitation } from '@kanbase/shared';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, apiFetch } from '../../lib/api';
+import { renderIntl } from '../../test/intl';
+import { stubMatchMedia } from '../../test/match-media';
+import { BoardsPage } from '../boards/boards-page';
+
+vi.mock('../../lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/api')>()),
+  apiFetch: vi.fn(),
+}));
+vi.mock('../../i18n/locale-provider', () => ({ useChangeLocale: vi.fn() }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => '/boards',
+}));
+const api = vi.mocked(apiFetch);
+
+const user = {
+  id: 'u1',
+  email: 'camille@example.com',
+  firstName: 'Camille',
+  lastName: 'Martin',
+  createdAt: '2026-12-01T10:00:00.000Z',
+};
+const invitation = (id: string, boardTitle: string): ReceivedInvitation => ({
+  id,
+  boardTitle,
+  invitedBy: 'zoe@example.com',
+  expiresAt: '2027-01-02T10:00:00.000Z',
+});
+
+let received: ReceivedInvitation[];
+/** Answers to accept or decline. */
+let reply: () => Promise<unknown>;
+
+beforeEach(() => {
+  push.mockReset();
+  stubMatchMedia(false);
+  localStorage.clear();
+  received = [invitation('i1', 'Wedding'), invitation('i2', 'Festival')];
+  reply = () => Promise.resolve({ boardId: 'b9' });
+  api.mockReset();
+  api.mockImplementation((path: string, init?: { method?: string }) => {
+    if (init?.method === 'POST') return reply();
+    if (path === '/auth/me') return Promise.resolve(user);
+    if (path === '/invitations') return Promise.resolve(received);
+    return Promise.resolve([]);
+  });
+});
+
+const list = () => screen.findByRole('list', { name: 'Invitations' });
+const rows = async () =>
+  within(await list())
+    .getAllByRole('listitem')
+    .map((row) => row.querySelector('p')?.textContent);
+const press = async (name: string) =>
+  fireEvent.click(await screen.findByRole('button', { name }));
+
+describe('invitations received', () => {
+  it('lists them, even without any board', async () => {
+    renderIntl(<BoardsPage />);
+    expect(await rows()).toEqual(['Wedding', 'Festival']);
+    expect(screen.getAllByText(/zoe@example.com invites you/)).toHaveLength(2);
+    expect(screen.getByText('Create your first board')).toBeTruthy();
+  });
+
+  it('joins the board and opens it', async () => {
+    renderIntl(<BoardsPage />);
+    await press('Join “Wedding”');
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/boards/b9'));
+    expect(api).toHaveBeenCalledWith('/invitations/i1/accept', {
+      method: 'POST',
+    });
+  });
+
+  it('removes a declined one at once', async () => {
+    reply = () => new Promise(() => {});
+    renderIntl(<BoardsPage />);
+    await press('Decline “Wedding”');
+    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
+    expect(api).toHaveBeenCalledWith('/invitations/i1/decline', {
+      method: 'POST',
+    });
+  });
+
+  it('puts it back when declining fails, and offers to retry', async () => {
+    reply = () => Promise.reject(new TypeError('Failed to fetch'));
+    renderIntl(<BoardsPage />);
+    await press('Decline “Wedding”');
+    expect(
+      await screen.findByText('The invitation couldn’t be declined.'),
+    ).toBeTruthy();
+    expect(await rows()).toEqual(['Wedding', 'Festival']);
+
+    reply = () => {
+      received = received.slice(1);
+      return Promise.resolve();
+    };
+    await press('Retry');
+    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
+  });
+
+  it('drops one canceled meanwhile', async () => {
+    renderIntl(<BoardsPage />);
+    await list();
+    reply = () => {
+      received = received.slice(1);
+      return Promise.reject(new ApiError(404, undefined));
+    };
+    await press('Join “Wedding”');
+    expect(
+      await screen.findByText('This invitation is no longer valid.'),
+    ).toBeTruthy();
+    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('asks for them again when the tab is shown again', async () => {
+    received = [];
+    renderIntl(<BoardsPage />, 'en', {
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+    });
+    await screen.findByText('Create your first board');
+    received = [invitation('i3', 'New one')];
+    act(() => void window.dispatchEvent(new Event('visibilitychange')));
+    expect(await rows()).toEqual(['New one']);
+  });
+});

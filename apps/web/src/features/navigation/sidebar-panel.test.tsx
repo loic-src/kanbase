@@ -124,6 +124,15 @@ describe('SidebarPanel', () => {
     );
   });
 
+  it('marks the shared boards', async () => {
+    render('/boards', [
+      { ...boards[0]!, shared: true },
+      { ...boards[1]!, shared: false },
+    ]);
+    const names = (await boardLinks()).map((link) => link.textContent);
+    expect(names).toEqual(['Accounts 2026Shared', 'Photo studio website']);
+  });
+
   it('marks each board with a dot in its color', async () => {
     render();
     const [, accounts] = await boardLinks();

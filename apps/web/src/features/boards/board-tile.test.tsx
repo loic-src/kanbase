@@ -88,6 +88,13 @@ describe('BoardTile', () => {
     expect(container.querySelector('li > :not(button) svg')).toBeNull();
   });
 
+  it('says whose board is shared', () => {
+    inList({ ...accounts, role: 'OWNER', shared: true });
+    expect(screen.getByText('Shared')).toBeTruthy();
+    inList({ ...accounts, role: 'EDITOR', shared: true });
+    expect(screen.getByText('Shared with you')).toBeTruthy();
+  });
+
   it('has a menu named after the board, outside its link', () => {
     inList(accounts);
     const button = screen.getByRole('button', {
