@@ -3,6 +3,7 @@
 import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '../../components/ui/button';
+import { Info } from '../../components/ui/info';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { useCancelEmailChange } from './queries';
 import { useSendLink } from './use-send-link';
@@ -34,27 +35,12 @@ export function PendingEmail({
   }
 
   return (
-    <div className="flex flex-col gap-1 rounded-md bg-column px-3 py-2 text-sm/5">
-      <p className="flex items-start gap-2">
-        <Mail
-          aria-hidden
-          strokeWidth={1.75}
-          className="mt-0.5 size-4 shrink-0 text-brand-text"
-        />
-        <span className="min-w-0 wrap-anywhere">
-          {t.rich('pendingEmail', {
-            address: email,
-            email: (chunks) => (
-              <strong className="font-semibold">{chunks}</strong>
-            ),
-          })}
-        </span>
-      </p>
-      <div className="ml-4 flex flex-wrap items-center gap-1">
+    <Info icon={Mail}>
+      <p className="font-semibold">{email}</p>
+      <p>{t('pendingEmail')}</p>
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <Button
-          variant="ghost"
           size="sm"
-          className="text-brand-text"
           busy={sending}
           disabled={canceling.isPending}
           onClick={() => send(email)}
@@ -64,6 +50,7 @@ export function PendingEmail({
         <Button
           variant="ghost"
           size="sm"
+          className="not-disabled:hover:bg-brand-text/15"
           aria-label={t('cancelChange')}
           busy={canceling.isPending}
           onClick={() => void cancel()}
@@ -71,6 +58,6 @@ export function PendingEmail({
           {t('cancel')}
         </Button>
       </div>
-    </div>
+    </Info>
   );
 }

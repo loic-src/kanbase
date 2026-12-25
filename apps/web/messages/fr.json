@@ -133,7 +133,7 @@
     "newEmail": "Nouvel email",
     "emailSaved": "Votre email est modifié.",
     "emailPending": "Un lien a été envoyé à {email}. Votre email changera quand vous l’ouvrirez.",
-    "pendingEmail": "Nouvel email à confirmer : <email>{address}</email>",
+    "pendingEmail": "Ouvrez le lien reçu à cette adresse pour la confirmer.",
     "sendLink": "Renvoyer le lien",
     "cancelChange": "Annuler le changement",
     "password": "Mot de passe",
