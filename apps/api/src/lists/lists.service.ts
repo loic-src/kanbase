@@ -21,7 +21,7 @@ export class ListsService {
     userId: string,
     { boardId, title, position, color }: CreateListDto,
   ) {
-    await this.boards.assertOwned(userId, boardId);
+    await this.boards.assertAccess(userId, boardId);
     return this.prisma.$transaction(async (tx) => {
       await lockParent(tx, 'list', boardId);
       // The last list on the board, by position (ties broken by id).

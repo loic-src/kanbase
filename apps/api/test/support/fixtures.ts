@@ -1,4 +1,6 @@
+import { INestApplication } from '@nestjs/common';
 import TestAgent from 'supertest/lib/agent.js';
+import { PrismaService } from '../../src/prisma/prisma.service.js';
 
 export const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
@@ -41,4 +43,21 @@ export async function getBoard(
 ): Promise<BoardDetailBody> {
   const res = await agent.get(`/boards/${id}`).expect(200);
   return res.body as BoardDetailBody;
+}
+
+/**
+ * Makes the user with this email an editor of the board, and returns their id.
+ * Straight in the database: no route adds an editor yet.
+ */
+export async function shareBoard(
+  app: INestApplication,
+  boardId: string,
+  email: string,
+): Promise<string> {
+  const prisma = app.get(PrismaService);
+  const { id: userId } = await prisma.user.findUniqueOrThrow({
+    where: { email },
+  });
+  await prisma.boardMember.create({ data: { boardId, userId } });
+  return userId;
 }

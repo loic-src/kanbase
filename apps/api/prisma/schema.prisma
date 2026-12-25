@@ -33,6 +33,8 @@ model User {
   emailVerifiedAt    DateTime?
   emailConfirmation  EmailConfirmation?
   boards             Board[]
+  /// The boards of others this user edits.
+  memberships        BoardMember[]
 }
 
 /// The one pending "forgot password" link of a user: a new request replaces it.
@@ -57,17 +59,30 @@ model EmailConfirmation {
 }
 
 model Board {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @db.Uuid
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @db.Uuid
   title       String
   /// Plain text, 280 characters max; null when there is none.
   description String?
   /// Chosen in the palette; new boards get the color after the user's newest one.
-  color       Color    @default(TURQUOISE)
-  createdAt   DateTime @default(now())
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  color       Color         @default(TURQUOISE)
+  createdAt   DateTime      @default(now())
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  members     BoardMember[]
   lists       List[]
 
+  @@index([userId])
+}
+
+/// The editors of a board. Its owner is Board.userId, never a row here.
+model BoardMember {
+  boardId  String   @db.Uuid
+  userId   String   @db.Uuid
+  joinedAt DateTime @default(now())
+  board    Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([boardId, userId])
   @@index([userId])
 }
 

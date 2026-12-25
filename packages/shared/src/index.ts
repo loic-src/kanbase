@@ -58,6 +58,13 @@ export interface User {
   createdAt: string;
 }
 
+/** What a user is on a board: its one owner, or one of its editors. */
+export const BoardRole = {
+  OWNER: 'OWNER',
+  EDITOR: 'EDITOR',
+} as const;
+export type BoardRole = (typeof BoardRole)[keyof typeof BoardRole];
+
 export interface Board {
   id: string;
   title: string;
@@ -65,6 +72,8 @@ export interface Board {
   description: string | null;
   color: Color;
   createdAt: string;
+  /** The signed-in user's; missing from an API not updated yet. */
+  role?: BoardRole;
 }
 
 export interface List {

@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiTags,
@@ -57,6 +58,7 @@ export class BoardsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
+  @ApiForbiddenResponse({ description: 'An editor cannot delete the board' })
   @ApiNotFoundResponse()
   remove(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.boards.remove(user.id, id);
