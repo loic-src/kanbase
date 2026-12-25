@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { buttonVariants } from '../../components/ui/button';
+import { cn } from '../../lib/utils';
 import { AuthCard, authLink } from './auth-card';
 import { ForgotPasswordForm } from './forgot-password-form';
 import { ResetPasswordForm } from './reset-password-form';
@@ -20,19 +21,44 @@ function BackToLogin() {
 export function ForgotPasswordScreen() {
   const t = useTranslations('Auth.forgot');
   const [sentTo, setSentTo] = useState<string | null>(null);
+  if (sentTo === null)
+    return (
+      <AuthCard
+        title={t('title')}
+        subtitle={t('subtitle')}
+        footer={<BackToLogin />}
+      >
+        <ForgotPasswordForm onSent={setSentTo} />
+      </AuthCard>
+    );
   return (
     <AuthCard
-      title={t('title')}
-      subtitle={t('subtitle')}
+      title={t('sentTitle')}
+      subtitle={
+        <output className="wrap-anywhere">
+          {t.rich('sent', {
+            address: sentTo,
+            email: (chunks) => (
+              <strong className="font-semibold text-ink">{chunks}</strong>
+            ),
+          })}
+        </output>
+      }
       footer={<BackToLogin />}
     >
-      {sentTo === null ? (
-        <ForgotPasswordForm onSent={setSentTo} />
-      ) : (
-        <output className="block text-sm/5 wrap-anywhere">
-          {t('sent', { email: sentTo })}
-        </output>
-      )}
+      <p className="text-sm text-ink-muted">
+        {t.rich('nothing', {
+          again: (chunks) => (
+            <button
+              type="button"
+              className={cn(authLink, 'cursor-pointer')}
+              onClick={() => setSentTo(null)}
+            >
+              {chunks}
+            </button>
+          ),
+        })}
+      </p>
     </AuthCard>
   );
 }

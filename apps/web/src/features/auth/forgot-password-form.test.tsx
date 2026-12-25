@@ -36,6 +36,18 @@ describe('ForgotPasswordScreen', () => {
     });
   });
 
+  it('goes back to the form to try another address', async () => {
+    api.mockResolvedValue(undefined);
+    renderIntl(<ForgotPasswordScreen />);
+    send('camile@example.com');
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'try another address' }),
+    );
+
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('sends nothing without a valid email', () => {
     renderIntl(<ForgotPasswordScreen />);
     send('camille');

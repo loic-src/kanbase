@@ -46,7 +46,9 @@
       "subtitle": "Indiquez votre email : nous vous enverrons un lien pour en choisir un nouveau.",
       "submit": "Envoyer le lien",
       "busy": "Envoi…",
-      "sent": "Si un compte existe pour {email}, un lien vient de partir. Il est valable une heure. Rien après quelques minutes ? Regardez dans vos spams.",
+      "sentTitle": "Consultez vos emails",
+      "sent": "Si un compte existe pour <email>{address}</email>, vous y trouverez un lien valable une heure.",
+      "nothing": "Rien reçu ? Regardez dans vos spams, ou <again>essayez une autre adresse</again>.",
       "backToLogin": "Retour à la connexion"
     },
     "reset": {

@@ -14,7 +14,7 @@ export function AuthCard({
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle: ReactNode;
   /** Under a line: the way to another page. */
   footer?: ReactNode;
   /** For the sign-up form's name pair. */

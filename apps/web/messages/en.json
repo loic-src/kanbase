@@ -46,7 +46,9 @@
       "subtitle": "Enter your email: we’ll send you a link to choose a new one.",
       "submit": "Send the link",
       "busy": "Sending…",
-      "sent": "If an account exists for {email}, a link is on its way. It works for one hour. Nothing after a few minutes? Check your spam folder.",
+      "sentTitle": "Check your email",
+      "sent": "If an account exists for <email>{address}</email>, you’ll find a link there, valid for one hour.",
+      "nothing": "Nothing there? Check your spam folder, or <again>try another address</again>.",
       "backToLogin": "Back to sign in"
     },
     "reset": {
