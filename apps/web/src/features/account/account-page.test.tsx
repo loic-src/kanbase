@@ -55,8 +55,17 @@ describe('AccountPage', () => {
     const press = (name: string) =>
       fireEvent.click(row('Email').getByRole('button', { name }));
 
+    /** Answers for the account as it is now, then for the request. */
+    const answer = (
+      user: User,
+      request = () => Promise.resolve<unknown>(null),
+    ) =>
+      api.mockImplementation((path) =>
+        path === '/auth/me' ? Promise.resolve(user) : request(),
+      );
+
     it('shows it under the current one, and sends its link again', async () => {
-      api.mockResolvedValue(null);
+      answer(waiting);
       open(waiting);
       expect(row('Email').getByText('camille@example.com')).toBeTruthy();
       expect(row('Email').getByText('new@example.com')).toBeTruthy();
@@ -71,10 +80,41 @@ describe('AccountPage', () => {
       });
     });
 
-    it('cancels the change', async () => {
-      api.mockImplementation((path) =>
-        Promise.resolve(path === '/auth/me' ? camille : null),
+    it('says no link was sent once the change has expired', async () => {
+      answer(camille);
+      open(waiting);
+
+      press('Send the link again');
+
+      await screen.findByText(
+        'new@example.com is no longer waiting to be confirmed: no link was sent.',
       );
+      expect(row('Email').queryByText('new@example.com')).toBeNull();
+    });
+
+    it('names the address the link went to when it changed elsewhere', async () => {
+      answer({ ...camille, pendingEmail: 'other@example.com' });
+      open(waiting);
+
+      press('Send the link again');
+
+      await screen.findByText('A link was sent to other@example.com.');
+    });
+
+    it('says the change is canceled when another account took the email', async () => {
+      answer(camille, () => Promise.reject(new ApiError(409, 'raw')));
+      open(waiting);
+
+      press('Send the link again');
+
+      await screen.findByText(
+        'An account already exists with new@example.com: the change is canceled.',
+      );
+      expect(row('Email').queryByText('new@example.com')).toBeNull();
+    });
+
+    it('cancels the change', async () => {
+      answer(camille);
       open(waiting);
 
       press('Cancel the change');

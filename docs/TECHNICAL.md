@@ -132,10 +132,10 @@ Each session also carries the account's session version. Raising that number, as
 
 **Changing one's email.** The new address waits in the `EmailConfirmation` row: a change is under way when that row, not expired, names another address than the account's. The same link and the same page then confirm the address and put it in place, in one transaction.
 
-- *A typo or a stolen session takes nothing away.* The current address keeps signing in and receiving "forgot password" links until the new one is confirmed, and an email warns it of the request. That warning does not quote the new address, which whoever asked for the change chose.
-- *Changing or resetting the password cancels it*, so an owner who takes the account back does not lose it a moment later. The limit: once an intruder who knows the password has confirmed their own address, the owner can no longer undo it alone.
-- *The new address is not reserved.* It is checked at the request (409) and again at the confirmation, where the database's unique constraint decides.
-- *If the link cannot be sent, nothing changes* (503): a previous request stays as it was.
+- *A typo or a stolen session takes nothing away.* The current address keeps signing in and receiving "forgot password" links until the new one is confirmed, and an email warns it of the request. The warning leaves first: if it cannot, the change is refused. It does not quote the new address, which whoever asked for the change chose.
+- *Changing or resetting the password cancels it*, so an owner who takes the account back does not lose it a moment later. These transactions start by locking the user's row, so a request begun before the password changed cannot slip in after it. The limit: once an intruder who knows the password has confirmed their own address, the owner can no longer undo it alone.
+- *The new address is not reserved.* It is checked at the request (409) and again at the confirmation, where the database's unique constraint decides. Asking for the link again once another account took it cancels the change (409).
+- *If the link cannot be sent, nothing changes* (503): a previous request stays as it was, and an attempt that sent nothing does not count in the hourly limit.
 - *An address never confirmed is replaced at once*, without a warning: it may be mistyped, and belong to a stranger.
 
 Someone can sign up with an address that is not theirs. The email then says to ignore it, and the real owner can take the account over at any time with "Forgot your password?", which closes the sessions already open. Signing up never fails because of the email; past ten sign-ups an hour from one IP, the welcome email is skipped, so that creating accounts cannot use up the day's emails.

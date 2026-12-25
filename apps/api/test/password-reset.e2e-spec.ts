@@ -3,6 +3,9 @@ import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { AuthService } from '../src/auth/auth.service.js';
+import { PasswordResetService } from '../src/auth/password-reset.service.js';
+import type { User } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp, TestMailer } from './support/app.js';
 import { signUp } from './support/auth.js';
@@ -169,6 +172,47 @@ describe('Forgotten password (e2e)', () => {
     expect(res.ok).toBe(true);
 
     await reset(token).expect(400);
+  });
+
+  it.each([
+    [
+      'password',
+      (auth: AuthService, user: User) => auth.changePassword(user, 'intruder'),
+    ],
+    [
+      'email',
+      (auth: AuthService, user: User) =>
+        auth.replaceEmail(user, 'intruder@example.com'),
+    ],
+  ])('wins over a change of %s begun before it', async (_, change) => {
+    // As the guard read it, before the slow check of the old password.
+    const stale = await app
+      .get(PrismaService)
+      .user.findUniqueOrThrow({ where: { email: EMAIL } });
+    await reset(await askForToken()).expect(204);
+
+    await expect(change(app.get(AuthService), stale)).rejects.toMatchObject({
+      status: 401,
+    });
+
+    await login(NEW_PASSWORD).expect(200);
+  });
+
+  it('sends nothing to an address replaced while the link was prepared', async () => {
+    const prisma = app.get(PrismaService);
+    const stale = await prisma.user.findUniqueOrThrow({
+      where: { email: EMAIL },
+    });
+    await prisma.user.update({
+      where: { id: stale.id },
+      data: { email: 'new@example.com' },
+    });
+    vi.spyOn(prisma.user, 'findUnique').mockResolvedValueOnce(stale as never);
+
+    await app.get(PasswordResetService).sendLink(EMAIL, 'en');
+
+    await emails(0);
+    expect(await prisma.passwordResetToken.count()).toBe(0);
   });
 
   it('signs out every session of the account, and no other', async () => {

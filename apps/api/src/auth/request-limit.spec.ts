@@ -22,6 +22,15 @@ describe('RequestLimit', () => {
     expect(limit.take('b')).toBeNull();
   });
 
+  it('forgets a request given back, no more than were counted', () => {
+    limit.take('a');
+    limit.giveBack('a');
+    limit.giveBack('a');
+    limit.take('a');
+    limit.take('a');
+    expect(limit.take('a')).toBe(60);
+  });
+
   it('starts over once the window is past, refusals not extending it', () => {
     limit.take('a');
     limit.take('a');

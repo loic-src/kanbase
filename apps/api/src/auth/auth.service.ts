@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { SessionToken } from './auth.constants.js';
 import { UpdateProfileDto } from './dto/account.dto.js';
 import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
+import { lockSignedInUser } from './lock-user.js';
 
 export const hashPassword = (password: string) =>
   argon2.hash(password, { type: argon2.argon2id });
@@ -116,21 +117,21 @@ export class AuthService {
    * Also cancels the links sent for the old ones: a "forgot password" link,
    * and a change of email under way.
    */
-  private async updateCredentials(
+  private updateCredentials(
     user: User,
     data: Prisma.UserUpdateInput,
   ): Promise<User> {
-    const [, , updated] = await this.prisma.$transaction([
-      this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
-      this.prisma.emailConfirmation.deleteMany({
+    return this.prisma.$transaction(async (tx) => {
+      await lockSignedInUser(tx, user);
+      await tx.passwordResetToken.deleteMany({ where: { userId: user.id } });
+      await tx.emailConfirmation.deleteMany({
         where: {
           userId: user.id,
           // The link to confirm an address that stays keeps working.
           ...(data.email ? {} : { email: { not: user.email } }),
         },
-      }),
-      this.prisma.user.update({ where: { id: user.id }, data }),
-    ]);
-    return updated;
+      });
+      return tx.user.update({ where: { id: user.id }, data });
+    });
   }
 }
