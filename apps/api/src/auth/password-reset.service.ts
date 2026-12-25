@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Locale } from '@kanbase/shared';
 import { Env } from '../config/env.js';
 import type { User } from '../generated/prisma/client.js';
-import { Mailer } from '../mail/mailer.js';
+import { Mailer, MailTimeout } from '../mail/mailer.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword } from './auth.service.js';
 import { hashToken, linkTo, newLinkToken } from './link-token.js';
@@ -80,6 +80,11 @@ export class PasswordResetService {
       const url = linkTo(origin, '/reset-password', token);
       await this.mailer.send(passwordResetEmail(email, locale, url));
     } catch (error) {
+      // It may still arrive: its link must work, and it counts.
+      if (error instanceof MailTimeout) {
+        this.logger.error(`Password reset email: ${error.message}`);
+        return;
+      }
       // Its own row only: another request may have replaced it since.
       const own = { userId, tokenHash: row.tokenHash };
       if (stored.before)

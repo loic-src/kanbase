@@ -7,6 +7,7 @@ import { AuthService } from '../src/auth/auth.service.js';
 import { hashToken } from '../src/auth/link-token.js';
 import { PasswordResetService } from '../src/auth/password-reset.service.js';
 import type { User } from '../src/generated/prisma/client.js';
+import { MailTimeout } from '../src/mail/mailer.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp, TestMailer } from './support/app.js';
 import { signUp } from './support/auth.js';
@@ -304,6 +305,16 @@ describe('Forgotten password (e2e)', () => {
     const second = await askForToken(2);
     await reset(token).expect(400);
     await reset(second).expect(204);
+  });
+
+  it('keeps the link of an email that may have left, unanswered', async () => {
+    const send = mailer.send.bind(mailer);
+    mailer.send = async (mail) => {
+      await send(mail);
+      throw new MailTimeout();
+    };
+
+    await reset(await askForToken()).expect(204);
   });
 
   it('sends at most 3 emails an hour to an address, answering the same', async () => {

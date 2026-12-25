@@ -4,7 +4,7 @@ import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
 import { AuthService } from '../src/auth/auth.service.js';
 import { EmailConfirmationService } from '../src/auth/email-confirmation.service.js';
-import type { Mail } from '../src/mail/mailer.js';
+import { type Mail, MailTimeout } from '../src/mail/mailer.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp, TestMailer } from './support/app.js';
 import { signUp } from './support/auth.js';
@@ -429,6 +429,19 @@ describe('Email confirmation (e2e)', () => {
 
       expect((await me(ada)).pendingEmail).toBeNull();
       expect(mailer.sent).toHaveLength(1);
+    });
+
+    it('keeps the link of an email that may have left, unanswered', async () => {
+      const ada = await confirmedAccount();
+      const send = mailer.send.bind(mailer);
+      mailer.send = async (mail) => {
+        await send(mail);
+        if (mail.to === NEW) throw new MailTimeout();
+      };
+
+      await confirm(await askForChange(ada)).expect(200);
+
+      expect((await me(ada)).email).toBe(NEW);
     });
 
     it('does not count the attempts that sent nothing', async () => {

@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Locale } from '@kanbase/shared';
 import { Env } from '../config/env.js';
 import { Prisma, type User } from '../generated/prisma/client.js';
-import { Mailer } from '../mail/mailer.js';
+import { Mailer, MailTimeout } from '../mail/mailer.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   changeWarningEmail,
@@ -95,7 +95,7 @@ export class EmailConfirmationService {
     try {
       await this.warn(user.email, locale);
     } catch (error) {
-      this.perAccount.giveBack(user.id);
+      if (!(error instanceof MailTimeout)) this.perAccount.giveBack(user.id);
       throw this.notSent(error);
     }
     // Counted from here on, even if the link fails: the warning has left, and
@@ -272,6 +272,11 @@ export class EmailConfirmationService {
         write(email, locale, linkTo(origin, '/confirm-email', token)),
       );
     } catch (error) {
+      // It may still arrive: its link must work.
+      if (error instanceof MailTimeout) {
+        this.logger.error(`Confirmation email: ${error.message}`);
+        return true;
+      }
       // Its own row only: another request may have replaced it since.
       const own = { userId, tokenHash: row.tokenHash };
       if (stored.before)

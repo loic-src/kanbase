@@ -40,21 +40,26 @@ describe('validateEnv', () => {
     ).toThrow(/DATABASE_URL/);
   });
 
-  it.each(['kanbase.example', 'https://kanbase.example/path', 'ftp://a.b', ''])(
-    'rejects a CORS_ORIGIN the emails could not link to: "%s"',
-    (origin) => {
-      expect(() => validateEnv({ ...required, CORS_ORIGIN: origin })).toThrow(
-        /CORS_ORIGIN/,
-      );
-    },
-  );
+  it.each([
+    'kanbase.example',
+    'https://kanbase.example/path',
+    'https://kanbase.example?a=1',
+    'https://kanbase.example:abc',
+    'ftp://a.b',
+    '',
+  ])('rejects a CORS_ORIGIN the emails could not link to: "%s"', (origin) => {
+    expect(() => validateEnv({ ...required, CORS_ORIGIN: origin })).toThrow(
+      /CORS_ORIGIN/,
+    );
+  });
 
-  it.each(['https://kanbase.example', 'http://localhost:3001/'])(
-    'accepts the origin %s',
+  // Browsers send it without: with a slash, CORS would never match.
+  it.each(['http://localhost:3001', 'http://localhost:3001/'])(
+    'reads the origin %s without its slash',
     (origin) => {
       expect(
         validateEnv({ ...required, CORS_ORIGIN: origin }).CORS_ORIGIN,
-      ).toBe(origin);
+      ).toBe('http://localhost:3001');
     },
   );
 
