@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { type BoardMember, BoardRole } from '@kanbase/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { accessibleBy } from './board-access.js';
+import { accessibleBy, lockBoard } from './board-access.js';
 import { BoardsService } from './boards.service.js';
 
 /** What the members of a board see of each other, and nothing more. */
@@ -57,8 +57,12 @@ export class MembersService {
       throw new ForbiddenException('Only the owner can do this');
     if (memberId === ownerId)
       throw new ForbiddenException('The owner cannot leave the board');
-    const { count } = await this.prisma.boardMember.deleteMany({
-      where: { boardId, userId: memberId },
+    const { count } = await this.prisma.$transaction(async (tx) => {
+      await lockBoard(tx, boardId);
+      // Also deletes the invitation they joined with: its link is over.
+      return tx.boardMember.deleteMany({
+        where: { boardId, userId: memberId },
+      });
     });
     if (count === 0) throw new NotFoundException('Member not found');
   }

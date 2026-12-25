@@ -99,6 +99,31 @@ export interface Invitation {
   expiresAt: string;
 }
 
+/** GET /invitations: one sent to the user's confirmed address, still valid. */
+export interface ReceivedInvitation {
+  id: string;
+  boardTitle: string;
+  /** The owner's address. */
+  invitedBy: string;
+  expiresAt: string;
+}
+
+/** What the page of an emailed link shows. */
+export interface InvitationLink {
+  /** The address invited: only its account can accept. */
+  email: string;
+  boardTitle: string;
+  /** The owner's address. */
+  invitedBy: string;
+  /** Already accepted: accepting again leads to the board. */
+  joined: boolean;
+}
+
+/** The board an accepted invitation leads to. */
+export interface JoinedBoard {
+  boardId: string;
+}
+
 /** The `code` in the body of a refused invitation, for the 403s and 409s. */
 export const InvitationRefusal = {
   /** 403: the owner must confirm their own address first. */
@@ -230,6 +255,15 @@ export type UpdateBoardRequest = Partial<Omit<CreateBoardRequest, 'locale'>>;
 /** POST /boards/:id/invitations. */
 export interface InviteRequest {
   email: string;
+}
+
+/**
+ * POST /invitations/link, and its /accept and /decline. A link expired,
+ * replaced, canceled or declined answers 400.
+ */
+export interface InvitationTokenRequest {
+  /** From the link in the email. */
+  token: string;
 }
 
 export interface CreateListRequest {
