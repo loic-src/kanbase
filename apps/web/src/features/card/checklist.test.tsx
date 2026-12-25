@@ -209,6 +209,20 @@ describe('Checklist', () => {
     expect(calls('PATCH')).toHaveLength(0);
   });
 
+  it('leaves what someone else wrote when nothing was typed', async () => {
+    const { rerender } = show();
+    fireEvent.click(screen.getByRole('button', { name: 'Mockup' }));
+    rerender(
+      <Checklist
+        boardId="b1"
+        card={card([two[0]!, item('i2', 'Mockup, two pages')])}
+      />,
+    );
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Item text' }));
+    await screen.findByRole('button', { name: 'Mockup, two pages' });
+    expect(calls('PATCH')).toHaveLength(0);
+  });
+
   it('deletes an item at once', async () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Delete “Mockup”' }));
@@ -307,6 +321,22 @@ describe('Checklist, reordering', () => {
       method: 'PATCH',
       body: { position: 1 },
     });
+  });
+
+  it('says nothing more when someone else changes the checklist', async () => {
+    const { rerender } = show(three);
+    fireEvent.keyDown(handle('Pick the grid'), {
+      key: 'ArrowDown',
+      altKey: true,
+    });
+    await waitFor(() => expect(calls('PATCH')).toHaveLength(1));
+    const [first, second, third] = three;
+    const added = [second!, { ...first!, position: 2.5 }, third!];
+    rerender(
+      <Checklist boardId="b1" card={card([...added, item('i4', 'Launch')])} />,
+    );
+    await screen.findByRole('button', { name: 'Launch' });
+    expect(announced()).toBe('Pick the grid: position 2 of 3');
   });
 
   it('moves an item up with Alt+ArrowUp', async () => {

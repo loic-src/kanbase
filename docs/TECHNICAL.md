@@ -213,7 +213,7 @@ What the user types (titles, names, the description) waits for the server instea
 An open board asks the API for its version, and loads again only if the one shown is behind. It asks every 5 seconds while someone else is on the board, or invited to it, and the tab is visible; and, for any board, when it opens and when its tab is shown again. The version is a single number, so a check costs next to nothing.
 
 - *Regular checks rather than a permanent connection.* Changes show within about 5 seconds, which is enough for a board, without a connection to keep alive between the browser, Vercel and Railway.
-- *Nothing moves under the user's hands.* The board is not loaded again while a change is being saved or something is dragged; the next check does it. A text being typed stays as it is.
+- *Nothing moves under the user's hands.* The board is not loaded again while a change is being saved or something is dragged, and an answer that arrives during one is dropped; the checks go on until the board has caught up. A text being typed stays as it is, and leaving a field without changing it sends nothing, even if someone else changed the text meanwhile. A card taken off the board while its description is being written stays open until the text is saved or given up.
 - *Losing access* (removed, or the board deleted) shows the "not found" page at the next check, and the board leaves the sidebar.
 - *A check that fails says nothing*: the "Connection lost" notice already does.
 

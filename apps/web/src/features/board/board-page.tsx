@@ -96,6 +96,17 @@ export function BoardPage({ id }: { id: string }) {
   // The card the modal itself deleted or sent to another board: no
   // "This card no longer exists." when it disappears.
   const leaving = useRef<string | null>(null);
+  const [left, setLeft] = useState<string | null>(null);
+  // The card open, as last seen on the board. If someone else takes it away
+  // while its description is being written, the modal stays, so that the text
+  // can be saved (the card may only be on another board) or copied.
+  const found = cardId && board.data ? findCard(board.data, cardId) : null;
+  const [lastFound, setLastFound] = useState(found);
+  if (found && found.card !== lastFound?.card) setLastFound(found);
+  const [writing, setWriting] = useState<string | null>(null);
+  const opened =
+    found ??
+    (cardId && cardId === writing && cardId !== left ? lastFound : null);
   const [query, setQuery] = useState('');
   const [priority, setPriority] = useState<PriorityFilter>('ALL');
   // The one field open on the board: 'list', or the id of a list.
@@ -135,10 +146,10 @@ export function BoardPage({ id }: { id: string }) {
   const changeList = useChangeList(id);
   const moveList = useMoveList(id);
   const { fail, clear } = useFailureToast();
-  // A move on its way (no other until it is saved), then the list moved,
-  // whose new place is announced.
+  // A move on its way (no other until it is saved), then the new place it
+  // announces, as it was then: others' changes must not have it read again.
   const [moving, setMoving] = useState(false);
-  const [moved, setMoved] = useState<string>();
+  const [movedTo, setMovedTo] = useState('');
   // The list whose deletion is being confirmed (kept while it fades out).
   const [removing, setRemoving] = useState<DeletedList>();
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -165,19 +176,16 @@ export function BoardPage({ id }: { id: string }) {
   // A list deleted from its menu takes the focused button with it: the
   // focus goes to "Add a list" rather than to the page's top. Not when
   // someone else deletes one: nothing here asked for it.
-  const deletedHere = useRef(false);
+  const deletedHere = useRef<string | null>(null);
   const shownLists = board.data?.lists;
   useEffect(() => {
+    const id = deletedHere.current;
+    if (!id || shownLists?.some((list) => list.id === id)) return;
+    // Once, as the list goes: later changes have nothing to do with it.
+    deletedHere.current = null;
     const focused = document.activeElement;
-    if (
-      deletedHere.current &&
-      opener.current &&
-      !opener.current.isConnected &&
-      (!focused || focused === document.body)
-    ) {
-      deletedHere.current = false;
+    if (!opener.current?.isConnected && (!focused || focused === document.body))
       addListButton.current?.focus();
-    }
   }, [shownLists]);
 
   // The tab's title comes from the page's metadata (server side, a single
@@ -198,11 +206,11 @@ export function BoardPage({ id }: { id: string }) {
   // again: the card may be newer than it.
   const loaded = board.isFetching ? undefined : board.data;
   useEffect(() => {
-    if (!loaded || !cardId || findCard(loaded, cardId)) return;
+    if (!loaded || !cardId || opened) return;
     if (leaving.current !== cardId) notice(tn('cardMissing'));
     leaving.current = null;
     closeCard();
-  }, [loaded, cardId, closeCard, notice, tn]);
+  }, [loaded, cardId, opened, closeCard, notice, tn]);
 
   if (!user) {
     // A 401 is on its way to the sign-in page (providers.tsx): show nothing.
@@ -257,7 +265,17 @@ export function BoardPage({ id }: { id: string }) {
       .then(
         () => {
           clear('listMove');
-          setMoved(listId);
+          const after =
+            queryClient.getQueryData<BoardDetail>(boardKey(id))?.lists ?? [];
+          const place = after.findIndex((list) => list.id === listId);
+          if (place >= 0)
+            setMovedTo(
+              t('listMoved', {
+                title: after[place]!.title,
+                position: place + 1,
+                total: after.length,
+              }),
+            );
         },
         () => fail('listMove', () => move(listId, direction)),
       )
@@ -292,11 +310,11 @@ export function BoardPage({ id }: { id: string }) {
       return true;
     }
     const send = () => {
-      deletedHere.current = true;
+      deletedHere.current = list.id;
       return deleteList.mutateAsync({ id: list.id, onlyIfEmpty: true }).then(
         () => clear('listDelete'),
         (reason: unknown) => {
-          deletedHere.current = false;
+          deletedHere.current = null;
           const current = queryClient
             .getQueryData<BoardDetail>(boardKey(id))
             ?.lists.find(({ id: listId }) => listId === list.id);
@@ -317,11 +335,9 @@ export function BoardPage({ id }: { id: string }) {
     void send();
     return false;
   };
-  const movedIndex = lists.findIndex((list) => list.id === moved);
 
   const filter = { query, priority };
   const archived = archivedCards(data, '').length;
-  const opened = cardId ? findCard(data, cardId) : null;
   const returnFocus = () =>
     opener.current?.isConnected ? opener.current : addListButton.current;
 
@@ -397,12 +413,7 @@ export function BoardPage({ id }: { id: string }) {
           instead of widening the page. */}
       <main className="relative flex flex-1 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
         <output aria-live="polite" className="sr-only">
-          {movedIndex >= 0 &&
-            t('listMoved', {
-              title: lists[movedIndex]!.title,
-              position: movedIndex + 1,
-              total: lists.length,
-            })}
+          {movedTo}
         </output>
         <CardQuery value={query}>
           <BoardDnd
@@ -512,10 +523,13 @@ export function BoardPage({ id }: { id: string }) {
           onLeaving={() => {
             const id = opened.card.id;
             leaving.current = id;
+            setLeft(id);
             return () => {
+              setLeft((now) => (now === id ? null : now));
               if (leaving.current === id) leaving.current = null;
             };
           }}
+          onWriting={setWriting}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (archivesOpen) focusArchived(opened.card.id);

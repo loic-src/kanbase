@@ -35,6 +35,7 @@ export function CardModal({
   list,
   onClose,
   onLeaving,
+  onWriting,
   onCloseAutoFocus,
 }: {
   board: BoardDetail;
@@ -46,6 +47,8 @@ export function CardModal({
    * function it returns says it stays after all (the request failed).
    */
   onLeaving: () => () => void;
+  /** The card whose description is being written; null once it is not. */
+  onWriting: (cardId: string | null) => void;
   onCloseAutoFocus: (event: Event) => void;
 }) {
   const t = useTranslations('Card');
@@ -144,7 +147,11 @@ export function CardModal({
         )}
         <div className="flex flex-wrap gap-x-8 gap-y-6 px-6 pt-4 pb-6">
           <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-7">
-            <CardDescription boardId={board.id} card={card} />
+            <CardDescription
+              boardId={board.id}
+              card={card}
+              onWriting={onWriting}
+            />
             <Checklist boardId={board.id} card={card} />
           </div>
           <div className="@container flex flex-[1_1_208px] flex-col gap-4">

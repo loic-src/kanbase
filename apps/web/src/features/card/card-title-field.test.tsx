@@ -22,9 +22,11 @@ const card = {
 };
 
 function show() {
-  renderIntl(<CardTitleField boardId="b1" card={card} />);
+  ({ rerender } = renderIntl(<CardTitleField boardId="b1" card={card} />));
   return screen.getByRole('textbox', { name: 'Card title' });
 }
+
+let rerender: ReturnType<typeof renderIntl>['rerender'];
 
 const patches = () =>
   api.mock.calls.filter(([, init]) => init?.method === 'PATCH');
@@ -77,6 +79,21 @@ describe('CardTitleField', () => {
       expect((field as HTMLTextAreaElement).value).toBe('Send the quote');
     },
   );
+
+  it('leaves the title someone else wrote when the typing was undone', () => {
+    const field = show();
+    fireEvent.change(field, { target: { value: 'Send the quote!' } });
+    rerender(
+      <CardTitleField
+        boardId="b1"
+        card={{ ...card, title: 'Send the invoice' }}
+      />,
+    );
+    fireEvent.change(field, { target: { value: 'Send the quote' } });
+    fireEvent.blur(field);
+    expect(patches()).toHaveLength(0);
+    expect((field as HTMLTextAreaElement).value).toBe('Send the invoice');
+  });
 
   it('takes 200 characters at most', () => {
     expect(show().getAttribute('maxLength')).toBe('200');

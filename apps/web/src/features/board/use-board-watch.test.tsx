@@ -34,6 +34,8 @@ const shown: BoardDetail = {
 let server: BoardDetail;
 let boardFails: Error | null;
 let versionFails: Error | null;
+/** How long the board takes to load (ms). */
+let boardTakes: number;
 
 const asked = (path: string) =>
   api.mock.calls.filter(([called]) => called === path).length;
@@ -73,13 +75,18 @@ beforeEach(() => {
   vi.useFakeTimers();
   boardFails = null;
   versionFails = null;
+  boardTakes = 0;
   api.mockReset();
   api.mockImplementation((path: string) => {
     if (path === '/boards/b1/version')
       return versionFails
         ? Promise.reject(versionFails)
         : Promise.resolve({ version: server.version });
-    return boardFails ? Promise.reject(boardFails) : Promise.resolve(server);
+    if (boardFails) return Promise.reject(boardFails);
+    const answer = server;
+    return boardTakes
+      ? new Promise((resolve) => setTimeout(() => resolve(answer), boardTakes))
+      : Promise.resolve(answer);
   });
 });
 
@@ -164,6 +171,38 @@ describe('useBoardWatch', () => {
     expect(loads()).toBe(1);
   });
 
+  it('keeps the board as it is when a drag starts while it loads', async () => {
+    const { result } = await watch();
+    server = { ...shown, version: 4, title: 'New website' };
+    boardTakes = 1_000;
+    await wait(5_500);
+    expect(loads()).toBe(1);
+    document.body.innerHTML = '<span data-dragging></span>';
+    await wait(1_000);
+    expect(result.current.data?.title).toBe('Website');
+
+    document.body.innerHTML = '';
+    await wait(5_000);
+    expect(result.current.data?.title).toBe('New website');
+  });
+
+  it('catches up after a drag on a board of one’s own', async () => {
+    const { result } = await watch({ ...shown, live: false });
+    server = { ...shown, live: false, version: 4, title: 'New website' };
+    document.body.innerHTML = '<span data-dragging></span>';
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    await wait(100);
+    expect(loads()).toBe(0);
+
+    document.body.innerHTML = '';
+    await wait(5_000);
+    expect(result.current.data?.title).toBe('New website');
+    api.mockClear();
+    await wait(20_000);
+    expect(checks()).toBe(0);
+  });
+
   it('tries again at the next check when the board could not be loaded', async () => {
     const { result } = await watch();
     server = { ...shown, version: 4, title: 'New website' };
@@ -220,4 +259,14 @@ describe('useBoardWatch', () => {
       expect(client.getQueryState(BOARDS_KEY)?.isInvalidated).toBe(stale);
     },
   );
+
+  it('marks the list of boards stale when a change made here brings the new title', async () => {
+    const { client } = await watch();
+    server = { ...shown, version: 5, title: 'New website' };
+    act(() => {
+      void client.invalidateQueries({ queryKey: boardKey('b1') });
+    });
+    await wait(100);
+    expect(client.getQueryState(BOARDS_KEY)?.isInvalidated).toBe(true);
+  });
 });

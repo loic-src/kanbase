@@ -51,7 +51,7 @@ From the root: `npm install` (compiles `packages/shared`, generates the Prisma c
 - **Next 16**: read the relevant guide in `node_modules/next/dist/docs/` before using a Next API.
 - **Tests**: TDD. In English, data and interface (`renderIntl()` and Playwright default to `en`); French only where the language is what is tested. Vitest + Testing Library (jsdom), without jest-dom; `beforeEach(() => { … })` with braces; spies created in `beforeEach` (`restoreMocks: true`). Next has its own `role="alert"`: find a toast by its text. Playwright (`e2e/`) against the real built API (ports 3100/3101, emails kept by `e2e/mail-server.ts` on 3102, database `kanbase_web_test`); helpers in `e2e/support.ts`.
 
-- **Changes by others**: `useBoardWatch()` asks for the board's version (key `['board-version', id]`, outside `BOARDS_KEY` on purpose) and loads the board again when it is behind, except while something is saved or dragged: anything that can be dragged sets `data-dragging`. A board can therefore change at any time: a field being typed in keeps its own draft, and a form sends only what was changed in it.
+- **Changes by others**: `useBoardWatch()` asks for the board's version (key `['board-version', id]`, outside `BOARDS_KEY` on purpose) and loads the board again when it is behind, except while something is saved or dragged: anything that can be dragged sets `data-dragging`. A board can therefore change at any time: a field being typed in keeps its own draft, and a form sends only what was changed in it, compared with the text as the typing began, not with the board's current one.
 
 ### Known pitfalls
 
