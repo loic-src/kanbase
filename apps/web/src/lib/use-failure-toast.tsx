@@ -37,7 +37,6 @@ export type FailureId =
   | 'signup'
   | 'forgotPassword'
   | 'resetPassword'
-  | 'confirmEmail'
   | 'sendConfirmation';
 
 /**

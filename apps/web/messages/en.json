@@ -65,10 +65,10 @@
       "askAgain": "Ask for a new link"
     },
     "confirm": {
-      "title": "Confirm your address",
-      "subtitle": "One click and it’s done.",
-      "submit": "Confirm my address",
+      "title": "Address confirmation",
       "busy": "Confirming…",
+      "failed": "Your address couldn’t be confirmed.",
+      "retry": "Try again",
       "doneTitle": "Address confirmed",
       "done": "{email} is now confirmed.",
       "refusedTitle": "This link no longer works",
@@ -265,7 +265,6 @@
     "checklistMove": "The item couldn’t be moved.",
     "forgotPassword": "The link couldn’t be sent.",
     "resetPassword": "Your password couldn’t be changed.",
-    "confirmEmail": "Your address couldn’t be confirmed.",
     "sendConfirmation": "The link couldn’t be sent."
   },
   "Colors": {

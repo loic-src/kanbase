@@ -125,7 +125,7 @@ Each session also carries the account's session version. Raising that number, as
 
 **Confirming an address.** The link follows the same rules as the one for forgotten passwords (random token kept as a hash, after the `#`, sent after the answer), with three differences:
 
-- *It takes a click on the page.* Some mail scanners open links by themselves, and may even run the page: that alone must not confirm anything.
+- *The click in the email is enough.* The page confirms by itself once it runs in a browser; loading its address confirms nothing. A mail scanner that runs pages could therefore confirm an address in its owner's place: a rare case, accepted to spare everyone a second click.
 - *It can be used again until it expires.* Confirming twice changes nothing, and someone who clicks the email again should not read that something went wrong.
 - *It is tied to an address, not only to an account*: after a change of email, the old link confirms nothing.
 

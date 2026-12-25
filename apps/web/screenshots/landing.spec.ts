@@ -290,9 +290,6 @@ for (const locale of ['fr', 'en'] as const) {
     );
     // Confirmed: no banner above the board.
     await page.goto(await linkSentTo(page.request, email, '/confirm-email'));
-    await page
-      .getByRole('button', { name: /^(Confirm my|Confirmer mon) / })
-      .click();
     await expect(page.getByRole('status')).toBeVisible();
     const id = await makeBoard(page.request, locale);
     for (const [title, hue] of OTHER_BOARDS[locale])

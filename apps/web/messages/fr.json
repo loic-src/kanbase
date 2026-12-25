@@ -65,10 +65,10 @@
       "askAgain": "Demander un nouveau lien"
     },
     "confirm": {
-      "title": "Confirmez votre adresse",
-      "subtitle": "Un clic et c’est terminé.",
-      "submit": "Confirmer mon adresse",
-      "busy": "Confirmation…",
+      "title": "Confirmation de votre adresse",
+      "busy": "Confirmation en cours…",
+      "failed": "Votre adresse n’a pas pu être confirmée.",
+      "retry": "Réessayer",
       "doneTitle": "Adresse confirmée",
       "done": "{email} est maintenant confirmée.",
       "refusedTitle": "Ce lien ne fonctionne plus",
@@ -265,7 +265,6 @@
     "checklistMove": "L’élément n’a pas pu être déplacé.",
     "forgotPassword": "Le lien n’a pas pu être envoyé.",
     "resetPassword": "Votre mot de passe n’a pas pu être modifié.",
-    "confirmEmail": "Votre adresse n’a pas pu être confirmée.",
     "sendConfirmation": "Le lien n’a pas pu être envoyé."
   },
   "Colors": {

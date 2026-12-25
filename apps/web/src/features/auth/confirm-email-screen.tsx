@@ -2,11 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { Button, buttonVariants } from '../../components/ui/button';
 import { ApiError } from '../../lib/api';
-import { isTechnicalError } from '../../lib/api-errors';
-import { useFailureToast } from '../../lib/use-failure-toast';
 import { AuthCard } from './auth-card';
 import { RequestAlert } from './form-errors';
 import { useConfirmEmail } from './session';
@@ -33,58 +31,41 @@ function OpenKanbase() {
 
 function ConfirmEmailCard({ token }: { token: string | null | undefined }) {
   const t = useTranslations('Auth.confirm');
-  const confirm = useConfirmEmail();
-  const { fail, clear } = useFailureToast();
-  const [failure, setFailure] = useState<ApiError | null>(null);
+  const { mutate, data, error } = useConfirmEmail();
 
-  function send() {
-    if (!token) return;
-    setFailure(null);
-    confirm.mutate(
-      { token },
-      {
-        onSuccess: () => clear('confirmEmail'),
-        onError: (error) => {
-          if (isTechnicalError(error)) fail('confirmEmail', send);
-          else setFailure(error as ApiError);
-        },
-      },
-    );
-  }
+  // The click in the email is enough. Sending it twice does no harm: the API
+  // gives the same answer until the link expires.
+  useEffect(() => {
+    if (token) mutate({ token });
+  }, [token, mutate]);
 
-  if (confirm.data)
+  if (data)
     return (
       <AuthCard
         title={t('doneTitle')}
         subtitle={
           <output className="wrap-anywhere">
-            {t('done', { email: confirm.data.email })}
+            {t('done', { email: data.email })}
           </output>
         }
       >
         <OpenKanbase />
       </AuthCard>
     );
-  if (token === null || failure?.status === 400)
+  if (token === null || (error instanceof ApiError && error.status === 400))
     return (
       <AuthCard title={t('refusedTitle')} subtitle={t('refused')}>
         <OpenKanbase />
       </AuthCard>
     );
-  return (
-    <AuthCard title={t('title')} subtitle={t('subtitle')}>
-      {failure && <RequestAlert error={failure} />}
-      {/* A button, though the link was already clicked: some mail scanners
-          open links by themselves, which must not confirm anything. */}
-      <Button
-        variant="primary"
-        size="lg"
-        busy={confirm.isPending}
-        disabled={token === undefined}
-        onClick={send}
-      >
-        {confirm.isPending ? t('busy') : t('submit')}
-      </Button>
-    </AuthCard>
-  );
+  if (error && token)
+    return (
+      <AuthCard title={t('title')} subtitle={t('failed')}>
+        <RequestAlert error={error} />
+        <Button variant="primary" size="lg" onClick={() => mutate({ token })}>
+          {t('retry')}
+        </Button>
+      </AuthCard>
+    );
+  return <AuthCard title={t('title')} subtitle={t('busy')} />;
 }

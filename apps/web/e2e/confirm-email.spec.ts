@@ -18,7 +18,6 @@ test('confirms the address from another device, and the banner goes', async ({
   const elsewhere = await browser.newContext({ locale: 'en-US' });
   const other = await elsewhere.newPage();
   await other.goto(await linkSentTo(request, email, '/confirm-email'));
-  await other.getByRole('button', { name: 'Confirm my address' }).click();
   await expect(other.getByRole('status')).toContainText(email);
   await elsewhere.close();
 
