@@ -51,6 +51,7 @@ describe('Invitations of a board (e2e)', () => {
     agent.post(path()).send({ email });
   const invited = async (email = LINUS) =>
     (await invite(email).expect(201)).body as { id: string; expiresAt: string };
+  const resend = (id: string) => ada.post(path(`/${id}/resend`));
   const cancel = (id: string) => ada.delete(path(`/${id}`));
   const list = async () =>
     (await ada.get(path()).expect(200)).body as { id: string; email: string }[];
@@ -169,8 +170,12 @@ describe('Invitations of a board (e2e)', () => {
   });
 
   it('sends at most 3 emails a day to one address', async () => {
-    for (let i = 0; i < 3; i++) await cancel((await invited()).id).expect(204);
+    await cancel((await invited()).id).expect(204);
+    const { id } = await invited();
+    await resend(id).expect(200);
 
+    await resend(id).expect(429);
+    await cancel(id).expect(204);
     const res = await invite(LINUS).expect(429);
 
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
@@ -201,11 +206,61 @@ describe('Invitations of a board (e2e)', () => {
     expect(await list()).toEqual([]);
   });
 
+  it('resends with a new link and 7 more days', async () => {
+    const first = await invited();
+    const old = new Date(Date.now() - DAY_MS);
+    await prisma.boardInvitation.updateMany({ data: { expiresAt: old } });
+    const before = await prisma.boardInvitation.findFirstOrThrow();
+
+    const res = await resend(first.id).expect(200);
+
+    const days = (Date.parse(res.body.expiresAt) - Date.now()) / DAY_MS;
+    expect(days).toBeCloseTo(7, 2);
+    expect(res.body).toEqual({ ...first, expiresAt: res.body.expiresAt });
+    expect(await list()).toEqual([res.body]);
+    expect(mailer.sent.map(({ to }) => to)).toEqual([LINUS, LINUS]);
+    const after = await prisma.boardInvitation.findFirstOrThrow();
+    expect(after.tokenHash).not.toBe(before.tokenHash);
+  });
+
+  it('keeps the previous link when the new one could not leave', async () => {
+    const { id } = await invited();
+    const before = await prisma.boardInvitation.findFirstOrThrow();
+    vi.spyOn(mailer, 'send').mockRejectedValueOnce(new Error('refused'));
+
+    await resend(id).expect(503);
+
+    expect(await prisma.boardInvitation.findFirstOrThrow()).toEqual(before);
+  });
+
+  it('does not resend what was canceled, accepted, or is on another board', async () => {
+    const { id: canceled } = await invited();
+    await cancel(canceled).expect(204);
+    const { id: accepted } = await invited('eve@example.com');
+    const joinedId = await shareBoard(app, boardId, 'eve@example.com');
+    await prisma.boardInvitation.update({
+      where: { id: accepted },
+      data: { joinedId },
+    });
+    const { id: elsewhere } = await invited('other@example.com');
+    const other = await createBoard(ada, 'Other');
+    mailer.sent.length = 0;
+
+    await resend(canceled).expect(404);
+    await resend(accepted).expect(404);
+    await ada
+      .post(`/boards/${other.id}/invitations/${elsewhere}/resend`)
+      .expect(404);
+
+    expect(mailer.sent).toEqual([]);
+  });
+
   it('only the owner sees, sends and cancels invitations', async () => {
     const { id } = await invited();
     const requests = (agent: TestAgent) => [
       agent.get(path()),
       invite('other@example.com', agent),
+      agent.post(path(`/${id}/resend`)),
       agent.delete(path(`/${id}`)),
     ];
 

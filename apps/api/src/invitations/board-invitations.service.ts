@@ -103,6 +103,49 @@ export class BoardInvitationsService {
     });
   }
 
+  /**
+   * Sends a new link, which replaces the previous one, for 7 more days.
+   * Returns the seconds to wait when too many emails were sent, else the
+   * invitation.
+   */
+  async resend(user: User, boardId: string, id: string, locale: Locale) {
+    await this.boards.assertOwner(user.id, boardId);
+    const waiting = { id, boardId, joinedId: null };
+    const found = await this.prisma.boardInvitation.findFirst({
+      where: waiting,
+    });
+    if (!found) throw new NotFoundException('Invitation not found');
+    const { email } = found;
+    return this.limited(user, email, async () => {
+      const { token, row } = newLinkToken(LINK_TTL_MS);
+      const { before, invitation } = await this.prisma.$transaction(
+        async (tx) => {
+          // One at a time: each reads the link the one before left.
+          await lockBoard(tx, boardId);
+          return {
+            before: await tx.boardInvitation.findUniqueOrThrow({
+              where: waiting,
+              select: { tokenHash: true, expiresAt: true },
+            }),
+            invitation: await tx.boardInvitation.update({
+              where: waiting,
+              data: row,
+              select: invitationFields,
+            }),
+          };
+        },
+      );
+      await this.send(user, email, locale, token, () =>
+        // Its own link only: another request may have replaced it since.
+        this.prisma.boardInvitation.updateMany({
+          where: { ...waiting, tokenHash: row.tokenHash },
+          data: before,
+        }),
+      );
+      return invitation;
+    });
+  }
+
   /** The link stops working. One already accepted is no longer here: 404. */
   async cancel(user: User, boardId: string, id: string): Promise<void> {
     await this.boards.assertOwner(user.id, boardId);
