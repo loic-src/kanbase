@@ -75,6 +75,7 @@ export function PasswordForm({
         readOnly={busy}
         label={t('newPassword')}
         autoComplete="new-password"
+        hint={t('newPasswordHint')}
         error={message(errors.newPassword)}
       />
     </AccountForm>

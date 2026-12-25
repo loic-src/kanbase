@@ -88,9 +88,13 @@ export class AuthService {
     return refuseTakenEmail(this.updateCredentials(user, { email }));
   }
 
-  async changePassword(user: User, password: string): Promise<void> {
+  /** Closes every open session: the caller opens a new one for this device. */
+  async changePassword(user: User, password: string): Promise<User> {
     const passwordHash = await hashPassword(password);
-    await this.updateCredentials(user, { passwordHash });
+    return this.updateCredentials(user, {
+      passwordHash,
+      sessionVersion: { increment: 1 },
+    });
   }
 
   signSession(user: User): Promise<string> {
@@ -104,7 +108,7 @@ export class AuthService {
   /** Also cancels a pending "forgot password" link: it was for the old ones. */
   private async updateCredentials(
     user: User,
-    data: { email: string } | { passwordHash: string },
+    data: Prisma.UserUpdateInput,
   ): Promise<User> {
     const [updated] = await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: user.id }, data }),

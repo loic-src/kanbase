@@ -118,7 +118,7 @@ describe('Account (e2e)', () => {
     const change = (newPassword: string, currentPassword = PASSWORD) =>
       ada.patch('/auth/password').send({ currentPassword, newPassword });
 
-    it('changes the password, other sessions kept', async () => {
+    it('changes the password and signs out the other devices, not this one', async () => {
       const elsewhere = request.agent(app.getHttpServer());
       await elsewhere
         .post('/auth/login')
@@ -129,6 +129,19 @@ describe('Account (e2e)', () => {
 
       await login(EMAIL, NEW_PASSWORD).expect(200);
       await login(EMAIL, PASSWORD).expect(401);
+      await elsewhere.get('/auth/me').expect(401);
+      await me(ada);
+    });
+
+    it('signs out no one when the change is refused', async () => {
+      const elsewhere = request.agent(app.getHttpServer());
+      await elsewhere
+        .post('/auth/login')
+        .send({ email: EMAIL, password: PASSWORD })
+        .expect(200);
+
+      await change(NEW_PASSWORD, 'wrong-password').expect(403);
+
       await me(elsewhere);
     });
 

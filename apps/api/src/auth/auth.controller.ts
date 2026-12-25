@@ -141,7 +141,9 @@ export class AuthController {
   @Patch('password')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiCookieAuth()
-  @ApiNoContentResponse()
+  @ApiNoContentResponse({
+    description: 'Changed; every other session is signed out',
+  })
   @ApiForbiddenResponse({ description: 'Wrong current password' })
   @ApiTooManyRequestsResponse({
     description: 'Too many wrong passwords, sign-ins included',
@@ -155,7 +157,8 @@ export class AuthController {
     await this.limited(req, res, user.email, () =>
       this.auth.checkPassword(user, body.currentPassword),
     );
-    await this.auth.changePassword(user, body.newPassword);
+    const updated = await this.auth.changePassword(user, body.newPassword);
+    await this.startSession(updated, res);
   }
 
   /**
