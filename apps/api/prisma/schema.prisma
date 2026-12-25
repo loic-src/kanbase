@@ -66,6 +66,9 @@ model Board {
   description String?
   /// Chosen in the palette; new boards get the color after the user's newest one.
   color       Color             @default(TURQUOISE)
+  /// Raised by every change to the board or what is in it: another browser
+  /// loads the board again when it is behind.
+  version     Int               @default(0)
   createdAt   DateTime          @default(now())
   user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   members     BoardMember[]
