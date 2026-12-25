@@ -74,6 +74,8 @@ export interface Board {
   createdAt: string;
   /** The signed-in user's; missing from an API not updated yet. */
   role?: BoardRole;
+  /** Whether it has editors; missing from an API not updated yet. */
+  shared?: boolean;
 }
 
 /** GET /boards/:id/members: the owner first, then the editors as they joined. */
@@ -186,6 +188,8 @@ export interface BoardDetail extends Board {
    * version regularly. Missing from an API not updated yet.
    */
   live?: boolean;
+  /** As GET /boards/:id/members; missing from an API not updated yet. */
+  members?: BoardMember[];
   lists: Array<
     List & {
       cards: Array<Card & { checklist: ChecklistItem[] }>;

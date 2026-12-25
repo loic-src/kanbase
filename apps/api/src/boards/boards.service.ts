@@ -15,6 +15,7 @@ import {
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { accessibleBy, changeInBoards } from './board-access.js';
+import { boardMembers, membersOf } from './board-members.js';
 import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
 
 /** A new board's lists, named once in the user's language. */
@@ -23,7 +24,7 @@ const DEFAULT_LISTS: Record<Locale, string[]> = {
   en: ['To do', 'In progress', 'Done'],
 };
 
-/** What the API reads of a board: withRole() keeps userId internal. */
+/** What the API reads of a board, for asSeenBy(). */
 const boardFields = {
   id: true,
   userId: true,
@@ -31,15 +32,20 @@ const boardFields = {
   description: true,
   color: true,
   createdAt: true,
+  _count: { select: { members: true } },
 } as const;
 
-/** The board as this user sees it: their role instead of the owner's id. */
-function withRole<T extends { userId: string }>(
-  { userId: ownerId, ...board }: T,
+/**
+ * The board as this user sees it: their role instead of the owner's id, and
+ * whether it has editors.
+ */
+function asSeenBy<T extends { userId: string; _count: { members: number } }>(
+  { userId: ownerId, _count: { members }, ...board }: T,
   userId: string,
 ) {
   return {
     ...board,
+    shared: members > 0,
     role: ownerId === userId ? BoardRole.OWNER : BoardRole.EDITOR,
   };
 }
@@ -57,7 +63,7 @@ export class BoardsService {
       select: boardFields,
       orderBy: { createdAt: 'asc' },
     });
-    return boards.map((board) => withRole(board, userId));
+    return boards.map((board) => asSeenBy(board, userId));
   }
 
   async create(
@@ -80,7 +86,7 @@ export class BoardsService {
       },
       select: boardFields,
     });
-    return withRole(board, userId);
+    return asSeenBy(board, userId);
   }
 
   /**
@@ -104,6 +110,7 @@ export class BoardsService {
         // Read before the lists: a change in between gives a version too old,
         // so one reload too many, never a change missed.
         version: true,
+        ...boardMembers,
         _count: {
           select: {
             members: true,
@@ -124,10 +131,11 @@ export class BoardsService {
       },
     });
     if (!board) throw new NotFoundException('Board not found');
-    const { _count: others, ...detail } = board;
+    const { user, members, ...detail } = board;
     return {
-      ...withRole(detail, userId),
-      live: others.members + others.invitations > 0,
+      ...asSeenBy(detail, userId),
+      members: membersOf({ user, members }),
+      live: detail._count.members + detail._count.invitations > 0,
     };
   }
 
@@ -152,7 +160,7 @@ export class BoardsService {
           select: boardFields,
         }),
     );
-    return withRole(board, userId);
+    return asSeenBy(board, userId);
   }
 
   async remove(userId: string, id: string): Promise<void> {

@@ -45,12 +45,12 @@ describe('Board access (e2e)', () => {
       const forAda = await ada.get('/boards').expect(200);
 
       expect(forGrace.body).toMatchObject([
-        { id: board.id, role: 'EDITOR' },
-        { id: own.id, role: 'OWNER' },
+        { id: board.id, role: 'EDITOR', shared: true },
+        { id: own.id, role: 'OWNER', shared: false },
       ]);
       expect(forAda.body).toMatchObject([
-        { id: board.id, role: 'OWNER' },
-        { id: unshared.id, role: 'OWNER' },
+        { id: board.id, role: 'OWNER', shared: true },
+        { id: unshared.id, role: 'OWNER', shared: false },
       ]);
     });
 

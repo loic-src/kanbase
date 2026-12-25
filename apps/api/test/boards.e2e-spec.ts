@@ -58,6 +58,7 @@ describe('Boards (e2e)', () => {
         color: 'TURQUOISE',
         createdAt: expect.any(String),
         role: 'OWNER',
+        shared: false,
       });
     });
 
@@ -158,6 +159,7 @@ describe('Boards (e2e)', () => {
         color: 'TURQUOISE',
         createdAt: expect.any(String),
         role: 'OWNER',
+        shared: false,
       });
     });
   });
