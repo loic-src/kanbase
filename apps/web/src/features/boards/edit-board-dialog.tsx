@@ -1,7 +1,8 @@
 'use client';
 
-import type { Board } from '@kanbase/shared';
+import type { Board, UpdateBoardRequest } from '@kanbase/shared';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { BoardDialog, BoardForm } from './board-form';
 import { useUpdateBoard } from './queries';
 
@@ -46,26 +47,31 @@ function EditBoardForm({
 }) {
   const t = useTranslations('BoardForm');
   const update = useUpdateBoard();
+  // The board as it was when the dialog opened: only what is changed here is
+  // sent, or saving would undo what someone else has changed meanwhile.
+  const [opened] = useState(board);
   return (
     <BoardForm
       initial={{
-        title: board.title,
-        description: board.description ?? '',
-        color: board.color,
+        title: opened.title,
+        description: opened.description ?? '',
+        color: opened.color,
       }}
       submitLabel={t('save')}
       failure="boardEdit"
       error={update.error}
-      onSubmit={({ title, description, color }) =>
-        update
-          .mutateAsync({
-            id: board.id,
-            title,
-            description: description || null,
-            color,
-          })
-          .then(onDone)
-      }
+      onSubmit={async (values) => {
+        const { title, color } = values;
+        const description = values.description || null;
+        const changes: UpdateBoardRequest = {
+          ...(title !== opened.title && { title }),
+          ...(description !== opened.description && { description }),
+          ...(color !== opened.color && { color }),
+        };
+        if (Object.keys(changes).length > 0)
+          await update.mutateAsync({ id: board.id, ...changes });
+        onDone();
+      }}
     />
   );
 }

@@ -32,14 +32,16 @@ import { NewListColumn } from './new-list-column';
 import { movedPosition } from './position';
 import {
   hasCards,
+  isMissingBoard,
   useBoard,
   useChangeList,
   useDeleteList,
   useMoveList,
 } from './queries';
-import { boardKey } from '../boards/queries';
+import { BOARDS_KEY, boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
+import { useBoardWatch } from './use-board-watch';
 import { useCollapsedLists } from './use-collapsed-lists';
 import { ArchivesDrawer } from '../archives/archives-drawer';
 import { archivedCards } from '../archives/archived-cards';
@@ -83,6 +85,11 @@ export function BoardPage({ id }: { id: string }) {
   const router = useRouter();
   const { data: user, error: meError } = useMe();
   const board = useBoard(id);
+  // Deleted from here: the page is about to leave.
+  const [deleted, setDeleted] = useState(false);
+  // Deleted by someone else, or no longer shared with this user.
+  const missing = isMissingBoard(board.error) && !deleted;
+  useBoardWatch(board.data, { paused: deleted || missing });
   const { cardId, open: openCard, close: closeCard } = useOpenCard();
   const notice = useNotice();
   const tn = useTranslations('Notices');
@@ -149,16 +156,26 @@ export function BoardPage({ id }: { id: string }) {
   // Set as a move starts, so a Retry cannot send a second one meanwhile.
   const movingNow = useRef(false);
 
+  // The sidebar lists it no longer.
+  useEffect(() => {
+    if (missing)
+      void queryClient.invalidateQueries({ queryKey: BOARDS_KEY, exact: true });
+  }, [missing, queryClient]);
+
   // A list deleted from its menu takes the focused button with it: the
-  // focus goes to "Add a list" rather than to the page's top.
+  // focus goes to "Add a list" rather than to the page's top. Not when
+  // someone else deletes one: nothing here asked for it.
+  const deletedHere = useRef(false);
   const shownLists = board.data?.lists;
   useEffect(() => {
     const focused = document.activeElement;
     if (
+      deletedHere.current &&
       opener.current &&
       !opener.current.isConnected &&
       (!focused || focused === document.body)
     ) {
+      deletedHere.current = false;
       addListButton.current?.focus();
     }
   }, [shownLists]);
@@ -197,7 +214,7 @@ export function BoardPage({ id }: { id: string }) {
     );
   }
 
-  const data = board.data;
+  const data = missing ? undefined : board.data;
   if (!data) {
     // No network: say so at once, not after the retries (they go on, and a
     // paused query loads by itself once the browser is back online).
@@ -274,10 +291,12 @@ export function BoardPage({ id }: { id: string }) {
       setRemoveOpen(true);
       return true;
     }
-    const send = () =>
-      deleteList.mutateAsync({ id: list.id, onlyIfEmpty: true }).then(
+    const send = () => {
+      deletedHere.current = true;
+      return deleteList.mutateAsync({ id: list.id, onlyIfEmpty: true }).then(
         () => clear('listDelete'),
         (reason: unknown) => {
+          deletedHere.current = false;
           const current = queryClient
             .getQueryData<BoardDetail>(boardKey(id))
             ?.lists.find(({ id: listId }) => listId === list.id);
@@ -294,6 +313,7 @@ export function BoardPage({ id }: { id: string }) {
           } else fail('listDelete', () => void send());
         },
       );
+    };
     void send();
     return false;
   };
@@ -508,7 +528,10 @@ export function BoardPage({ id }: { id: string }) {
         open={deleting}
         onOpenChange={setDeleting}
         returnFocus={returnFocus}
-        onDeleted={() => router.replace('/boards')}
+        onDeleted={() => {
+          setDeleted(true);
+          router.replace('/boards');
+        }}
       />
     </div>
   );

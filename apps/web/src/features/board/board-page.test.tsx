@@ -6,7 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import type { Priority } from '@kanbase/shared';
-import { onlineManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import {
   afterEach,
   beforeEach,
@@ -110,8 +110,8 @@ const cardTitles = (name: string) =>
 const count = (name: string) =>
   within(listRegion(name)).getByRole('heading').parentElement?.textContent;
 
-async function showBoard() {
-  answer({ '/auth/me': user, '/boards/b1': board });
+async function showBoard(shown: object = board) {
+  answer({ '/auth/me': user, '/boards/b1': shown });
   const rendered = renderIntl(<BoardPage id="b1" />);
   await screen.findByRole('heading', { level: 1, name: 'Studio website' });
   return rendered;
@@ -132,6 +132,7 @@ beforeEach(() => {
 
 afterEach(() => {
   onlineManager.setOnline(true);
+  focusManager.setFocused(undefined);
 });
 
 describe('BoardPage', () => {
@@ -239,6 +240,20 @@ describe('BoardPage', () => {
         .getByRole('link', { name: 'Back to my boards' })
         .getAttribute('href'),
     ).toBe('/boards');
+  });
+
+  it('shows "not found" when the board is lost while open, and lists the boards again', async () => {
+    const { queryClient } = await showBoard();
+    queryClient.setQueryData(['boards'], [board]);
+    answer({ '/auth/me': user, '/boards/b1': new ApiError(404, undefined) });
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: ['boards', 'b1'] }),
+    );
+    expect(await screen.findByText('Board not found')).toBeTruthy();
+    expect(screen.queryByText('Send the quote')).toBeNull();
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['boards'])?.isInvalidated).toBe(true),
+    );
   });
 
   it('offers to try again when the network fails', async () => {
@@ -368,6 +383,36 @@ describe('BoardPage', () => {
       expect(
         screen.getByRole('heading', { level: 1, name: 'Studio website' }),
       ).toBeTruthy();
+    });
+
+    it('does not say "not found" when a check comes before it leaves', async () => {
+      await showBoard({ ...board, version: 1 });
+      let deleted = false;
+      const gone = () => Promise.reject(new ApiError(404, undefined));
+      api.mockImplementation((path: string, init?: { method?: string }) => {
+        if (path === '/auth/me') return Promise.resolve(user);
+        if (init?.method === 'DELETE') {
+          deleted = true;
+          return Promise.resolve(undefined);
+        }
+        if (path === '/boards') return Promise.resolve([]);
+        if (deleted) return gone();
+        return Promise.resolve(
+          path.endsWith('/version') ? { version: 1 } : board,
+        );
+      });
+      openActions();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'Delete board',
+        }),
+      );
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/boards'));
+      act(() => focusManager.setFocused(false));
+      act(() => focusManager.setFocused(true));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(screen.queryByText('Board not found')).toBeNull();
     });
 
     it('stays when the deletion is canceled', async () => {
@@ -802,6 +847,26 @@ describe('BoardPage', () => {
           screen.getByRole('button', { name: 'Add a list' }),
         ),
       );
+    });
+
+    it('leaves the focus alone when someone else deletes a list', async () => {
+      const { queryClient } = await showBoard();
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename…' }));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      act(() => (document.activeElement as HTMLElement).blur());
+      act(() => {
+        queryClient.setQueryData(['boards', 'b1'], {
+          ...board,
+          lists: board.lists.slice(0, 2),
+        });
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Done' })).toBeNull(),
+      );
+      expect(document.activeElement).toBe(document.body);
     });
 
     it('puts the focus on “Add a list” once a list with cards is deleted', async () => {
