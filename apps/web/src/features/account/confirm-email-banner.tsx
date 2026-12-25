@@ -26,7 +26,7 @@ export function ConfirmEmailBanner() {
   return (
     <section
       aria-label={t('ConfirmEmail.title')}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-column px-6 py-1.5 text-sm/5 text-ink max-[480px]:px-4"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-brand-text/35 bg-brand-text/10 px-6 py-1.5 text-sm/5 text-ink max-[480px]:px-4"
     >
       <p className="flex min-w-0 flex-1 basis-64 items-start gap-2 py-1">
         <Mail
@@ -43,20 +43,18 @@ export function ConfirmEmailBanner() {
           })}
         </span>
       </p>
-      <div className="flex items-center gap-1 max-[480px]:-ml-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-brand-text"
-          busy={sending}
-          onClick={() => send(email)}
-        >
+      <div className="flex items-center gap-1.5 max-[480px]:ml-6">
+        <Button size="sm" busy={sending} onClick={() => send(email)}>
           {t('ConfirmEmail.send')}
         </Button>
         {pathname !== '/account' && (
           <Link
             href="/account"
-            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            className={buttonVariants({
+              variant: 'ghost',
+              size: 'sm',
+              className: 'not-disabled:hover:bg-brand-text/15',
+            })}
           >
             {t('ConfirmEmail.change')}
           </Link>
