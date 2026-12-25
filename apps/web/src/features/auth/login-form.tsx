@@ -86,19 +86,23 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         size="lg"
         error={message(errors.email)}
       />
-      <PasswordField
-        {...field('password')}
-        label={t('fields.password')}
-        autoComplete="current-password"
-        size="lg"
-        error={message(errors.password)}
-      />
-      <Link
-        href="/forgot-password"
-        className={cn(authLink, '-mt-1 self-end text-[13px]/5')}
-      >
-        {t('login.forgotLink')}
-      </Link>
+      {/* On the label's line, but after the field: Tab goes from the email
+          straight to the password. */}
+      <div className="relative">
+        <PasswordField
+          {...field('password')}
+          label={t('fields.password')}
+          autoComplete="current-password"
+          size="lg"
+          error={message(errors.password)}
+        />
+        <Link
+          href="/forgot-password"
+          className={cn(authLink, 'absolute top-0 right-0 text-xs')}
+        >
+          {t('login.forgotLink')}
+        </Link>
+      </div>
       <Button
         type="submit"
         variant="primary"

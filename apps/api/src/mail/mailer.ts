@@ -6,6 +6,8 @@ export interface Mail {
   subject: string;
   text: string;
   html: string;
+  /** Shown in `html` as `<img src="cid:{id}">`. */
+  images?: { id: string; filename: string; base64: string }[];
 }
 
 /** Sends the app's emails: the only place that knows the sending service. */
@@ -29,14 +31,22 @@ class ResendMailer extends Mailer {
     super();
   }
 
-  async send(mail: Mail): Promise<void> {
+  async send({ images, ...mail }: Mail): Promise<void> {
     const response = await fetch(`${this.url}/emails`, {
       method: 'POST',
       headers: {
         authorization: `Bearer ${this.key}`,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({ from: this.from, ...mail }),
+      body: JSON.stringify({
+        from: this.from,
+        ...mail,
+        attachments: images?.map(({ id, filename, base64 }) => ({
+          content_id: id,
+          filename,
+          content: base64,
+        })),
+      }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (response.ok) return;

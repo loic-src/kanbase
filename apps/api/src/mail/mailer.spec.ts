@@ -53,6 +53,23 @@ describe('createMailer', () => {
     });
   });
 
+  it('attaches the images shown in the text, under the id it uses', async () => {
+    fetchMock.mockResolvedValue(new Response('{"id":"1"}'));
+
+    await createMailer(validateEnv(withKey)).send({
+      ...mail,
+      images: [{ id: 'logo', filename: 'logo.png', base64: 'aGk=' }],
+    });
+
+    const body = JSON.parse(
+      fetchMock.mock.calls[0]![1]?.body as string,
+    ) as Record<string, unknown>;
+    expect(body.attachments).toEqual([
+      { content_id: 'logo', filename: 'logo.png', content: 'aGk=' },
+    ]);
+    expect(body).not.toHaveProperty('images');
+  });
+
   it('fails when Resend refuses, without repeating its message (it may hold the address)', async () => {
     fetchMock.mockResolvedValue(
       Response.json(

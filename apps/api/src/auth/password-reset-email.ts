@@ -1,24 +1,28 @@
 import type { Locale } from '@kanbase/shared';
+import { LOGO } from '../mail/logo.js';
 import type { Mail } from '../mail/mailer.js';
 
 const TEXTS = {
   en: {
     subject: 'Reset your Kanbase password',
+    hello: 'Hello,',
     intro:
-      'Someone, probably you, asked to reset the password of your Kanbase account.',
+      'You asked to reset the password of your Kanbase account. Follow the link below to choose a new one.',
     action: 'Choose a new password',
-    expiry: 'This link works once, for one hour.',
+    expiry: 'This link is valid for one hour and can be used only once.',
     ignore:
-      'If it was not you, ignore this email: your password stays the same.',
+      'Didn’t ask for this? Ignore this email: your password won’t change.',
   },
   fr: {
     subject: 'Réinitialisez votre mot de passe Kanbase',
+    hello: 'Bonjour,',
     intro:
-      'Quelqu’un, sans doute vous, a demandé à réinitialiser le mot de passe de votre compte Kanbase.',
+      'Vous avez demandé à réinitialiser le mot de passe de votre compte Kanbase. Suivez le lien ci-dessous pour en choisir un nouveau.',
     action: 'Choisir un nouveau mot de passe',
-    expiry: 'Ce lien fonctionne une seule fois, pendant une heure.',
+    expiry:
+      'Ce lien est valable une heure et ne peut servir qu’une seule fois.',
     ignore:
-      'Si ce n’est pas vous, ignorez cet email : votre mot de passe ne change pas.',
+      'Vous n’avez rien demandé ? Ignorez cet email : votre mot de passe ne changera pas.',
   },
 } satisfies Record<Locale, Record<string, string>>;
 
@@ -36,13 +40,16 @@ export function passwordResetEmail(
   return {
     to,
     subject: t.subject,
-    text: [t.intro, `${t.action}\n${link}`, t.expiry, t.ignore].join('\n\n'),
+    text: [t.hello, t.intro, `${t.action}\n${link}`, t.expiry, t.ignore].join(
+      '\n\n',
+    ),
     html: `<!doctype html>
 <html lang="${locale}">
   <head><meta charset="utf-8"><title>${t.subject}</title></head>
   <body style="margin:0;padding:32px 16px;background:#f4f4f2;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#17171c">
     <div style="max-width:480px;margin:0 auto;padding:32px;background:#ffffff;border:1px solid #e0e0dc;border-radius:12px">
-      <p style="margin:0 0 24px;font-size:22px;font-weight:bold">Kanbase</p>
+      <p style="margin:0 0 24px;font-size:22px;line-height:36px;font-weight:bold"><img src="cid:${LOGO.id}" width="36" height="36" alt="" style="vertical-align:middle;margin-right:10px"><span style="vertical-align:middle">Kanbase</span></p>
+      <p style="margin:0 0 16px">${t.hello}</p>
       <p style="margin:0 0 24px">${t.intro}</p>
       <p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#028190;color:#ffffff;font-weight:bold;text-decoration:none">${t.action}</a></p>
       <p style="margin:0 0 8px">${t.expiry}</p>
@@ -50,5 +57,6 @@ export function passwordResetEmail(
     </div>
   </body>
 </html>`,
+    images: [LOGO],
   };
 }
