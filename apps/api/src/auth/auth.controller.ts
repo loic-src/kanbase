@@ -19,6 +19,7 @@ import {
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -75,7 +76,7 @@ export class AuthController {
     await this.startSession(user, res);
     // Not awaited: signing up must not wait for the email, nor fail with it.
     void this.confirmation.welcome(user, requestLocale(req), clientIp(req));
-    return UserResponseDto.from(user);
+    return this.answer(user);
   }
 
   @Public()
@@ -96,7 +97,7 @@ export class AuthController {
       this.auth.login(body),
     );
     await this.startSession(user, res);
-    return UserResponseDto.from(user);
+    return this.answer(user);
   }
 
   @Post('logout')
@@ -110,8 +111,8 @@ export class AuthController {
   @Get('me')
   @ApiCookieAuth()
   @ApiOkResponse({ type: UserResponseDto })
-  me(@CurrentUser() user: User): UserResponseDto {
-    return UserResponseDto.from(user);
+  me(@CurrentUser() user: User): Promise<UserResponseDto> {
+    return this.answer(user);
   }
 
   @Patch('me')
@@ -121,17 +122,23 @@ export class AuthController {
     @CurrentUser() user: User,
     @Body() body: UpdateProfileDto,
   ): Promise<UserResponseDto> {
-    return UserResponseDto.from(await this.auth.updateProfile(user, body));
+    return this.answer(await this.auth.updateProfile(user, body));
   }
 
   @Patch('email')
   @ApiCookieAuth()
-  @ApiOkResponse({ type: UserResponseDto })
+  @ApiOkResponse({
+    type: UserResponseDto,
+    description:
+      'The new email waits in pendingEmail until confirmed, or replaces at once an email never confirmed',
+  })
   @ApiForbiddenResponse({ description: 'Wrong current password' })
   @ApiConflictResponse({ description: 'Email already registered' })
   @ApiTooManyRequestsResponse({
-    description: 'Too many wrong passwords, sign-ins included',
+    description:
+      'Too many wrong passwords, sign-ins included, or too many links asked for',
   })
+  @ApiServiceUnavailableResponse({ description: 'The email could not be sent' })
   async changeEmail(
     @CurrentUser() user: User,
     @Body() body: ChangeEmailDto,
@@ -142,10 +149,22 @@ export class AuthController {
     await this.limited(req, res, user.email, () =>
       this.auth.checkPassword(user, body.currentPassword),
     );
-    const updated = await this.auth.changeEmail(user, body.email);
-    if (updated.email !== user.email)
-      void this.confirmation.addressChanged(updated, requestLocale(req));
-    return UserResponseDto.from(updated);
+    const locale = requestLocale(req);
+    if (body.email === user.email) return this.answer(user);
+    if (user.emailVerifiedAt) {
+      const wait = await this.confirmation.askForChange(
+        user,
+        body.email,
+        locale,
+      );
+      if (wait !== null) refuseTooMany(res, wait);
+      return this.answer(user);
+    }
+    // Never confirmed, so perhaps mistyped: nothing worth keeping, and no one
+    // to warn.
+    const updated = await this.auth.replaceEmail(user, body.email);
+    void this.confirmation.addressChanged(updated, locale);
+    return this.answer(updated);
   }
 
   @Patch('password')
@@ -199,6 +218,13 @@ export class AuthController {
     }
     this.attempts.succeeded(key);
     return result;
+  }
+
+  private async answer(user: User): Promise<UserResponseDto> {
+    return UserResponseDto.from(
+      user,
+      await this.confirmation.pendingEmail(user),
+    );
   }
 
   private async startSession(user: User, res: Response): Promise<void> {

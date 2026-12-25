@@ -5,10 +5,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button, buttonVariants } from '../../components/ui/button';
-import { describeError, isTechnicalError } from '../../lib/api-errors';
-import { useFailureToast } from '../../lib/use-failure-toast';
-import { useNotice } from '../../lib/use-notice';
-import { useMe, useSendConfirmation } from '../auth/session';
+import { useMe } from '../auth/session';
+import { useSendLink } from './use-send-link';
 
 /**
  * Above the signed-in pages until the user's address is confirmed. Nothing
@@ -19,31 +17,11 @@ export function ConfirmEmailBanner() {
   const t = useTranslations();
   const pathname = usePathname();
   const { data: user } = useMe({ refetchOnWindowFocus: 'always' });
-  const sending = useSendConfirmation();
-  const { fail, clear } = useFailureToast();
-  const notify = useNotice();
+  const { send, sending } = useSendLink();
 
   // Missing for a few minutes at each deployment that adds it: say nothing.
   if (user?.emailVerified !== false) return null;
   const { email } = user;
-
-  function send() {
-    sending.mutate(undefined, {
-      onSuccess: () => {
-        clear('sendConfirmation');
-        notify(t('ConfirmEmail.sent', { email }));
-      },
-      onError: (error) => {
-        if (isTechnicalError(error)) {
-          fail('sendConfirmation', send);
-          return;
-        }
-        clear('sendConfirmation');
-        const { key, values } = describeError(error);
-        notify(t(key, values));
-      },
-    });
-  }
 
   return (
     <section
@@ -70,8 +48,8 @@ export function ConfirmEmailBanner() {
           variant="ghost"
           size="sm"
           className="text-brand-text"
-          busy={sending.isPending}
-          onClick={send}
+          busy={sending}
+          onClick={() => send(email)}
         >
           {t('ConfirmEmail.send')}
         </Button>

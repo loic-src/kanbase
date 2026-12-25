@@ -84,12 +84,13 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/auth/logout` | signed in | closes the session |
 | `GET` | `/auth/me` | signed in | the current user |
 | `PATCH` | `/auth/me` | signed in | changes the first and last names |
-| `PATCH` | `/auth/email` | signed in, limited | changes the email, given the current password |
+| `PATCH` | `/auth/email` | signed in, limited | asks for a new email, given the current password; it takes effect once confirmed |
 | `PATCH` | `/auth/password` | signed in, limited | changes the password, given the current one |
 | `POST` | `/auth/forgot-password` | public, limited | emails a link to choose a new password; 202 whether the email has an account or not |
 | `POST` | `/auth/reset-password` | public | sets the new password, given the link's token |
 | `POST` | `/auth/email/confirm` | public | confirms an address, given the link's token |
-| `POST` | `/auth/email/confirmation` | signed in, limited | sends a new link to confirm one's address |
+| `POST` | `/auth/email/confirmation` | signed in, limited | sends a new link to confirm one's address, or the new one |
+| `DELETE` | `/auth/email/confirmation` | signed in | cancels a change of email under way |
 | `GET` | `/boards` | signed in | my boards, oldest first |
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
 | `GET` | `/boards/:id` | owner | the whole board: lists, cards (archived included) and checklists, sorted by position |
@@ -127,7 +128,15 @@ Each session also carries the account's session version. Raising that number, as
 
 - *The click in the email is enough.* The page confirms by itself once it runs in a browser; loading its address confirms nothing. A mail scanner that runs pages could therefore confirm an address in its owner's place: a rare case, accepted to spare everyone a second click.
 - *It can be used again until it expires.* Confirming twice changes nothing, and someone who clicks the email again should not read that something went wrong.
-- *It is tied to an address, not only to an account*: after a change of email, the old link confirms nothing.
+- *It is tied to an address, not only to an account*: once an email is replaced, the link sent to the old one confirms nothing.
+
+**Changing one's email.** The new address waits in the `EmailConfirmation` row: a change is under way when that row, not expired, names another address than the account's. The same link and the same page then confirm the address and put it in place, in one transaction.
+
+- *A typo or a stolen session takes nothing away.* The current address keeps signing in and receiving "forgot password" links until the new one is confirmed, and an email warns it of the request. That warning does not quote the new address, which whoever asked for the change chose.
+- *Changing or resetting the password cancels it*, so an owner who takes the account back does not lose it a moment later. The limit: once an intruder who knows the password has confirmed their own address, the owner can no longer undo it alone.
+- *The new address is not reserved.* It is checked at the request (409) and again at the confirmation, where the database's unique constraint decides.
+- *If the link cannot be sent, nothing changes* (503): a previous request stays as it was.
+- *An address never confirmed is replaced at once*, without a warning: it may be mistyped, and belong to a stranger.
 
 Someone can sign up with an address that is not theirs. The email then says to ignore it, and the real owner can take the account over at any time with "Forgot your password?", which closes the sessions already open. Signing up never fails because of the email; past ten sign-ups an hour from one IP, the welcome email is skipped, so that creating accounts cannot use up the day's emails.
 

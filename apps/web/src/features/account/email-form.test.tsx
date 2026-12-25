@@ -16,6 +16,7 @@ const camille: User = {
   id: 'u1',
   email: 'camille@example.com',
   emailVerified: true,
+  pendingEmail: null,
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -50,6 +51,23 @@ describe('EmailForm', () => {
     expect(button().disabled).toBe(true);
   });
 
+  it('says where the link was sent when the change waits for it', async () => {
+    const saved = { ...camille, pendingEmail: 'new@example.com' };
+    api.mockResolvedValue(saved);
+    const { queryClient } = renderIntl(
+      <EmailForm user={camille} onClose={onClose} />,
+    );
+    submit();
+    expect(
+      await screen.findByText(
+        'A link was sent to new@example.com. Your email changes once you open it.',
+      ),
+    ).toBeTruthy();
+    expect(queryClient.getQueryData(ME_KEY)).toEqual(saved);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // An address never confirmed is replaced at once.
   it('changes the email, says so and closes', async () => {
     const saved = { ...camille, email: 'new@example.com' };
     api.mockResolvedValue(saved);

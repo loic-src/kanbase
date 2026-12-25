@@ -12,7 +12,10 @@ import { AccountForm } from './account-form';
 import { useChangeEmail } from './queries';
 import { useAccountSave } from './use-account-save';
 
-/** Changes the email used to sign in; the current password confirms it. */
+/**
+ * Changes the email used to sign in, given the current password. The new one
+ * first has to be confirmed, unless the current one never was.
+ */
 export function EmailForm({
   user,
   onClose,
@@ -33,7 +36,11 @@ export function EmailForm({
     'accountEmail',
     {
       values,
-      saved: t('emailSaved'),
+      // The API online may be older for a few minutes: no pendingEmail yet.
+      saved: ({ pendingEmail }) =>
+        pendingEmail
+          ? t('emailPending', { email: pendingEmail })
+          : t('emailSaved'),
       onSaved: onClose,
       onRefused: ({ status }) => {
         if (status === 403) {

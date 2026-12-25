@@ -26,7 +26,7 @@ export function useAccountSave<Answer, Request>(
   }: {
     /** What the form holds: Retry goes away as soon as it changes. */
     values: unknown;
-    saved: string;
+    saved: string | ((answer: Answer) => string);
     onSaved: () => void;
     onRefused?: (error: ApiError) => boolean;
   },
@@ -41,9 +41,9 @@ export function useAccountSave<Answer, Request>(
   function send(request: Request) {
     hide();
     mutation.mutate(request, {
-      onSuccess: () => {
+      onSuccess: (answer) => {
         clear(id);
-        notify(saved);
+        notify(typeof saved === 'function' ? saved(answer) : saved);
         onSaved();
       },
       onError: (error) => {

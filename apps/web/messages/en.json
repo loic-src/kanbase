@@ -132,6 +132,10 @@
     "email": "Email",
     "newEmail": "New email",
     "emailSaved": "Your email is changed.",
+    "emailPending": "A link was sent to {email}. Your email changes once you open it.",
+    "pendingEmail": "New email to confirm: <email>{address}</email>",
+    "sendLink": "Send the link again",
+    "cancelChange": "Cancel the change",
     "password": "Password",
     "currentPassword": "Current password",
     "newPassword": "New password",
@@ -235,6 +239,7 @@
   "Failures": {
     "accountName": "Your name couldn’t be saved.",
     "accountEmail": "Your email couldn’t be changed.",
+    "emailChangeCancel": "The change of email couldn’t be canceled.",
     "accountPassword": "Your password couldn’t be changed.",
     "cardAdd": "The card couldn’t be added.",
     "listAdd": "The list couldn’t be added.",

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   HttpCode,
   HttpStatus,
   Post,
@@ -49,7 +50,8 @@ export class EmailConfirmationController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiCookieAuth()
   @ApiNoContentResponse({
-    description: 'A new link is sent, unless the address is confirmed',
+    description:
+      'A new link is sent, to the pending email if any, unless nothing is left to confirm',
   })
   @ApiTooManyRequestsResponse({
     description: 'Too many links asked for (see Retry-After)',
@@ -62,5 +64,13 @@ export class EmailConfirmationController {
   ): Promise<void> {
     const wait = await this.confirmation.sendAgain(user, requestLocale(req));
     if (wait !== null) refuseTooMany(res, wait);
+  }
+
+  @Delete('confirmation')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiCookieAuth()
+  @ApiNoContentResponse({ description: 'No change of email is pending' })
+  async cancelChange(@CurrentUser() user: User): Promise<void> {
+    await this.confirmation.cancelChange(user);
   }
 }

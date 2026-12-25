@@ -46,6 +46,11 @@ export interface User {
   email: string;
   /** Whether the user confirmed, by a link, that they receive its emails. */
   emailVerified: boolean;
+  /**
+   * The address that replaces `email` once confirmed by the link sent there;
+   * null when no change is under way.
+   */
+  pendingEmail: string | null;
   /** Trimmed, 50 characters max. Empty for accounts created before names were asked. */
   firstName: string;
   /** Trimmed, 50 characters max. Empty for accounts created before names were asked. */
@@ -119,7 +124,11 @@ export interface UpdateProfileRequest {
   lastName: string;
 }
 
-/** PATCH /auth/email. A wrong current password answers 403. */
+/**
+ * PATCH /auth/email. A wrong current password answers 403. The new email waits
+ * in `pendingEmail`, unless the current one was never confirmed: it is then
+ * replaced at once. DELETE /auth/email/confirmation cancels a pending change.
+ */
 export interface ChangeEmailRequest {
   email: string;
   currentPassword: string;

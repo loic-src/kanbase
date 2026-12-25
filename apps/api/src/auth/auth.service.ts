@@ -84,10 +84,13 @@ export class AuthService {
     }
   }
 
-  /** A new address is not confirmed yet. */
-  async changeEmail(user: User, email: string): Promise<User> {
-    if (email === user.email) return user;
+  /**
+   * At once: for an address never confirmed. Otherwise the new one waits for
+   * its confirmation (EmailConfirmationService.askForChange).
+   */
+  replaceEmail(user: User, email: string): Promise<User> {
     return refuseTakenEmail(
+      // Null already, unless the old one was confirmed at this very moment.
       this.updateCredentials(user, { email, emailVerifiedAt: null }),
     );
   }
@@ -109,14 +112,24 @@ export class AuthService {
     return this.jwt.signAsync(session);
   }
 
-  /** Also cancels a pending "forgot password" link: it was for the old ones. */
+  /**
+   * Also cancels the links sent for the old ones: a "forgot password" link,
+   * and a change of email under way.
+   */
   private async updateCredentials(
     user: User,
     data: Prisma.UserUpdateInput,
   ): Promise<User> {
-    const [updated] = await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: user.id }, data }),
+    const [, , updated] = await this.prisma.$transaction([
       this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
+      this.prisma.emailConfirmation.deleteMany({
+        where: {
+          userId: user.id,
+          // The link to confirm an address that stays keeps working.
+          ...(data.email ? {} : { email: { not: user.email } }),
+        },
+      }),
+      this.prisma.user.update({ where: { id: user.id }, data }),
     ]);
     return updated;
   }

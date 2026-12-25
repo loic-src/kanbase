@@ -132,6 +132,10 @@
     "email": "Email",
     "newEmail": "Nouvel email",
     "emailSaved": "Votre email est modifié.",
+    "emailPending": "Un lien a été envoyé à {email}. Votre email changera quand vous l’ouvrirez.",
+    "pendingEmail": "Nouvel email à confirmer : <email>{address}</email>",
+    "sendLink": "Renvoyer le lien",
+    "cancelChange": "Annuler le changement",
     "password": "Mot de passe",
     "currentPassword": "Mot de passe actuel",
     "newPassword": "Nouveau mot de passe",
@@ -235,6 +239,7 @@
   "Failures": {
     "accountName": "Votre nom n’a pas pu être enregistré.",
     "accountEmail": "Votre email n’a pas pu être modifié.",
+    "emailChangeCancel": "Le changement d’email n’a pas pu être annulé.",
     "accountPassword": "Votre mot de passe n’a pas pu être modifié.",
     "cardAdd": "La carte n’a pas pu être ajoutée.",
     "listAdd": "La liste n’a pas pu être ajoutée.",

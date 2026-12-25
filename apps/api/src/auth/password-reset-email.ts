@@ -8,7 +8,7 @@ const TEXTS = {
     intro:
       'You asked to reset the password of your Kanbase account. Follow the link below to choose a new one.',
     action: 'Choose a new password',
-    expiry: 'This link is valid for one hour and can be used only once.',
+    note: 'This link is valid for one hour and can be used only once.',
     ignore:
       'Didn’t ask for this? Ignore this email: your password won’t change.',
   },
@@ -18,8 +18,7 @@ const TEXTS = {
     intro:
       'Vous avez demandé à réinitialiser le mot de passe de votre compte Kanbase. Suivez le lien ci-dessous pour en choisir un nouveau.',
     action: 'Choisir un nouveau mot de passe',
-    expiry:
-      'Ce lien est valable une heure et ne peut servir qu’une seule fois.',
+    note: 'Ce lien est valable une heure et ne peut servir qu’une seule fois.',
     ignore:
       'Vous n’avez rien demandé ? Ignorez cet email : votre mot de passe ne changera pas.',
   },

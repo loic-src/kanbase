@@ -44,13 +44,17 @@ Each requirement below is written as a user story, followed by the details decid
 Signing up asks for a first name, a last name, an email and a password. The initials of the name are used as the avatar. After signing up, the session is open and the user lands on their (empty) list of boards. A wrong email or password gives the same answer either way, so nobody can find out which emails have an account. Repeated failed sign-ins are blocked for a while (see [Product rules](#product-rules)).
 
 **I confirm my email address.**
-Signing up opens the app at once, and an email welcomes the user with a link to confirm their address, valid for 24 hours. Nothing is blocked in the meantime: a strip above the pages names the address to confirm, with "Send the link again" and "Change it", and goes once it is done. Clicking the link is enough, on any device, signed in or not: the page that opens says the address is confirmed, and still does when opened again later. A new link replaces the previous one. Changing one's email asks to confirm the new one; resetting a forgotten password confirms the address too, since the link was read there. Accounts created before this existed see the strip as well.
+Signing up opens the app at once, and an email welcomes the user with a link to confirm their address, valid for 24 hours. Nothing is blocked in the meantime: a strip above the pages names the address to confirm, with "Send the link again" and "Change it", and goes once it is done. Clicking the link is enough, on any device, signed in or not: the page that opens says the address is confirmed, and still does when opened again later. A new link replaces the previous one. Resetting a forgotten password confirms the address too, since the link was read there. Accounts created before this existed see the strip as well.
 
 **I can change my name, my email and my password.**
-A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar. Changing the password signs out the other devices, as the form says beforehand; the one in use stays signed in.
+A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar.
+
+A new email takes effect once confirmed, by a link sent there and valid for 24 hours. Until then, the current one still signs in, and "My account" shows the new one with "Send the link again" and "Cancel". The current address is told of the request, with a way to reset the password if someone else made it: changing or resetting the password cancels the change. If another account takes the new address in the meantime, the link no longer works. An email never confirmed, perhaps mistyped at sign-up, is replaced at once.
+
+Changing the password signs out the other devices, as the form says beforehand; the one in use stays signed in.
 
 **I can get back in when I forget my password.**
-"Forgot your password?", on the sign-in page, asks for an email and sends a link to choose a new password. The link works once, for one hour, and only the latest one sent works; changing the email or the password from "My account" cancels it too. The message shown is the same whether the email has an account or not. The email is in the language of the page it was asked from. Once the new password is saved, every device is signed out and the user signs in with it, even if failed sign-ins had blocked them. A link that no longer works says so and offers a new one.
+"Forgot your password?", on the sign-in page, asks for an email and sends a link to choose a new password. The link works once, for one hour, and only the latest one sent works; changing the email or the password cancels it too. The message shown is the same whether the email has an account or not. The email is in the language of the page it was asked from. Once the new password is saved, every device is signed out and the user signs in with it, even if failed sign-ins had blocked them. A link that no longer works says so and offers a new one.
 
 **I only ever see my own boards.**
 Another user's board, list or card is treated exactly like one that doesn't exist: the app never reveals that it is there.
@@ -144,7 +148,7 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 **Forgotten passwords**: at most three emails an hour to the same address (past that, the message stays the same but nothing is sent), and ten requests an hour from the same connection (past that, the form says how long to wait).
 
-**Confirmation links**: three an hour for each account, on request or after a change of email; past that, the app says how long to wait. Past ten sign-ups an hour from the same connection, accounts are still created but the welcome email is not sent: the user can ask for it from the app.
+**Confirmation links**: three an hour for each account, changes of email included; past that, the app says how long to wait. Past ten sign-ups an hour from the same connection, accounts are still created but the welcome email is not sent: the user can ask for it from the app.
 
 **Colors**: boards and lists take one of eight colors, always in this order: turquoise, red, orange, violet, blue, green, pink, gray. Free colors are not offered: these eight go together and stay readable in both themes. The colors carry no meaning: not priority, not lateness. Without a choice, a new board takes the color after the last board created, and a new list the color after the last list of its board; after gray comes turquoise again. A new board's three lists are turquoise, red and orange.
 
@@ -180,20 +184,17 @@ Kanbase is available in **French and English**.
   - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52);
   - "My account": change one's name, email and password;
   - forgotten passwords: a link by email to choose a new one (#80), and the other devices signed out when the password changes (#81);
-  - confirming one's email address, with a welcome email.
+  - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
-### Next: a safer change of email
+### Next: sharing boards
 
-- **A new email takes effect once confirmed.** Until then the old one still signs in, so a typo locks no one out, and the old address is told of the request. An address never confirmed is replaced at once, as today.
-
-Then comes sharing boards, which relies on confirmed addresses: an invitation will only show to an account whose address is confirmed.
+Sharing relies on confirmed addresses: an invitation will only show to an account whose address is confirmed.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
 
 ### Later
 
-- Sharing boards and collaboration
 - Real-time updates
 - Attachments
 - A calendar view of due dates

@@ -31,6 +31,7 @@ export type FailureId =
   | 'boardDelete'
   | 'accountName'
   | 'accountEmail'
+  | 'emailChangeCancel'
   | 'accountPassword'
   | 'login'
   | 'signOut'
