@@ -146,7 +146,8 @@ describe('Invitations of a board (e2e)', () => {
 
       const answers = await Promise.all(to.map((email) => invite(email)));
 
-      expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+      const statuses = answers.map(({ status }) => status);
+    expect(statuses.sort((a, b) => a - b)).toEqual([201, 409]);
       expect(mailer.sent).toHaveLength(1);
       expect(await list()).toHaveLength(taken + 1);
     },
