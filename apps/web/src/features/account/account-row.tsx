@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 import { Button } from '../../components/ui/button';
 
 /** One line of the account page: its value and "Edit", or its form. */
@@ -10,7 +10,9 @@ export function AccountRow({
   editDisabled,
   focusEdit,
   onEdit,
+  editRef,
   form,
+  children,
 }: {
   title: string;
   value: ReactNode;
@@ -21,8 +23,11 @@ export function AccountRow({
   /** The form was just closed: the focus comes back to "Edit". */
   focusEdit: boolean;
   onEdit: () => void;
+  editRef?: Ref<HTMLButtonElement>;
   /** Takes the value's place while the row is open. */
   form: ReactNode;
+  /** Under the value, when there is more to say. */
+  children?: ReactNode;
 }) {
   const titleId = useId();
   return (
@@ -37,17 +42,21 @@ export function AccountRow({
         {title}
       </h2>
       {form ?? (
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="min-w-0 flex-1 truncate text-sm/7">{value}</span>
-          <Button
-            size="sm"
-            aria-label={editLabel}
-            disabled={editDisabled}
-            autoFocus={focusEdit}
-            onClick={onEdit}
-          >
-            {editText}
-          </Button>
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="min-w-0 flex-1 truncate text-sm/7">{value}</span>
+            <Button
+              ref={editRef}
+              size="sm"
+              aria-label={editLabel}
+              disabled={editDisabled}
+              autoFocus={focusEdit}
+              onClick={onEdit}
+            >
+              {editText}
+            </Button>
+          </div>
+          {children}
         </div>
       )}
     </section>

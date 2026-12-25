@@ -34,10 +34,26 @@ export const useUpdateProfile = () =>
 export const useChangeEmail = () =>
   useUserChange<ChangeEmailRequest>('/auth/email');
 
+/**
+ * Keeps the current email. Pending until the account is read again. Without
+ * ACCOUNT_CHANGE, which disables "Edit": the focus goes there afterwards.
+ */
+export function useCancelEmailChange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<void>('/auth/email/confirmation', { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
+  });
+}
+
+/** Also cancels a change of email under way: the account is read again. */
 export function useChangePassword() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ACCOUNT_CHANGE,
     mutationFn: (request: ChangePasswordRequest) =>
       apiFetch<void>('/auth/password', { method: 'PATCH', body: request }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ME_KEY }),
   });
 }

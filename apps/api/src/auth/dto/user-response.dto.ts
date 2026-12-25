@@ -13,6 +13,13 @@ export class UserResponseDto implements SharedUser {
   emailVerified: boolean;
 
   @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Replaces the email once confirmed; null when none waits.',
+  })
+  pendingEmail: string | null;
+
+  @ApiProperty({
     example: 'Ada',
     description: 'Empty for accounts created before names were asked.',
   })
@@ -28,11 +35,12 @@ export class UserResponseDto implements SharedUser {
   createdAt: string;
 
   /** Keeps passwordHash out of every response. */
-  static from(user: User): UserResponseDto {
+  static from(user: User, pendingEmail: string | null): UserResponseDto {
     return {
       id: user.id,
       email: user.email,
       emailVerified: user.emailVerifiedAt !== null,
+      pendingEmail,
       firstName: user.firstName,
       lastName: user.lastName,
       createdAt: user.createdAt.toISOString(),

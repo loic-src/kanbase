@@ -1,7 +1,7 @@
 import type { User } from '@kanbase/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch } from '../../lib/api';
+import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { ME_KEY } from '../auth/session';
 import { AccountPage } from './account-page';
@@ -16,6 +16,7 @@ const camille: User = {
   id: 'u1',
   email: 'camille@example.com',
   emailVerified: true,
+  pendingEmail: null,
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -47,6 +48,55 @@ describe('AccountPage', () => {
   it('says when an account has no name yet', () => {
     open({ ...camille, firstName: '', lastName: '' });
     expect(row('Name').getByText('Not set')).toBeTruthy();
+  });
+
+  describe('with a new email to confirm', () => {
+    const waiting = { ...camille, pendingEmail: 'new@example.com' };
+    const press = (name: string) =>
+      fireEvent.click(row('Email').getByRole('button', { name }));
+
+    it('shows it under the current one, and sends its link again', async () => {
+      api.mockResolvedValue(null);
+      open(waiting);
+      expect(row('Email').getByText('camille@example.com')).toBeTruthy();
+      expect(row('Email').getByText('new@example.com')).toBeTruthy();
+
+      press('Send the link again');
+
+      expect(
+        await screen.findByText('A link was sent to new@example.com.'),
+      ).toBeTruthy();
+      expect(api).toHaveBeenCalledWith('/auth/email/confirmation', {
+        method: 'POST',
+      });
+    });
+
+    it('cancels the change', async () => {
+      api.mockImplementation((path) =>
+        Promise.resolve(path === '/auth/me' ? camille : null),
+      );
+      open(waiting);
+
+      press('Cancel the change');
+
+      await waitFor(() =>
+        expect(row('Email').queryByText('new@example.com')).toBeNull(),
+      );
+      expect(api).toHaveBeenCalledWith('/auth/email/confirmation', {
+        method: 'DELETE',
+      });
+      await waitFor(() => expect(document.activeElement).toBe(edit('email')));
+    });
+
+    it('keeps it and offers to retry when canceling fails', async () => {
+      api.mockRejectedValue(new ApiError(503, undefined));
+      open(waiting);
+
+      press('Cancel the change');
+
+      await screen.findByText('The change of email couldn’t be canceled.');
+      expect(row('Email').getByText('new@example.com')).toBeTruthy();
+    });
   });
 
   it('opens one row at a time, ready to type', () => {

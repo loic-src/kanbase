@@ -77,6 +77,13 @@ export class PasswordResetService {
         where: valid,
       });
       if (count === 0) throw refused();
+      const { email } = await tx.user.findUniqueOrThrow({
+        where: { id: pending.userId },
+      });
+      // A change of email under way may be what the owner is defending from.
+      await tx.emailConfirmation.deleteMany({
+        where: { userId: pending.userId, email: { not: email } },
+      });
       return tx.user.update({
         where: { id: pending.userId },
         data: {

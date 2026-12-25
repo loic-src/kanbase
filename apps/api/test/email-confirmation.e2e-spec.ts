@@ -195,30 +195,278 @@ describe('Email confirmation (e2e)', () => {
   });
 
   describe('changing the email', () => {
-    it('has the new address to confirm, by a link sent there', async () => {
+    const NEW = 'new@example.com';
+
+    const login = (address: string, password = PASSWORD) =>
+      request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ email: address, password });
+
+    const cancel = (agent: TestAgent) =>
+      agent.delete('/auth/email/confirmation');
+
+    const me = async (agent: TestAgent) =>
+      (await agent.get('/auth/me').expect(200)).body as Record<string, unknown>;
+
+    /** An account whose address is confirmed: one email sent so far. */
+    async function confirmedAccount() {
+      const agent = await signUp(app, EMAIL);
+      await confirm(tokenIn(await email(1))).expect(200);
+      return agent;
+    }
+
+    /** Asks for the change, and returns the token sent to the new address. */
+    async function askForChange(agent: TestAgent, address = NEW) {
+      await changeEmail(agent, address).expect(200);
+      return tokenIn(mailer.sent.findLast(({ to }) => to === address)!);
+    }
+
+    it('waits for the new address to be confirmed', async () => {
+      const ada = await confirmedAccount();
+
+      const res = await changeEmail(ada, ' New@example.com ').expect(200);
+
+      const pending = { email: EMAIL, emailVerified: true, pendingEmail: NEW };
+      expect(res.body).toMatchObject(pending);
+      expect(await me(ada)).toMatchObject(pending);
+      await login(NEW).expect(401);
+      await login(EMAIL).expect(200);
+
+      const token = tokenIn(mailer.sent.find(({ to }) => to === NEW)!);
+      const answer = await confirm(token).expect(200);
+
+      expect(answer.body).toEqual({ email: NEW });
+      expect(await me(ada)).toMatchObject({
+        email: NEW,
+        emailVerified: true,
+        pendingEmail: null,
+      });
+      await login(EMAIL).expect(401);
+      await login(NEW).expect(200);
+      // Opened again, as for a first confirmation.
+      await confirm(token).expect(200);
+    });
+
+    it('warns the current address, without quoting the new one', async () => {
+      const ada = await confirmedAccount();
+      await askForChange(ada);
+
+      const warning = await email(3);
+
+      expect(warning.to).toBe(EMAIL);
+      expect(warning.subject).toBe('Your Kanbase email is about to change');
+      expect(warning.text).toContain('http://localhost:3001/forgot-password');
+      expect(warning.text + warning.html).not.toContain(NEW);
+    });
+
+    it('confirms once for two clicks at the same time', async () => {
+      const ada = await confirmedAccount();
+      const token = await askForChange(ada);
+
+      const answers = await Promise.all([confirm(token), confirm(token)]);
+
+      expect(answers.map((res) => res.status)).toEqual([200, 200]);
+      expect((await me(ada)).email).toBe(NEW);
+    });
+
+    it('sends the link again to the new address', async () => {
+      const ada = await confirmedAccount();
+      const first = await askForChange(ada);
+      await email(3);
+
+      await resend(ada).expect(204);
+
+      const mail = await email(4);
+      expect(mail.to).toBe(NEW);
+      await confirm(first).expect(400);
+      await confirm(tokenIn(mail)).expect(200);
+      expect((await me(ada)).email).toBe(NEW);
+    });
+
+    it('keeps only the latest of two changes', async () => {
+      const ada = await confirmedAccount();
+      const first = await askForChange(ada, 'typo@example.com');
+      const second = await askForChange(ada);
+
+      await confirm(first).expect(400);
+      await confirm(second).expect(200);
+      expect((await me(ada)).email).toBe(NEW);
+    });
+
+    it('forgets a change left unconfirmed for a day', async () => {
+      const ada = await confirmedAccount();
+      const token = await askForChange(ada);
+      await app.get(PrismaService).emailConfirmation.updateMany({
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+
+      expect(await me(ada)).toMatchObject({ email: EMAIL, pendingEmail: null });
+      await confirm(token).expect(400);
+    });
+
+    it('refuses the link when another account took the address since', async () => {
+      const ada = await confirmedAccount();
+      const token = await askForChange(ada);
+      const grace = await signUp(app, NEW);
+
+      await confirm(token).expect(400);
+
+      expect((await me(ada)).email).toBe(EMAIL);
+      expect(await me(grace)).toMatchObject({
+        email: NEW,
+        emailVerified: false,
+      });
+    });
+
+    it('is canceled by its owner only', async () => {
+      const ada = await confirmedAccount();
+      const token = await askForChange(ada);
+      const grace = await signUp(app, 'grace@example.com');
+
+      await request(app.getHttpServer())
+        .delete('/auth/email/confirmation')
+        .expect(401);
+      await cancel(grace).expect(204);
+      expect((await me(ada)).pendingEmail).toBe(NEW);
+
+      await cancel(ada).expect(204);
+      expect((await me(ada)).pendingEmail).toBeNull();
+      await confirm(token).expect(400);
+      expect((await me(ada)).email).toBe(EMAIL);
+    });
+
+    it('canceling leaves the link of a first confirmation', async () => {
+      const ada = await signUp(app, EMAIL);
+      await cancel(ada).expect(204);
+
+      await confirm(tokenIn(await email(1))).expect(200);
+    });
+
+    // Someone who got into the account must not keep it that way.
+    it('is canceled by changing the password', async () => {
+      const ada = await confirmedAccount();
+      const token = await askForChange(ada);
+
+      await ada
+        .patch('/auth/password')
+        .send({ currentPassword: PASSWORD, newPassword: 'battery-staple' })
+        .expect(204);
+
+      expect((await me(ada)).pendingEmail).toBeNull();
+      await confirm(token).expect(400);
+    });
+
+    it('is canceled by resetting the password', async () => {
+      const ada = await confirmedAccount();
+      const token = await askForChange(ada);
+      await email(3);
+      await request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ email: EMAIL })
+        .expect(202);
+      const link = /reset-password#token=([\w-]+)/.exec((await email(4)).text)!;
+
+      await request(app.getHttpServer())
+        .post('/auth/reset-password')
+        .send({ token: link[1], password: 'battery-staple' })
+        .expect(204);
+
+      await confirm(token).expect(400);
+      await login(EMAIL, 'battery-staple').expect(200);
+    });
+
+    it('cancels a "forgot password" link once it takes effect', async () => {
+      const ada = await confirmedAccount();
+      await request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ email: EMAIL })
+        .expect(202);
+      const link = /reset-password#token=([\w-]+)/.exec((await email(2)).text)!;
+      await confirm(await askForChange(ada)).expect(200);
+
+      await request(app.getHttpServer())
+        .post('/auth/reset-password')
+        .send({ token: link[1], password: 'battery-staple' })
+        .expect(400);
+    });
+
+    it('answers 409 for an address already used, writing to no one', async () => {
+      const ada = await confirmedAccount();
+      await signUp(app, 'grace@example.com');
+      await email(2);
+
+      await changeEmail(ada, 'grace@example.com').expect(409);
+
+      expect((await me(ada)).pendingEmail).toBeNull();
+      expect(mailer.sent).toHaveLength(2);
+    });
+
+    it('changes nothing when the email could not leave', async () => {
+      const ada = await confirmedAccount();
+      const first = await askForChange(ada);
+      await email(3);
+
+      mailer.send = () => Promise.reject(new Error('Resend answered 500'));
+      await changeEmail(ada, 'other@example.com').expect(503);
+      mailer.available = false;
+      await changeEmail(ada, 'other@example.com').expect(503);
+
+      expect((await me(ada)).pendingEmail).toBe(NEW);
+      await confirm(first).expect(200);
+    });
+
+    it('counts in the 3 links an hour', async () => {
+      const ada = await confirmedAccount();
+      await askForChange(ada);
+      for (let i = 0; i < 2; i++) await resend(ada).expect(204);
+
+      const res = await changeEmail(ada, 'other@example.com').expect(429);
+
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      expect((await me(ada)).pendingEmail).toBe(NEW);
+    });
+
+    it('replaces at once an address never confirmed, without warning it', async () => {
       const ada = await signUp(app, EMAIL);
       const first = tokenIn(await email(1));
-      await confirm(first).expect(200);
 
-      const res = await changeEmail(ada, 'new@example.com').expect(200);
+      const res = await changeEmail(ada, NEW).expect(200);
 
-      expect(res.body).toMatchObject({ emailVerified: false });
+      expect(res.body).toMatchObject({
+        email: NEW,
+        emailVerified: false,
+        pendingEmail: null,
+      });
       const mail = await email(2);
-      expect(mail.to).toBe('new@example.com');
-      // The old address's link says nothing about the new one.
+      expect(mail.to).toBe(NEW);
+      // The first address's link says nothing about the new one.
       await confirm(first).expect(400);
-      expect(await verified(ada)).toBe(false);
+      expect(await me(ada)).toMatchObject({ email: NEW, emailVerified: false });
       await confirm(tokenIn(mail)).expect(200);
       expect(await verified(ada)).toBe(true);
+      expect(mailer.sent).toHaveLength(2);
+    });
+
+    it('never goes back to a replaced address, even with no new link', async () => {
+      const ada = await signUp(app, EMAIL);
+      const first = tokenIn(await email(1));
+      mailer.available = false;
+      await changeEmail(ada, NEW).expect(200);
+
+      await confirm(first).expect(400);
+
+      expect(await me(ada)).toMatchObject({ email: NEW, pendingEmail: null });
     });
 
     it('keeps the address confirmed when it stays the same', async () => {
-      const ada = await signUp(app, EMAIL);
-      await confirm(tokenIn(await email(1))).expect(200);
+      const ada = await confirmedAccount();
 
       const res = await changeEmail(ada, ' ADA@example.com ').expect(200);
 
-      expect(res.body).toMatchObject({ emailVerified: true });
+      expect(res.body).toMatchObject({
+        emailVerified: true,
+        pendingEmail: null,
+      });
       expect(mailer.sent).toHaveLength(1);
     });
   });

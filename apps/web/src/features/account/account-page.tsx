@@ -2,7 +2,7 @@
 
 import { useIsMutating } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../../components/ui/avatar';
 import { ApiError } from '../../lib/api';
 import { RequestAlert } from '../auth/form-errors';
@@ -12,6 +12,7 @@ import { EmailForm } from './email-form';
 import { displayName, initials } from './initials';
 import { PasswordForm } from './password-form';
 import { ProfileForm } from './profile-form';
+import { PendingEmail } from './pending-email';
 import { ACCOUNT_CHANGE } from './queries';
 
 type Row = 'name' | 'email' | 'password';
@@ -22,6 +23,7 @@ export function AccountPage() {
   const { data: user, error } = useMe();
   const [open, setOpen] = useState<Row | null>(null);
   const [justClosed, setJustClosed] = useState<Row | null>(null);
+  const editEmail = useRef<HTMLButtonElement>(null);
   const saving = useIsMutating({ mutationKey: ACCOUNT_CHANGE }) > 0;
 
   if (!user) {
@@ -99,7 +101,15 @@ export function AccountPage() {
               <EmailForm user={user} onClose={close} />,
             )}
             value={user.email}
-          />
+            editRef={editEmail}
+          >
+            {user.pendingEmail && (
+              <PendingEmail
+                email={user.pendingEmail}
+                onCanceled={() => editEmail.current?.focus()}
+              />
+            )}
+          </AccountRow>
           <AccountRow
             {...row(
               'password',

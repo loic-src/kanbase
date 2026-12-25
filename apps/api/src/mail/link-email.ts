@@ -8,7 +8,9 @@ export interface LinkEmailTexts {
   intro: string;
   /** The button. */
   action: string;
-  expiry: string;
+  /** Under the button. */
+  note: string;
+  /** Last, muted. */
   ignore: string;
 }
 
@@ -28,7 +30,7 @@ export function linkEmail(
   return {
     to,
     subject: t.subject,
-    text: [t.hello, t.intro, `${t.action}\n${link}`, t.expiry, t.ignore].join(
+    text: [t.hello, t.intro, `${t.action}\n${link}`, t.note, t.ignore].join(
       '\n\n',
     ),
     html: `<!doctype html>
@@ -45,7 +47,7 @@ export function linkEmail(
                 <p style="margin:0 0 16px">${t.hello}</p>
                 <p style="margin:0 0 24px">${t.intro}</p>
                 <p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#028190;color:#ffffff;font-weight:bold;text-decoration:none">${t.action}</a></p>
-                <p style="margin:0 0 8px">${t.expiry}</p>
+                <p style="margin:0 0 8px">${t.note}</p>
                 <p style="margin:0;color:#5b5c63">${t.ignore}</p>
               </td>
             </tr>

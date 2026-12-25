@@ -22,6 +22,7 @@ const camille: User = {
   id: 'u1',
   email: 'camille.martin@example.com',
   emailVerified: true,
+  pendingEmail: null,
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
