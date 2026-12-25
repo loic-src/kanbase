@@ -35,6 +35,10 @@ export function isMissingBoard(error: unknown): boolean {
   );
 }
 
+/** A list to delete only if empty has cards. */
+export const hasCards = (error: unknown) =>
+  error instanceof ApiError && error.status === 409;
+
 /**
  * Loads the board again once a change is saved (the promise settles when
  * it shows), or when the API says the list is gone (404: changed elsewhere).
@@ -80,15 +84,33 @@ export function useUpdateList(boardId: string) {
   });
 }
 
-/** Deletes a list with its cards. One already gone (404) counts as deleted. */
+/**
+ * Deletes a list with its cards. One already gone (404) counts as deleted.
+ * `onlyIfEmpty`: refused (409) if cards were added elsewhere; the board is
+ * loaded again before it fails.
+ */
 export function useDeleteList(boardId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({
+      id,
+      onlyIfEmpty = false,
+    }: {
+      id: string;
+      onlyIfEmpty?: boolean;
+    }) => {
       try {
-        await apiFetch<void>(`/lists/${id}`, { method: 'DELETE' });
+        const query = onlyIfEmpty ? '?onlyIfEmpty=true' : '';
+        await apiFetch<void>(`/lists/${id}${query}`, { method: 'DELETE' });
       } catch (error) {
-        if (!(error instanceof ApiError && error.status === 404)) throw error;
+        if (!(error instanceof ApiError && error.status === 404)) {
+          if (hasCards(error))
+            await queryClient.invalidateQueries({
+              queryKey: boardKey(boardId),
+              exact: true,
+            });
+          throw error;
+        }
       }
     },
     ...boardRefresh(queryClient, boardId),

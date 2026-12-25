@@ -11,6 +11,7 @@ import {
   IsISO8601,
   IsOptional,
   IsUUID,
+  ValidateBy,
 } from 'class-validator';
 import { Omittable } from '../../common/omittable.decorator.js';
 import { PositionField } from '../../common/position-field.decorator.js';
@@ -63,6 +64,14 @@ export class UpdateCardDto implements UpdateCardRequest {
   })
   @IsOptional()
   @IsISO8601({ strict: true })
+  @ValidateBy({
+    name: 'readableDate',
+    validator: {
+      // ISO 8601 also writes dates by week or without dashes: Date does not.
+      validate: (value) => !Number.isNaN(Date.parse(String(value))),
+      defaultMessage: () => 'dueDate must be a date such as 2026-12-25',
+    },
+  })
   dueDate?: string | null;
 
   @PositionField()

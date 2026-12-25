@@ -302,9 +302,42 @@ describe('Cards (e2e)', () => {
       expect(await cardTitles(0, grace, graceBoard.id)).toEqual(['Secret']);
     });
 
+    // Half an emoji, pasted from a program that cut it: saved all the same.
+    it('replaces the characters of a description the database refuses', async () => {
+      const card = await createCard(board.lists[0].id, 'Card');
+
+      const res = await ada
+        .patch(`/cards/${card.id}`)
+        .send({
+          description: doc({ type: 'text', text: 'a\ud83d b\u0000 🎄' }),
+        })
+        .expect(200);
+
+      expect(res.body.description).toEqual(
+        doc({ type: 'text', text: 'a\ufffd b\ufffd 🎄' }),
+      );
+    });
+
+    it('accepts a description of many short lines', async () => {
+      const card = await createCard(board.lists[0].id, 'Card');
+      const line = {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'éé' }],
+      };
+      const description = {
+        type: 'doc',
+        content: Array.from({ length: 5000 }, () => line),
+      };
+
+      await ada.patch(`/cards/${card.id}`).send({ description }).expect(200);
+    });
+
     it.each([
       ['an unknown priority', { priority: 'URGENT' }],
       ['a due date that is not a date', { dueDate: 'tomorrow' }],
+      ['a due date written without dashes', { dueDate: '20261225' }],
+      ['a due date given by its week', { dueDate: '2026-W10' }],
+      ['a due date in year 0', { dueDate: '0000-01-01' }],
       ['a null title', { title: null }],
       ['a null archived flag', { archived: null }],
       ['a non-boolean archived flag', { archived: 'yes' }],

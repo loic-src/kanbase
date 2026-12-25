@@ -5,14 +5,18 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseBoolPipe,
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiNoContentResponse,
   ApiNotFoundResponse,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -44,7 +48,18 @@ export class ListsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
-  remove(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
-    return this.lists.remove(user.id, id);
+  @ApiQuery({
+    name: 'onlyIfEmpty',
+    required: false,
+    description: 'Refuse (409) a list that has cards, archived ones included.',
+  })
+  @ApiConflictResponse({ description: 'The list has cards (onlyIfEmpty)' })
+  remove(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('onlyIfEmpty', new ParseBoolPipe({ optional: true }))
+    onlyIfEmpty?: boolean,
+  ) {
+    return this.lists.remove(user.id, id, onlyIfEmpty);
   }
 }

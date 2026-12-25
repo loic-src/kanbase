@@ -5,7 +5,22 @@ import {
   RICH_TEXT_JSON_MAX,
   richTextProblem,
 } from '@kanbase/shared';
+import { Transform } from 'class-transformer';
 import { IsOptional, ValidateBy } from 'class-validator';
+
+/**
+ * PostgreSQL refuses two things in a JSON text: the NUL character, and half
+ * an emoji, which a paste can bring in. Replaced by the usual "\ufffd" rather
+ * than refused: the user could not find what to correct.
+ */
+const storable = (value: unknown): unknown =>
+  value === undefined
+    ? undefined
+    : JSON.parse(JSON.stringify(value), (_key, part: unknown) =>
+        typeof part === 'string'
+          ? part.replace(/\0|\p{Surrogate}/gu, '\ufffd')
+          : part,
+      );
 
 const EXAMPLE = {
   type: 'doc',
@@ -35,6 +50,7 @@ export const RichTextField = () =>
         `A Tiptap document; null clears it. Nodes: paragraph, heading (level 1-6), bulletList, orderedList, listItem, blockquote, codeBlock, horizontalRule, hardBreak, text. ` +
         `Marks: bold, italic, strike, code, link (http, https or mailto). At most ${DESCRIPTION_MAX} characters of text and ${RICH_TEXT_JSON_MAX} of JSON; never empty.`,
     }),
+    Transform(({ value }: { value: unknown }) => storable(value)),
     IsOptional(),
     ValidateBy({
       name: 'richText',

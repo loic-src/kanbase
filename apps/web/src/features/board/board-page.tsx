@@ -30,7 +30,13 @@ import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
 import { movedPosition } from './position';
-import { useBoard, useChangeList, useDeleteList, useMoveList } from './queries';
+import {
+  hasCards,
+  useBoard,
+  useChangeList,
+  useDeleteList,
+  useMoveList,
+} from './queries';
 import { boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
@@ -129,6 +135,11 @@ export function BoardPage({ id }: { id: string }) {
   // The list whose deletion is being confirmed (kept while it fades out).
   const [removing, setRemoving] = useState<DeletedList>();
   const [removeOpen, setRemoveOpen] = useState(false);
+  // For an answer that comes late: is a deletion being confirmed by now?
+  const confirming = useRef(false);
+  useEffect(() => {
+    confirming.current = removeOpen;
+  }, [removeOpen]);
   const deleteList = useDeleteList(id);
   const opener = useRef<HTMLButtonElement | null>(null);
   // Where the focus goes when the button that opened a dialog is gone
@@ -264,9 +275,24 @@ export function BoardPage({ id }: { id: string }) {
       return true;
     }
     const send = () =>
-      deleteList.mutateAsync(list.id).then(
+      deleteList.mutateAsync({ id: list.id, onlyIfEmpty: true }).then(
         () => clear('listDelete'),
-        () => fail('listDelete', () => void send()),
+        (reason: unknown) => {
+          const current = queryClient
+            .getQueryData<BoardDetail>(boardKey(id))
+            ?.lists.find(({ id: listId }) => listId === list.id);
+          // Cards were added elsewhere: ask, now that the page shows them.
+          // Never in place of another list's question, under the cursor.
+          if (
+            hasCards(reason) &&
+            current?.cards.length &&
+            !confirming.current
+          ) {
+            clear('listDelete');
+            setRemoving(current);
+            setRemoveOpen(true);
+          } else fail('listDelete', () => void send());
+        },
       );
     void send();
     return false;

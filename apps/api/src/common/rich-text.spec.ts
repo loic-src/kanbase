@@ -57,6 +57,16 @@ describe('richTextProblem', () => {
     expect(richTextProblem(FULL)).toBeNull();
   });
 
+  it('accepts 10 000 characters in lines of one', () => {
+    const lines = Array.from({ length: 10000 }, () => ({
+      type: 'listItem',
+      content: [paragraph(text('a'))],
+    }));
+    expect(
+      richTextProblem(doc({ type: 'bulletList', content: lines })),
+    ).toBeNull();
+  });
+
   it.each([
     ['a root that is not a doc', paragraph(text('a'))],
     ['a string (Markdown)', '## Title'],
@@ -77,13 +87,33 @@ describe('richTextProblem', () => {
       ),
     ],
     ['a document 21 levels deep', doc(nested(20))],
+    // Names every object has.
+    ['a node named toString', doc({ type: 'toString', content: [text('a')] })],
+    [
+      'a mark named hasOwnProperty',
+      doc(
+        paragraph(
+          text('a', [{ type: 'hasOwnProperty', attrs: { href: 'x' } }]),
+        ),
+      ),
+    ],
+    [
+      'an attribute named constructor',
+      doc({ type: 'heading', attrs: { constructor: 1 }, content: [text('a')] }),
+    ],
     ['more than 10 000 characters', doc(paragraph(text('x'.repeat(10001))))],
     ['a document without text', doc(paragraph())],
     [
-      'more than 100 000 characters of JSON',
+      'more than 1 000 000 characters of JSON',
       doc(
-        ...Array.from({ length: 4000 }, () =>
-          paragraph(text('a', [{ type: 'bold' }, { type: 'italic' }])),
+        ...Array.from({ length: 9999 }, () =>
+          paragraph(
+            text('a', [
+              { type: 'bold' },
+              { type: 'italic' },
+              { type: 'strike' },
+            ]),
+          ),
         ),
       ),
     ],

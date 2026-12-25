@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CardsService } from '../cards/cards.service.js';
 import { positionAfter } from '../common/position.js';
+import { lockParent, makeRoom } from '../common/siblings.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   CreateChecklistItemDto,
@@ -20,21 +21,39 @@ export class ChecklistService {
     { text, position }: CreateChecklistItemDto,
   ) {
     await this.cards.findOwned(userId, cardId);
-    if (position === undefined) {
-      const last = await this.prisma.checklistItem.aggregate({
+    return this.prisma.$transaction(async (tx) => {
+      await lockParent(tx, 'checklistItem', cardId);
+      const last = await tx.checklistItem.aggregate({
         where: { cardId },
         _max: { position: true },
       });
-      position = positionAfter(last._max.position);
-    }
-    return this.prisma.checklistItem.create({
-      data: { cardId, text, position },
+      const { id } = await tx.checklistItem.create({
+        data: {
+          cardId,
+          text,
+          position: position ?? positionAfter(last._max.position),
+        },
+      });
+      if (position !== undefined)
+        await makeRoom(tx, 'checklistItem', cardId, position);
+      return tx.checklistItem.findUniqueOrThrow({ where: { id } });
     });
   }
 
   async update(userId: string, id: string, data: UpdateChecklistItemDto) {
     await this.assertOwned(userId, id);
-    return this.prisma.checklistItem.update({ where: { id }, data });
+    const { position } = data;
+    if (position === undefined)
+      return this.prisma.checklistItem.update({ where: { id }, data });
+    return this.prisma.$transaction(async (tx) => {
+      const { cardId } = await tx.checklistItem.findUniqueOrThrow({
+        where: { id },
+      });
+      await lockParent(tx, 'checklistItem', cardId);
+      await tx.checklistItem.update({ where: { id }, data });
+      await makeRoom(tx, 'checklistItem', cardId, position);
+      return tx.checklistItem.findUniqueOrThrow({ where: { id } });
+    });
   }
 
   async remove(userId: string, id: string): Promise<void> {

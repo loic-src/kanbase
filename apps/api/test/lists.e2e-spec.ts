@@ -279,6 +279,20 @@ describe('Lists (e2e)', () => {
       ]);
     });
 
+    it('keeps a list believed empty that has cards, when asked to', async () => {
+      const [todo, doing] = board.lists;
+      await ada
+        .post('/cards')
+        .send({ listId: todo!.id, title: 'Added on the phone' })
+        .expect(201);
+
+      await ada.delete(`/lists/${todo!.id}?onlyIfEmpty=true`).expect(409);
+      await ada.delete(`/lists/${doing!.id}?onlyIfEmpty=true`).expect(204);
+
+      const { lists } = await getBoard(ada, board.id);
+      expect(lists.map(({ cards }) => cards.length)).toEqual([1, 0]);
+    });
+
     it("returns 404 for another user's list and keeps it", async () => {
       const graceBoard = await createBoard(grace);
 
