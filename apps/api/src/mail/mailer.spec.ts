@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { validateEnv } from '../config/env.js';
-import { createMailer } from './mailer.js';
+import { createMailer, MailTimeout } from './mailer.js';
 
 const required = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
@@ -81,6 +81,14 @@ describe('createMailer', () => {
     await expect(createMailer(validateEnv(withKey)).send(mail)).rejects.toThrow(
       /^Resend answered 403 \(validation_error\)$/,
     );
+  });
+
+  it('tells a missing answer from a refusal: the email may have left', async () => {
+    fetchMock.mockRejectedValue(new DOMException('Too long', 'TimeoutError'));
+
+    await expect(
+      createMailer(validateEnv(withKey)).send(mail),
+    ).rejects.toBeInstanceOf(MailTimeout);
   });
 
   it('shows the email in the console in development without a key', async () => {

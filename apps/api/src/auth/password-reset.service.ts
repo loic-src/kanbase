@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Locale } from '@kanbase/shared';
 import { Env } from '../config/env.js';
 import type { User } from '../generated/prisma/client.js';
-import { Mailer } from '../mail/mailer.js';
+import { Mailer, MailTimeout } from '../mail/mailer.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword } from './auth.service.js';
 import { hashToken, linkTo, newLinkToken } from './link-token.js';
@@ -31,6 +31,14 @@ export class PasswordResetService {
   }
 
   /**
+   * After a new password canceled the links already sent: whoever changed it
+   * must not have used up the emails the owner needs to come back.
+   */
+  countAfresh(email: string): void {
+    this.perEmail.reset(email);
+  }
+
+  /**
    * Emails a link, if the address has an account and has not had too many.
    * Never throws nor tells what happened: it runs after the answer, which
    * must not depend on it.
@@ -38,27 +46,54 @@ export class PasswordResetService {
   async sendLink(email: string, locale: Locale): Promise<void> {
     if (this.perEmail.take(email) !== null) return;
     try {
-      const user = await this.prisma.user.findUnique({ where: { email } });
-      if (!user) return;
-      const { token, row } = newLinkToken(LINK_TTL_MS);
-      const stored = await this.prisma.$transaction(async (tx) => {
-        // Replaced meanwhile: the old address must not get a working link.
-        if ((await lockUser(tx, user.id)).email !== email) return false;
-        await tx.passwordResetToken.upsert({
-          where: { userId: user.id },
-          create: { userId: user.id, ...row },
-          update: row,
-        });
-        return true;
+      await this.deliver(email, locale);
+    } catch (error) {
+      this.perEmail.giveBack(email);
+      this.logger.error(
+        `Password reset email not sent: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+    }
+  }
+
+  /** If the email cannot leave, the previous link works again. */
+  private async deliver(email: string, locale: Locale): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) return;
+    const userId = user.id;
+    const { token, row } = newLinkToken(LINK_TTL_MS);
+    const stored = await this.prisma.$transaction(async (tx) => {
+      // Replaced meanwhile: the old address must not get a working link.
+      if ((await lockUser(tx, userId)).email !== email) return null;
+      const before = await tx.passwordResetToken.findUnique({
+        where: { userId },
       });
-      if (!stored) return;
+      await tx.passwordResetToken.upsert({
+        where: { userId },
+        create: { userId, ...row },
+        update: row,
+      });
+      return { before };
+    });
+    if (!stored) return;
+    try {
       const origin = this.config.get('CORS_ORIGIN', { infer: true });
       const url = linkTo(origin, '/reset-password', token);
       await this.mailer.send(passwordResetEmail(email, locale, url));
     } catch (error) {
-      this.logger.error(
-        `Password reset email not sent: ${error instanceof Error ? error.message : 'unknown error'}`,
-      );
+      // It may still arrive: its link must work, and it counts.
+      if (error instanceof MailTimeout) {
+        this.logger.error(`Password reset email: ${error.message}`);
+        return;
+      }
+      // Its own row only: another request may have replaced it since.
+      const own = { userId, tokenHash: row.tokenHash };
+      if (stored.before)
+        await this.prisma.passwordResetToken.updateMany({
+          where: own,
+          data: stored.before,
+        });
+      else await this.prisma.passwordResetToken.deleteMany({ where: own });
+      throw error;
     }
   }
 

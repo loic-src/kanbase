@@ -115,6 +115,10 @@ describe('Auth (e2e)', () => {
         'a password under 8 characters',
         { ...names, email: 'a@b.co', password: 'short' },
       ],
+      [
+        'a character the database refuses',
+        { ...registration, firstName: 'Ada\u0000' },
+      ],
       ['a missing password', { ...names, email: 'a@b.co' }],
       [
         'a password over 128 characters',
@@ -175,6 +179,13 @@ describe('Auth (e2e)', () => {
         .expect(401);
 
       expect(sessionCookie(res)).toBeUndefined();
+    });
+
+    it('takes a password too short to be one for a wrong password', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ ...credentials, password: 'short' })
+        .expect(401);
     });
 
     it('returns the same 401 for an unknown email', async () => {

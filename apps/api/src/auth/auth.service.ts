@@ -17,7 +17,7 @@ export const hashPassword = (password: string) =>
   argon2.hash(password, { type: argon2.argon2id });
 
 /** Turns the unique email's violation into a 409. */
-async function refuseTakenEmail(write: Promise<User>): Promise<User> {
+async function refuseTakenEmail<T>(write: Promise<T>): Promise<T> {
   try {
     return await write;
   } catch (error) {
@@ -86,22 +86,49 @@ export class AuthService {
   }
 
   /**
-   * At once: for an address never confirmed. Otherwise the new one waits for
-   * its confirmation (EmailConfirmationService.askForChange).
+   * At once for an address never confirmed: perhaps mistyped, it is not worth
+   * keeping, and there is no one to warn. A confirmed one stays, for the new
+   * one to wait (EmailConfirmationService.askForChange). Read under the lock:
+   * its link may be opened while the password is being checked.
    */
-  replaceEmail(user: User, email: string): Promise<User> {
+  replaceEmail(
+    user: User,
+    email: string,
+  ): Promise<{ user: User; replaced: boolean }> {
     return refuseTakenEmail(
-      // Null already, unless the old one was confirmed at this very moment.
-      this.updateCredentials(user, { email, emailVerifiedAt: null }),
+      this.prisma.$transaction(async (tx) => {
+        const current = await lockSignedInUser(tx, user);
+        if (current.emailVerifiedAt) return { user: current, replaced: false };
+        const where = { userId: user.id };
+        await tx.passwordResetToken.deleteMany({ where });
+        await tx.emailConfirmation.deleteMany({ where });
+        const updated = await tx.user.update({
+          where: { id: user.id },
+          data: { email },
+        });
+        return { user: updated, replaced: true };
+      }),
     );
   }
 
-  /** Closes every open session: the caller opens a new one for this device. */
+  /**
+   * Closes every open session: the caller opens a new one for this device.
+   * Also cancels what was sent for the old password: a "forgot password" link,
+   * and a change of email under way.
+   */
   async changePassword(user: User, password: string): Promise<User> {
     const passwordHash = await hashPassword(password);
-    return this.updateCredentials(user, {
-      passwordHash,
-      sessionVersion: { increment: 1 },
+    return this.prisma.$transaction(async (tx) => {
+      const { email } = await lockSignedInUser(tx, user);
+      await tx.passwordResetToken.deleteMany({ where: { userId: user.id } });
+      await tx.emailConfirmation.deleteMany({
+        // The link to confirm the address in place keeps working.
+        where: { userId: user.id, email: { not: email } },
+      });
+      return tx.user.update({
+        where: { id: user.id },
+        data: { passwordHash, sessionVersion: { increment: 1 } },
+      });
     });
   }
 
@@ -111,27 +138,5 @@ export class AuthService {
       version: user.sessionVersion,
     };
     return this.jwt.signAsync(session);
-  }
-
-  /**
-   * Also cancels the links sent for the old ones: a "forgot password" link,
-   * and a change of email under way.
-   */
-  private updateCredentials(
-    user: User,
-    data: Prisma.UserUpdateInput,
-  ): Promise<User> {
-    return this.prisma.$transaction(async (tx) => {
-      await lockSignedInUser(tx, user);
-      await tx.passwordResetToken.deleteMany({ where: { userId: user.id } });
-      await tx.emailConfirmation.deleteMany({
-        where: {
-          userId: user.id,
-          // The link to confirm an address that stays keeps working.
-          ...(data.email ? {} : { email: { not: user.email } }),
-        },
-      });
-      return tx.user.update({ where: { id: user.id }, data });
-    });
   }
 }

@@ -10,6 +10,13 @@ export interface Mail {
   images?: { id: string; filename: string; base64: string }[];
 }
 
+/** No answer in time: unlike after a refusal, the email may have left. */
+export class MailTimeout extends Error {
+  constructor() {
+    super('The email service did not answer in time');
+  }
+}
+
 /** Sends the app's emails: the only place that knows the sending service. */
 export abstract class Mailer {
   /** False when no email can leave (production without a key). */
@@ -48,6 +55,10 @@ class ResendMailer extends Mailer {
         })),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
+    }).catch((error: unknown) => {
+      throw error instanceof DOMException && error.name === 'TimeoutError'
+        ? new MailTimeout()
+        : error;
     });
     if (response.ok) return;
     // Its name only: the message can repeat the address, and this is logged.

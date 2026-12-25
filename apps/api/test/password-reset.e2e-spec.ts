@@ -4,8 +4,10 @@ import request from 'supertest';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
 import { AuthService } from '../src/auth/auth.service.js';
+import { hashToken } from '../src/auth/link-token.js';
 import { PasswordResetService } from '../src/auth/password-reset.service.js';
 import type { User } from '../src/generated/prisma/client.js';
+import { MailTimeout } from '../src/mail/mailer.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp, TestMailer } from './support/app.js';
 import { signUp } from './support/auth.js';
@@ -43,8 +45,11 @@ describe('Forgotten password (e2e)', () => {
       .post('/auth/reset-password')
       .send({ token, password });
 
-  const login = (password: string, email = EMAIL) =>
-    request(app.getHttpServer()).post('/auth/login').send({ email, password });
+  const login = (password: string, email = EMAIL, ip = '203.0.113.1') =>
+    request(app.getHttpServer())
+      .post('/auth/login')
+      .set('X-Forwarded-For', ip)
+      .send({ email, password });
 
   /** Emails leave after the answer: waits for the count expected. */
   const emails = async (count: number) => {
@@ -254,6 +259,62 @@ describe('Forgotten password (e2e)', () => {
     await reset(await askForToken()).expect(204);
 
     await login(NEW_PASSWORD).expect(200);
+  });
+
+  it('unblocks the device where the sign-ins failed, not only the one of the link', async () => {
+    const computer = '198.51.100.7';
+    for (let i = 0; i < 5; i++)
+      await login('wrong-password', EMAIL, computer).expect(401);
+
+    await reset(await askForToken()).expect(204);
+
+    await login(NEW_PASSWORD, EMAIL, computer).expect(200);
+  });
+
+  // An intruder must not use up the emails the owner needs to come back.
+  it('counts the emails afresh once a new password canceled their links', async () => {
+    for (let i = 0; i < 3; i++) await askForToken(i + 1);
+    await ada
+      .patch('/auth/password')
+      .send({ currentPassword: PASSWORD, newPassword: 'chosen-by-intruder' })
+      .expect(204);
+
+    await reset(await askForToken(4)).expect(204);
+
+    await login(NEW_PASSWORD).expect(200);
+  });
+
+  it('keeps the previous link, and counts nothing, when the email could not leave', async () => {
+    const token = await askForToken();
+    const send = mailer.send.bind(mailer);
+    let failed = 0;
+    mailer.send = () => {
+      failed += 1;
+      return Promise.reject(new Error('Resend answered 500'));
+    };
+    for (let i = 1; i <= 3; i++) {
+      await forgot().expect(202);
+      await vi.waitFor(() => expect(failed).toBe(i));
+    }
+    mailer.send = send;
+
+    await vi.waitFor(async () => {
+      const row = await app.get(PrismaService).passwordResetToken.findFirst();
+      expect(row?.tokenHash).toBe(hashToken(token));
+    });
+    const second = await askForToken(2);
+    await reset(token).expect(400);
+    await reset(second).expect(204);
+  });
+
+  it('keeps the link of an email that may have left, unanswered', async () => {
+    const send = mailer.send.bind(mailer);
+    mailer.send = async (mail) => {
+      await send(mail);
+      throw new MailTimeout();
+    };
+
+    await reset(await askForToken()).expect(204);
   });
 
   it('sends at most 3 emails an hour to an address, answering the same', async () => {

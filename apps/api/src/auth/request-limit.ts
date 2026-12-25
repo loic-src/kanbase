@@ -34,6 +34,11 @@ export class RequestLimit {
     if (window && window.count > 0) window.count -= 1;
   }
 
+  /** Starts over for a key. */
+  reset(key: string): void {
+    this.windows.delete(key);
+  }
+
   /** Drops the windows that are over: memory stays bounded. */
   private forgetOld(now: number) {
     for (const [key, { since }] of this.windows)

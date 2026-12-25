@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { plainToInstance, Type } from 'class-transformer';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -32,7 +32,12 @@ export class Env {
   PORT = 3000;
 
   /** Origin of the web app: allowed by CORS, and where the emails' links go. */
-  @IsString()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.replace(/\/$/, '') : value,
+  )
+  @Matches(/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/, {
+    message: 'CORS_ORIGIN must be an http(s) origin, without a path',
+  })
   CORS_ORIGIN = 'http://localhost:3001';
 
   @Matches(/^postgres(ql)?:\/\//, {

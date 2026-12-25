@@ -28,11 +28,32 @@ interface Failures {
  */
 export class LoginAttempts {
   private readonly failures = new Map<string, Failures>();
+  /** Attempts whose password is being checked. */
+  private readonly underWay = new Map<string, number>();
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** Seconds left before this pair may try again, or null when it may now. */
-  retryAfter(key: string): number | null {
+  /**
+   * Lets an attempt through (null), to close with `end`, or gives the seconds
+   * to wait. Those under way count as failures until they end: checking a
+   * password takes time, and many sent at once would all pass otherwise.
+   */
+  begin(key: string): number | null {
+    const wait = this.blockedFor(key);
+    if (wait !== null) return wait;
+    const underWay = this.underWay.get(key) ?? 0;
+    if (this.recentFailures(key) + underWay >= LOGIN_FAILURES_LIMIT) return 1;
+    this.underWay.set(key, underWay + 1);
+    return null;
+  }
+
+  end(key: string): void {
+    const left = (this.underWay.get(key) ?? 0) - 1;
+    if (left > 0) this.underWay.set(key, left);
+    else this.underWay.delete(key);
+  }
+
+  private blockedFor(key: string): number | null {
     const blockedUntil = this.failures.get(key)?.blockedUntil;
     const left = blockedUntil === undefined ? 0 : blockedUntil - this.now();
     if (left > 0) return Math.ceil(left / 1000);
@@ -43,10 +64,9 @@ export class LoginAttempts {
   failed(key: string): void {
     const now = this.now();
     this.forgetOld(now);
-    const current = this.failures.get(key);
     const entry =
-      current && now - current.since < LOGIN_FAILURES_WINDOW_MS
-        ? current
+      this.recentFailures(key) > 0
+        ? this.failures.get(key)!
         : { count: 0, since: now };
     entry.count += 1;
     if (entry.count >= LOGIN_FAILURES_LIMIT)
@@ -56,6 +76,19 @@ export class LoginAttempts {
 
   succeeded(key: string): void {
     this.failures.delete(key);
+  }
+
+  /** Unblocks an email on every IP (see attemptKey). */
+  forgetEmail(email: string): void {
+    for (const key of this.failures.keys())
+      if (key.endsWith(`:${email}`)) this.failures.delete(key);
+  }
+
+  private recentFailures(key: string): number {
+    const entry = this.failures.get(key);
+    return entry && this.now() - entry.since < LOGIN_FAILURES_WINDOW_MS
+      ? entry.count
+      : 0;
   }
 
   /** Drops pairs neither blocked nor failed recently: memory stays bounded. */
