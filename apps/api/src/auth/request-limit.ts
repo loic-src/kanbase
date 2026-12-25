@@ -28,6 +28,12 @@ export class RequestLimit {
     return null;
   }
 
+  /** Uncounts a request that came to nothing. */
+  giveBack(key: string): void {
+    const window = this.windows.get(key);
+    if (window && window.count > 0) window.count -= 1;
+  }
+
   /** Drops the windows that are over: memory stays bounded. */
   private forgetOld(now: number) {
     for (const [key, { since }] of this.windows)

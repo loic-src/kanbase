@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { EmailConfirmationService } from '../src/auth/email-confirmation.service.js';
 import type { Mail } from '../src/mail/mailer.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp, TestMailer } from './support/app.js';
@@ -247,11 +248,11 @@ describe('Email confirmation (e2e)', () => {
       await confirm(token).expect(200);
     });
 
-    it('warns the current address, without quoting the new one', async () => {
+    it('warns the current address first, without quoting the new one', async () => {
       const ada = await confirmedAccount();
       await askForChange(ada);
 
-      const warning = await email(3);
+      const warning = await email(2);
 
       expect(warning.to).toBe(EMAIL);
       expect(warning.subject).toBe('Your Kanbase email is about to change');
@@ -413,6 +414,78 @@ describe('Email confirmation (e2e)', () => {
 
       expect((await me(ada)).pendingEmail).toBe(NEW);
       await confirm(first).expect(200);
+    });
+
+    it('does not go ahead when the current address could not be warned', async () => {
+      const ada = await confirmedAccount();
+      const send = mailer.send.bind(mailer);
+      mailer.send = (mail) =>
+        mail.to === EMAIL
+          ? Promise.reject(new Error('Resend answered 429'))
+          : send(mail);
+
+      await changeEmail(ada, NEW).expect(503);
+
+      expect((await me(ada)).pendingEmail).toBeNull();
+      expect(mailer.sent).toHaveLength(1);
+    });
+
+    it('does not count the attempts that sent nothing', async () => {
+      const ada = await confirmedAccount();
+      const send = mailer.send.bind(mailer);
+      mailer.send = () => Promise.reject(new Error('Resend answered 500'));
+      for (let i = 0; i < 4; i++) await changeEmail(ada, NEW).expect(503);
+
+      mailer.send = send;
+      await changeEmail(ada, NEW).expect(200);
+    });
+
+    it('a failed request leaves the one that succeeded meanwhile', async () => {
+      const ada = await confirmedAccount();
+      const send = mailer.send.bind(mailer);
+      let failSlowOne!: (error: Error) => void;
+      mailer.send = (mail) =>
+        mail.to === 'slow@example.com'
+          ? new Promise((_, reject) => (failSlowOne = reject))
+          : send(mail);
+      const slow = changeEmail(ada, 'slow@example.com').then((res) => res);
+      await vi.waitFor(() => expect(failSlowOne).toBeDefined());
+      const token = await askForChange(ada);
+
+      failSlowOne(new Error('timeout'));
+
+      expect((await slow).status).toBe(503);
+      await confirm(token).expect(200);
+    });
+
+    it('refuses a request begun before the password was changed', async () => {
+      const ada = await confirmedAccount();
+      // As the guard read it, before the slow check of the password.
+      const stale = await app
+        .get(PrismaService)
+        .user.findUniqueOrThrow({ where: { email: EMAIL } });
+      await ada
+        .patch('/auth/password')
+        .send({ currentPassword: PASSWORD, newPassword: 'battery-staple' })
+        .expect(204);
+
+      await expect(
+        app.get(EmailConfirmationService).askForChange(stale, NEW, 'en'),
+      ).rejects.toMatchObject({ status: 401 });
+
+      expect((await me(ada)).pendingEmail).toBeNull();
+    });
+
+    it('drops the change instead of sending again to an address taken since', async () => {
+      const ada = await confirmedAccount();
+      await askForChange(ada);
+      await signUp(app, NEW);
+      await email(4);
+
+      await resend(ada).expect(409);
+
+      expect((await me(ada)).pendingEmail).toBeNull();
+      expect(mailer.sent).toHaveLength(4);
     });
 
     it('counts in the 3 links an hour', async () => {

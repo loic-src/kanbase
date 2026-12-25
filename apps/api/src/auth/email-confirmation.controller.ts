@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -52,6 +53,10 @@ export class EmailConfirmationController {
   @ApiNoContentResponse({
     description:
       'A new link is sent, to the pending email if any, unless nothing is left to confirm',
+  })
+  @ApiConflictResponse({
+    description:
+      'Another account took the pending email: the change is canceled',
   })
   @ApiTooManyRequestsResponse({
     description: 'Too many links asked for (see Retry-After)',

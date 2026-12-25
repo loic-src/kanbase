@@ -49,7 +49,7 @@ Signing up opens the app at once, and an email welcomes the user with a link to 
 **I can change my name, my email and my password.**
 A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar.
 
-A new email takes effect once confirmed, by a link sent there and valid for 24 hours. Until then, the current one still signs in, and "My account" shows the new one with "Send the link again" and "Cancel". The current address is told of the request, with a way to reset the password if someone else made it: changing or resetting the password cancels the change. If another account takes the new address in the meantime, the link no longer works. An email never confirmed, perhaps mistyped at sign-up, is replaced at once.
+A new email takes effect once confirmed, by a link sent there and valid for 24 hours. Until then, the current one still signs in, and "My account" shows the new one with "Send the link again" and "Cancel". The current address is told of the request, with a way to reset the password if someone else made it: changing or resetting the password cancels the change. If another account takes the new address in the meantime, the link no longer works, and asking for another says why. An email never confirmed, perhaps mistyped at sign-up, is replaced at once.
 
 Changing the password signs out the other devices, as the form says beforehand; the one in use stays signed in.
 

@@ -80,11 +80,20 @@ export function useConfirmEmail() {
   });
 }
 
-/** Sends the signed-in user a new link to confirm their address. */
+/**
+ * Sends the signed-in user a new link to confirm their address, or the new
+ * one. Reads the account again: there may be nothing left to confirm.
+ */
 export function useSendConfirmation() {
+  const queryClient = useQueryClient();
+  const reload = () => queryClient.invalidateQueries({ queryKey: ME_KEY });
   return useMutation({
     mutationFn: () =>
       apiFetch<void>('/auth/email/confirmation', { method: 'POST' }),
+    onSuccess: reload,
+    // 409: another account took the address, the change is canceled.
+    onError: (error) =>
+      error instanceof ApiError && error.status === 409 ? reload() : undefined,
   });
 }
 

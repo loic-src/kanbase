@@ -4,15 +4,12 @@ import {
   Injectable,
   Logger,
   ServiceUnavailableException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Locale } from '@kanbase/shared';
 import { Env } from '../config/env.js';
-import {
-  type EmailConfirmation,
-  Prisma,
-  type User,
-} from '../generated/prisma/client.js';
+import { Prisma, type User } from '../generated/prisma/client.js';
 import { Mailer } from '../mail/mailer.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -21,6 +18,7 @@ import {
   welcomeEmail,
 } from './email-confirmation-email.js';
 import { hashToken, linkTo, newLinkToken } from './link-token.js';
+import { lockUser } from './lock-user.js';
 import { RequestLimit } from './request-limit.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -53,14 +51,14 @@ export class EmailConfirmationService {
    */
   async welcome(user: User, locale: Locale, ip: string): Promise<void> {
     if (!this.mailer.available || this.perIp.take(ip) !== null) return;
-    await this.tryToSend(user.id, user.email, locale, welcomeEmail);
+    await this.tryToSend(user, locale, welcomeEmail);
   }
 
   /** After an address never confirmed was replaced. Never throws, as above. */
   async addressChanged(user: User, locale: Locale): Promise<void> {
     if (!this.mailer.available || this.perAccount.take(user.id) !== null)
       return;
-    await this.tryToSend(user.id, user.email, locale, confirmationEmail);
+    await this.tryToSend(user, locale, confirmationEmail);
   }
 
   /** The address waiting to replace the account's, if any. */
@@ -78,9 +76,9 @@ export class EmailConfirmationService {
   }
 
   /**
-   * Sends a link to the new address, which replaces the current one once
-   * confirmed, and warns the current one. Refused, it leaves everything as it
-   * was. Returns the seconds to wait when too many were asked for, else null.
+   * Warns the current address, then sends a link to the new one, which
+   * replaces it once confirmed. Refused, it leaves everything as it was.
+   * Returns the seconds to wait when too many were asked for, else null.
    */
   async askForChange(
     user: User,
@@ -88,14 +86,26 @@ export class EmailConfirmationService {
     locale: Locale,
   ): Promise<number | null> {
     // Checked again by `confirm`: the address is not reserved until then.
-    if (await this.prisma.user.findUnique({ where: { email } }))
+    if (await this.taken(email))
       throw new ConflictException('Email already registered');
-    const before = await this.prisma.emailConfirmation.findUnique({
-      where: { userId: user.id },
-    });
-    const wait = await this.sendLink(user.id, email, locale, before);
-    if (wait === null) void this.warn(user.email, locale);
-    return wait;
+    this.checkAvailable();
+    const wait = this.perAccount.take(user.id);
+    if (wait !== null) return wait;
+    // First, and required: it is all the owner has to stop an intruder.
+    try {
+      await this.warn(user.email, locale);
+    } catch (error) {
+      this.perAccount.giveBack(user.id);
+      throw this.notSent(error);
+    }
+    // Counted from here on, even if the link fails: the warning has left, and
+    // failing on purpose must not flood the current address.
+    try {
+      await this.deliver(user, email, locale, confirmationEmail);
+    } catch (error) {
+      throw this.notSent(error);
+    }
+    return null;
   }
 
   /** Forgets the address waiting to replace the account's. */
@@ -115,7 +125,20 @@ export class EmailConfirmationService {
       : user.email;
     // Confirmed since, on another device: nothing left to ask.
     if (email === null) return null;
-    return this.sendLink(user.id, email, locale);
+    if (email !== user.email && (await this.taken(email))) {
+      await this.cancelChange(user);
+      throw new ConflictException('Email already registered');
+    }
+    this.checkAvailable();
+    const wait = this.perAccount.take(user.id);
+    if (wait !== null) return wait;
+    try {
+      await this.deliver(user, email, locale, confirmationEmail);
+    } catch (error) {
+      this.perAccount.giveBack(user.id);
+      throw this.notSent(error);
+    }
+    return null;
   }
 
   /**
@@ -138,10 +161,11 @@ export class EmailConfirmationService {
     const { userId, email } = link;
     try {
       await this.prisma.$transaction(async (tx) => {
+        await lockUser(tx, userId);
         // Sent to the address about to be replaced.
         if (email !== link.user.email)
           await tx.passwordResetToken.deleteMany({ where: { userId } });
-        // Locks the row: a change canceled at the same moment stays canceled.
+        // Again, now that nothing else can cancel it.
         const { count: kept } = await tx.emailConfirmation.updateMany({
           where: valid,
           data: { email },
@@ -168,65 +192,87 @@ export class EmailConfirmationService {
     return email;
   }
 
-  /**
-   * Sends a link asked for, within the limit: returns the seconds to wait
-   * past it. When the email cannot leave, throws and puts back `before`.
-   */
-  private async sendLink(
-    userId: string,
-    email: string,
-    locale: Locale,
-    before?: EmailConfirmation | null,
-  ): Promise<number | null> {
-    if (!this.mailer.available)
-      throw new ServiceUnavailableException('Emails are not set up');
-    const wait = this.perAccount.take(userId);
-    if (wait !== null) return wait;
-    if (await this.tryToSend(userId, email, locale, confirmationEmail))
-      return null;
-    if (before)
-      await this.prisma.emailConfirmation.updateMany({
-        where: { userId },
-        data: before,
-      });
-    else if (before === null)
-      await this.prisma.emailConfirmation.deleteMany({ where: { userId } });
-    throw new ServiceUnavailableException('The email could not be sent');
+  private async taken(email: string): Promise<boolean> {
+    return (await this.prisma.user.findUnique({ where: { email } })) !== null;
   }
 
-  /** Never throws: the change waits for its confirmation all the same. */
+  private checkAvailable(): void {
+    if (!this.mailer.available)
+      throw new ServiceUnavailableException('Emails are not set up');
+  }
+
+  /** What to answer when an email did not leave; logged without the address. */
+  private notSent(error: unknown): Error {
+    if (error instanceof UnauthorizedException) return error;
+    this.logger.error(`Confirmation email not sent: ${reason(error)}`);
+    return new ServiceUnavailableException('The email could not be sent');
+  }
+
   private async warn(email: string, locale: Locale): Promise<void> {
+    const origin = this.config.get('CORS_ORIGIN', { infer: true });
+    const url = new URL('/forgot-password', origin).href;
+    await this.mailer.send(changeWarningEmail(email, locale, url));
+  }
+
+  /** For the emails nobody waits for: never throws. */
+  private async tryToSend(
+    user: User,
+    locale: Locale,
+    write: typeof welcomeEmail,
+  ): Promise<void> {
     try {
-      const origin = this.config.get('CORS_ORIGIN', { infer: true });
-      const url = new URL('/forgot-password', origin).href;
-      await this.mailer.send(changeWarningEmail(email, locale, url));
+      await this.deliver(user, user.email, locale, write);
     } catch (error) {
-      this.logger.error(`Change of email: warning not sent: ${reason(error)}`);
+      this.notSent(error);
     }
   }
 
-  /** Whether the email left; a failure is logged, without the address. */
-  private async tryToSend(
-    userId: string,
+  /**
+   * Sends a link, which replaces the previous one. If it cannot leave, the
+   * previous one works again, and it throws.
+   */
+  private async deliver(
+    user: User,
     email: string,
     locale: Locale,
     write: typeof welcomeEmail,
-  ): Promise<boolean> {
-    try {
-      const { token, row } = newLinkToken(LINK_TTL_MS);
-      await this.prisma.emailConfirmation.upsert({
+  ): Promise<void> {
+    const userId = user.id;
+    const { token, row } = newLinkToken(LINK_TTL_MS);
+    const before = await this.prisma.$transaction(async (tx) => {
+      await lockUser(tx, userId);
+      // The password changed since the request began: whoever sent it is
+      // signed out, and must not leave a change of email behind.
+      const { sessionVersion } = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+      });
+      if (sessionVersion !== user.sessionVersion)
+        throw new UnauthorizedException();
+      const previous = await tx.emailConfirmation.findUnique({
+        where: { userId },
+      });
+      await tx.emailConfirmation.upsert({
         where: { userId },
         create: { userId, email, ...row },
         update: { email, ...row },
       });
+      return previous;
+    });
+    try {
       const origin = this.config.get('CORS_ORIGIN', { infer: true });
       await this.mailer.send(
         write(email, locale, linkTo(origin, '/confirm-email', token)),
       );
-      return true;
     } catch (error) {
-      this.logger.error(`Confirmation email not sent: ${reason(error)}`);
-      return false;
+      // Its own row only: another request may have replaced it since.
+      const own = { userId, tokenHash: row.tokenHash };
+      if (before)
+        await this.prisma.emailConfirmation.updateMany({
+          where: own,
+          data: before,
+        });
+      else await this.prisma.emailConfirmation.deleteMany({ where: own });
+      throw error;
     }
   }
 }

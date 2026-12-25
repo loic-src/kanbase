@@ -7,6 +7,7 @@ import { Mailer } from '../mail/mailer.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword } from './auth.service.js';
 import { hashToken, linkTo, newLinkToken } from './link-token.js';
+import { lockUser } from './lock-user.js';
 import { passwordResetEmail } from './password-reset-email.js';
 import { RequestLimit } from './request-limit.js';
 
@@ -72,6 +73,7 @@ export class PasswordResetService {
     const passwordHash = await hashPassword(password);
 
     return this.prisma.$transaction(async (tx) => {
+      await lockUser(tx, pending.userId);
       // Deleting decides: of two simultaneous requests, one finds the row.
       const { count } = await tx.passwordResetToken.deleteMany({
         where: valid,

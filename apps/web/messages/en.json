@@ -155,7 +155,9 @@
     "text": "Confirm your address: <email>{address}</email>",
     "send": "Send the link again",
     "change": "Change it",
-    "sent": "A link was sent to {email}."
+    "sent": "A link was sent to {email}.",
+    "gone": "{email} is no longer waiting to be confirmed: no link was sent.",
+    "taken": "An account already exists with {email}: the change is canceled."
   },
   "BoardForm": {
     "newTitle": "New board",
