@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { accessibleBy } from '../boards/board-access.js';
 import { positionAfter } from '../common/position.js';
 import { lockParent, makeRoom } from '../common/siblings.js';
 import { type Card, Prisma } from '../generated/prisma/client.js';
@@ -14,7 +15,7 @@ export class CardsService {
   ) {}
 
   async create(userId: string, { listId, title, position }: CreateCardDto) {
-    await this.lists.assertOwned(userId, listId);
+    await this.lists.assertAccess(userId, listId);
     return this.prisma.$transaction(async (tx) => {
       await lockParent(tx, 'card', listId);
       const { id } = await tx.card.create({
@@ -35,11 +36,11 @@ export class CardsService {
     request: UpdateCardDto,
   ): Promise<Card> {
     const { dueDate, description, ...data } = request;
-    const card = await this.findOwned(userId, id);
+    const card = await this.findAccessible(userId, id);
 
     const listId = data.listId ?? card.listId;
     const movesToAnotherList = listId !== card.listId;
-    if (movesToAnotherList) await this.lists.assertOwned(userId, listId);
+    if (movesToAnotherList) await this.lists.assertAccess(userId, listId);
 
     const { position } = data;
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -50,7 +51,7 @@ export class CardsService {
         if (current.listId !== card.listId) return null;
       }
       await tx.card.update({
-        where: { id },
+        where: { id, list: { board: accessibleBy(userId) } },
         data: {
           ...data,
           ...(movesToAnotherList && {
@@ -75,14 +76,20 @@ export class CardsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    await this.findOwned(userId, id);
-    await this.prisma.card.delete({ where: { id } });
+    await this.findAccessible(userId, id);
+    await this.prisma.card.delete({
+      where: { id, list: { board: accessibleBy(userId) } },
+    });
   }
 
-  /** The card, or 404 unless it belongs to one of the user's boards. */
-  async findOwned(userId: string, id: string) {
-    const card = await this.prisma.card.findFirst({
-      where: { id, list: { board: { userId } } },
+  /** The card, or 404 unless it belongs to a board they can open. */
+  async findAccessible(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ) {
+    const card = await db.card.findFirst({
+      where: { id, list: { board: accessibleBy(userId) } },
     });
     if (!card) throw new NotFoundException('Card not found');
     return card;

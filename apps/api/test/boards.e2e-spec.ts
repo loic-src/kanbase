@@ -57,6 +57,7 @@ describe('Boards (e2e)', () => {
         description: null,
         color: 'TURQUOISE',
         createdAt: expect.any(String),
+        role: 'OWNER',
       });
     });
 
@@ -156,6 +157,7 @@ describe('Boards (e2e)', () => {
         description: 'The clients.',
         color: 'TURQUOISE',
         createdAt: expect.any(String),
+        role: 'OWNER',
       });
     });
   });

@@ -40,17 +40,20 @@ Everything is TypeScript, from the database schema to the interface.
 
 ## Data model
 
-Five PostgreSQL tables, each a level of the hierarchy, and two for the links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
+Five PostgreSQL tables, each a level of the hierarchy, one for the people who share a board, and two for the links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
 
 | Table | Main fields | Contains |
 | --- | --- | --- |
 | User | email (unique, lower-case), password hash, first name, last name, session version, date the email was confirmed (empty until then) | boards, links sent by email |
 | Board | title, description (optional plain text), color, creation date | lists |
+| BoardMember | board, user, date they joined; one row per editor | — |
 | List | title, position, color | cards |
 | Card | title, description (rich text, optional), priority (optional), due date, position, archived | checklist items |
 | ChecklistItem | text, done, position | — |
 | PasswordResetToken | hash of the token, expiry date; at most one per user | — |
 | EmailConfirmation | address to confirm, hash of the token, expiry date; at most one per user | — |
+
+**Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. The API already applies their rights, but nothing adds an editor yet: invitations and the screens come next.
 
 **Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Adding or placing an item first locks what holds it (a card's list, for instance), so two items added at the same moment never share a position. Moving a card to another list changes its list and its position in the same request.
 
@@ -68,11 +71,11 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 ### Conventions
 
-- **Ownership.** Every request is filtered by the signed-in user, directly or through the board. A resource that belongs to someone else answers **404**, exactly like one that doesn't exist, never 403: the API never reveals that another user's data exists.
+- **Access.** Every request is filtered by the signed-in user, directly or through the board. A board has members: its owner and its editors. Editors can do everything on it except delete it or remove someone else. To anyone who is not a member, or no longer is, the board and all it holds answer **404**, exactly like something that doesn't exist: the API never reveals that other people's data exists. An editor who tries what only the owner can do gets **403**, since they already know the board exists.
 - **Validation.** Every body is validated. An unknown field, a value of the wrong type or out of range, or an identifier that is not a UUID answers **400**. Text is trimmed, then checked against the limits in the [PRD's product rules](PRD.md#product-rules).
 - **Clearing a value.** The optional fields (a card's description, priority and due date, a board's description) are cleared by sending `null`. Other fields cannot be set to `null`.
 - **Defaults on creation.** Without a position, an item goes at the end. Without a color, a board or list takes the next one in the palette ([rules in the PRD](PRD.md#product-rules)). A new board takes a `locale` (`fr` or `en`, English by default) that names its three lists.
-- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session), `404` for a resource that is not yours, or that another request deleted in the meantime, `409` for an email already used or a list that is not empty after all, `429` after too many wrong passwords, with a `Retry-After` header in seconds.
+- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session) or for what the user's role on the board does not allow, `404` for a resource you have no access to, or that another request deleted in the meantime, `409` for an email already used or a list that is not empty after all, `429` after too many wrong passwords, with a `Retry-After` header in seconds.
 
 ### Routes
 
@@ -91,20 +94,22 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/auth/email/confirm` | public | confirms an address, given the link's token |
 | `POST` | `/auth/email/confirmation` | signed in, limited | sends a new link to confirm one's address, or the new one |
 | `DELETE` | `/auth/email/confirmation` | signed in | cancels a change of email under way |
-| `GET` | `/boards` | signed in | my boards, oldest first |
+| `GET` | `/boards` | signed in | the boards I own or edit, with my role on each, oldest first |
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
-| `GET` | `/boards/:id` | owner | the whole board: lists, cards (archived included) and checklists, sorted by position |
-| `PATCH` | `/boards/:id` | owner | changes the title, description or color |
+| `GET` | `/boards/:id` | member | the whole board: lists, cards (archived included) and checklists, sorted by position |
+| `PATCH` | `/boards/:id` | member | changes the title, description or color |
 | `DELETE` | `/boards/:id` | owner | deletes the board and everything in it |
-| `POST` | `/lists` | owner | creates a list in a board |
-| `PATCH` | `/lists/:id` | owner | renames, moves or recolors a list |
-| `DELETE` | `/lists/:id` | owner | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
-| `POST` | `/cards` | owner | creates a card in a list |
-| `PATCH` | `/cards/:id` | owner | edits, moves (list and position) or archives a card |
-| `DELETE` | `/cards/:id` | owner | deletes the card |
-| `POST` | `/cards/:cardId/checklist` | owner | adds a checklist item, unchecked, at the end |
-| `PATCH` | `/checklist/:id` | owner | checks, renames or moves an item |
-| `DELETE` | `/checklist/:id` | owner | deletes an item |
+| `GET` | `/boards/:id/members` | member | the owner, then the editors as they joined: name, email, role |
+| `DELETE` | `/boards/:id/members/:userId` | member | the owner removes an editor, or an editor leaves; what they created stays |
+| `POST` | `/lists` | member | creates a list in a board |
+| `PATCH` | `/lists/:id` | member | renames, moves or recolors a list |
+| `DELETE` | `/lists/:id` | member | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
+| `POST` | `/cards` | member | creates a card in a list |
+| `PATCH` | `/cards/:id` | member | edits, moves (list and position) or archives a card |
+| `DELETE` | `/cards/:id` | member | deletes the card |
+| `POST` | `/cards/:cardId/checklist` | member | adds a checklist item, unchecked, at the end |
+| `PATCH` | `/checklist/:id` | member | checks, renames or moves an item |
+| `DELETE` | `/checklist/:id` | member | deletes an item |
 
 `GET /boards/:id` returns everything, archived cards included: filtering and the archives panel work in the browser, without another request.
 
@@ -204,12 +209,12 @@ The language comes from a cookie, then from the browser's preference, then defau
 
 Every behavior is developed test first (TDD): a failing test, for the right reason, then the code that makes it pass.
 
-The aim is a suite that can be trusted, not a large one. Each test checks something a user or a caller can observe, at the lowest level that can show it, and is written only if that behavior is not already covered. Business rules, security, ownership and data integrity come first; purely visual rendering is left out. When a feature changes, its existing tests are reviewed first, and obsolete ones are updated or removed.
+The aim is a suite that can be trusted, not a large one. Each test checks something a user or a caller can observe, at the lowest level that can show it, and is written only if that behavior is not already covered. Business rules, security, access and data integrity come first; purely visual rendering is left out. When a feature changes, its existing tests are reviewed first, and obsolete ones are updated or removed.
 
 | Level | Tools | What it covers |
 | --- | --- | --- |
 | API unit tests | Vitest | Pure logic: positions, rich-text rules, request counters, sending emails. |
-| API end-to-end | Vitest + Supertest on a real PostgreSQL | Every route over HTTP, on a dedicated test database. The database is never mocked: tests go through the same code as production. Each business route has an isolation test: a second user gets 404 and the resource stays intact. |
+| API end-to-end | Vitest + Supertest on a real PostgreSQL | Every route over HTTP, on a dedicated test database. The database is never mocked: tests go through the same code as production. Each business route is tested for the people it must refuse: a stranger gets 404 and the resource stays intact, an editor can do what their role allows and no more, and someone removed from a board becomes a stranger again. |
 | Front end | Vitest + Testing Library | Components and hooks, as a user would use them. |
 | Whole app | Playwright | The built API and the built front end, on their own database and ports, driven like a real browser: keyboard, drag and drop, errors. A small local server stands in for Resend and keeps the emails, so tests can follow their links; no test sends a real one. |
 
