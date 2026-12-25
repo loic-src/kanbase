@@ -115,6 +115,10 @@ describe('Boards (e2e)', () => {
         { title: 'x', description: 'x'.repeat(281) },
       ],
       ['a non-string description', { title: 'x', description: 42 }],
+      [
+        'a description the database refuses',
+        { title: 'x', description: 'a\u0000b' },
+      ],
       ['an icon (boards have none)', { title: 'x', icon: 'board' }],
       ['an unknown locale', { title: 'x', locale: 'de' }],
       ['a null locale', { title: 'x', locale: null }],

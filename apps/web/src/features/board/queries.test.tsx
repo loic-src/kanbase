@@ -215,7 +215,7 @@ describe('list and card requests', () => {
     answering(() => Promise.reject(new ApiError(404, undefined)));
     const { result } = withBoard(() => useDeleteList('b1'));
     await act(async () => {
-      await result.current.mutateAsync('l2');
+      await result.current.mutateAsync({ id: 'l2' });
     });
     expect(api).toHaveBeenCalledWith('/lists/l2', { method: 'DELETE' });
     expect(paths().at(-1)).toBe('/boards/b1');

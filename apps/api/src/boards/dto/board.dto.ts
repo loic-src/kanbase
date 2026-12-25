@@ -7,7 +7,7 @@ import {
   type UpdateBoardRequest,
 } from '@kanbase/shared';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength, NotContains } from 'class-validator';
 import { ColorField } from '../../common/color-field.decorator.js';
 import { LocaleField } from '../../common/locale-field.decorator.js';
 import { Omittable } from '../../common/omittable.decorator.js';
@@ -28,6 +28,7 @@ function DescriptionField() {
     IsOptional(),
     IsString(),
     MaxLength(280),
+    NotContains('\0'),
   );
 }
 

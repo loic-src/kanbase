@@ -1,7 +1,10 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DESCRIPTION_MAX, RICH_TEXT_JSON_MAX } from '@kanbase/shared';
 import cookieParser from 'cookie-parser';
 import type { Express } from 'express';
+import { GoneFilter } from './common/gone.filter.js';
 import { relayedClientIp } from './common/relayed-client-ip.middleware.js';
 import { Env } from './config/env.js';
 
@@ -20,12 +23,20 @@ export function configureApp(app: INestApplication): void {
   // Behind the web app's relay, the client IP it vouches for (secret).
   app.use(relayedClientIp(config.get('RELAY_SECRET', { infer: true })));
 
+  // Room for the longest description (Express stops at 100 kB): its text is
+  // counted in characters, up to 3 bytes each.
+  (app as NestExpressApplication).useBodyParser('json', {
+    limit: RICH_TEXT_JSON_MAX + 3 * DESCRIPTION_MAX,
+  });
+
   app.use(cookieParser());
 
   app.enableCors({
     origin: config.get('CORS_ORIGIN', { infer: true }),
     credentials: true,
   });
+
+  app.useGlobalFilters(new GoneFilter(app.getHttpAdapter()));
 
   app.useGlobalPipes(
     new ValidationPipe({

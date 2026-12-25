@@ -30,7 +30,13 @@ import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
 import { movedPosition } from './position';
-import { useBoard, useChangeList, useDeleteList, useMoveList } from './queries';
+import {
+  hasCards,
+  useBoard,
+  useChangeList,
+  useDeleteList,
+  useMoveList,
+} from './queries';
 import { boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
@@ -264,9 +270,19 @@ export function BoardPage({ id }: { id: string }) {
       return true;
     }
     const send = () =>
-      deleteList.mutateAsync(list.id).then(
+      deleteList.mutateAsync({ id: list.id, onlyIfEmpty: true }).then(
         () => clear('listDelete'),
-        () => fail('listDelete', () => void send()),
+        (reason: unknown) => {
+          const current = queryClient
+            .getQueryData<BoardDetail>(boardKey(id))
+            ?.lists.find(({ id: listId }) => listId === list.id);
+          // Cards were added elsewhere: ask, now that the page shows them.
+          if (hasCards(reason) && current?.cards.length) {
+            clear('listDelete');
+            setRemoving(current);
+            setRemoveOpen(true);
+          } else fail('listDelete', () => void send());
+        },
       );
     void send();
     return false;

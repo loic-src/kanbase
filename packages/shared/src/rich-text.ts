@@ -41,8 +41,11 @@ export function richTextPlainText(doc: RichTextNode | null): string {
   return TEXT_BLOCKS.has(doc.type) ? `${inner}\n` : inner;
 }
 
-/** The most characters of JSON a rich text takes. */
-export const RICH_TEXT_JSON_MAX = 100_000;
+/**
+ * The most characters of JSON a rich text takes: enough for DESCRIPTION_MAX
+ * characters in very short lines, which cost up to a hundred each.
+ */
+export const RICH_TEXT_JSON_MAX = 1_000_000;
 const DEPTH_MAX = 20;
 
 type Attrs = Record<string, unknown>;
@@ -51,11 +54,15 @@ type AttrsCheck = (attrs: Attrs) => string | null;
 
 const isNull = (value: unknown) => value === null || value === undefined;
 
+/** Not what every object inherits, such as `constructor`. */
+const own = <T>(record: Record<string, T>, key: string): T | undefined =>
+  Object.hasOwn(record, key) ? record[key] : undefined;
+
 const only =
   (rules: Record<string, (value: unknown) => boolean>): AttrsCheck =>
   (attrs) => {
     for (const [key, value] of Object.entries(attrs)) {
-      const rule = rules[key];
+      const rule = own(rules, key);
       if (!rule) return `unknown attribute ${key}`;
       if (!rule(value)) return `invalid attribute ${key}`;
     }
@@ -127,7 +134,7 @@ function checkMarks(marks: unknown): string | null {
   if (!Array.isArray(marks)) return 'marks must be a list';
   for (const mark of marks) {
     if (!isObject(mark) || typeof mark.type !== 'string') return 'invalid mark';
-    if (!(mark.type in MARKS)) return `unknown mark ${mark.type}`;
+    if (!Object.hasOwn(MARKS, mark.type)) return `unknown mark ${mark.type}`;
     const check = MARKS[mark.type];
     const problem =
       checkKeys(mark, ['type', 'attrs']) ??
@@ -166,7 +173,7 @@ function checkNode(
     );
   }
 
-  const spec = NODES[node.type];
+  const spec = own(NODES, node.type);
   if (!spec) return `unknown node ${node.type}`;
   const problem =
     checkKeys(
@@ -200,7 +207,7 @@ function checkContent(
  * Why `value` is not a rich text the editor could have written, or null
  * (the API refuses it; the front end's tests check the editor against it):
  * only its nodes and marks, http(s) and mailto links, at most 10 000
- * characters of text and 100 000 of JSON, never without text.
+ * characters of text and 1 000 000 of JSON, never without text.
  */
 export function richTextProblem(value: unknown): string | null {
   if (!isObject(value) || value.type !== 'doc') return 'the root must be a doc';

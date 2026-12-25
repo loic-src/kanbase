@@ -52,9 +52,9 @@ Five PostgreSQL tables, each a level of the hierarchy, and two for the links sen
 | PasswordResetToken | hash of the token, expiry date; at most one per user | — |
 | EmailConfirmation | address to confirm, hash of the token, expiry date; at most one per user | — |
 
-**Ordering without renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. Moving a card to another list changes its list and its position in the same request.
+**Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Adding or placing an item first locks what holds it (a card's list, for instance), so two items added at the same moment never share a position. Moving a card to another list changes its list and its position in the same request.
 
-**Rich text.** A card's description is stored as the editor's own document (Tiptap JSON, in a `jsonb` column), not as Markdown or HTML: what the user sees while writing is exactly what is stored, with no conversion back and forth. The API accepts only the formatting the editor offers (paragraphs, headings, lists, quotes, code blocks, horizontal rules, line breaks; bold, italic, strikethrough, code and links to `http`, `https` or `mailto` addresses) and refuses anything else, as well as a description with no text (send `null` to clear it) or one over 10,000 characters of text or 100,000 characters of JSON. The same check lives in `packages/shared`, so the front end's tests verify the editor against the API's own rule.
+**Rich text.** A card's description is stored as the editor's own document (Tiptap JSON, in a `jsonb` column), not as Markdown or HTML: what the user sees while writing is exactly what is stored, with no conversion back and forth. The API accepts only the formatting the editor offers (paragraphs, headings, lists, quotes, code blocks, horizontal rules, line breaks; bold, italic, strikethrough, code and links to `http`, `https` or `mailto` addresses) and refuses anything else, as well as a description with no text (send `null` to clear it) or one over 10,000 characters of text or 1,000,000 characters of JSON (short lines cost far more JSON than text). The two things PostgreSQL cannot store, a NUL character or half an emoji cut by another program, are replaced by "�" instead of being refused. The same check lives in `packages/shared`, so the front end's tests verify the editor against the API's own rule.
 
 **Due dates** are stored at noon UTC, so a day stays the same day in every time zone from UTC−11 to UTC+11.
 
@@ -72,7 +72,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 - **Validation.** Every body is validated. An unknown field, a value of the wrong type or out of range, or an identifier that is not a UUID answers **400**. Text is trimmed, then checked against the limits in the [PRD's product rules](PRD.md#product-rules).
 - **Clearing a value.** The optional fields (a card's description, priority and due date, a board's description) are cleared by sending `null`. Other fields cannot be set to `null`.
 - **Defaults on creation.** Without a position, an item goes at the end. Without a color, a board or list takes the next one in the palette ([rules in the PRD](PRD.md#product-rules)). A new board takes a `locale` (`fr` or `en`, English by default) that names its three lists.
-- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session), `404` for a resource that is not yours, `409` for an email already used, `429` after too many wrong passwords, with a `Retry-After` header in seconds.
+- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session), `404` for a resource that is not yours, or that another request deleted in the meantime, `409` for an email already used or a list that is not empty after all, `429` after too many wrong passwords, with a `Retry-After` header in seconds.
 
 ### Routes
 
@@ -98,7 +98,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `DELETE` | `/boards/:id` | owner | deletes the board and everything in it |
 | `POST` | `/lists` | owner | creates a list in a board |
 | `PATCH` | `/lists/:id` | owner | renames, moves or recolors a list |
-| `DELETE` | `/lists/:id` | owner | deletes the list and its cards |
+| `DELETE` | `/lists/:id` | owner | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
 | `POST` | `/cards` | owner | creates a card in a list |
 | `PATCH` | `/cards/:id` | owner | edits, moves (list and position) or archives a card |
 | `DELETE` | `/cards/:id` | owner | deletes the card |

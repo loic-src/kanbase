@@ -77,7 +77,7 @@ A sidebar on the left of every signed-in page shows the logo, "My boards" with t
 ### Lists
 
 **I can add, rename, reorder and delete lists.**
-A dashed column after the last list adds a list in place. A list is renamed in a small dialog, from its "…" menu. Lists are reordered by dragging their header, or with "Move left" / "Move right" in their menu, which works from the keyboard and on a touch screen. An empty list is deleted at once; a list with cards first asks for confirmation and gives the exact number of cards that will be lost, archived ones included.
+A dashed column after the last list adds a list in place. A list is renamed in a small dialog, from its "…" menu. Lists are reordered by dragging their header, or with "Move left" / "Move right" in their menu, which works from the keyboard and on a touch screen. An empty list is deleted at once, unless cards were added to it elsewhere since the page loaded; a list with cards first asks for confirmation and gives the exact number of cards that will be lost, archived ones included.
 
 **I can give a list a color.** Each list shows a small slab in its color (taken from the logo). The color is chosen in the list's menu and stays with the list when it moves.
 

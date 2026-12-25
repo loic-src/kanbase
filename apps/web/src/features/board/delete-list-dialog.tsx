@@ -93,7 +93,7 @@ function DeleteListActions({
 
   const send = () => {
     setSending(true);
-    remove.mutateAsync(listId).then(
+    remove.mutateAsync({ id: listId }).then(
       () => {
         clear('listDelete');
         onDone();

@@ -700,13 +700,37 @@ describe('BoardPage', () => {
 
     it('deletes an empty list at once', async () => {
       await showBoard();
-      answer({ '/auth/me': user, '/boards/b1': board, 'DELETE /lists/l3': {} });
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'DELETE /lists/l3?onlyIfEmpty=true': {},
+      });
       listMenu('Done');
       fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
       await waitFor(() =>
-        expect(api).toHaveBeenCalledWith('/lists/l3', { method: 'DELETE' }),
+        expect(api).toHaveBeenCalledWith('/lists/l3?onlyIfEmpty=true', {
+          method: 'DELETE',
+        }),
       );
       expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('asks first when the list got cards elsewhere since', async () => {
+      await showBoard();
+      const [todo, doing, done] = board.lists;
+      answer({
+        '/auth/me': user,
+        '/boards/b1': {
+          ...board,
+          lists: [todo, doing, { ...done, cards: todo!.cards }],
+        },
+        'DELETE /lists/l3?onlyIfEmpty=true': new ApiError(409, undefined),
+      });
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
+
+      const dialog = await screen.findByRole('alertdialog');
+      expect(dialog.textContent).toContain('Its 3 cards, 1 of them archived');
     });
 
     it('asks first for a list with cards, archived ones counted', async () => {
@@ -725,7 +749,7 @@ describe('BoardPage', () => {
       answer({
         '/auth/me': user,
         '/boards/b1': board,
-        'DELETE /lists/l3': new ApiError(500, undefined),
+        'DELETE /lists/l3?onlyIfEmpty=true': new ApiError(500, undefined),
       });
       listMenu('Done');
       fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
@@ -740,7 +764,7 @@ describe('BoardPage', () => {
       answer({
         '/auth/me': user,
         '/boards/b1': { ...board, lists: [todo, doing] },
-        'DELETE /lists/l3': {},
+        'DELETE /lists/l3?onlyIfEmpty=true': {},
       });
       listMenu('Done');
       fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
