@@ -1,6 +1,12 @@
 'use client';
 
-import type { AuthCredentials, RegisterRequest, User } from '@kanbase/shared';
+import type {
+  AuthCredentials,
+  ForgotPasswordRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  User,
+} from '@kanbase/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
 import { hardNavigate } from '../../lib/navigate';
@@ -35,6 +41,23 @@ export function useSignUp() {
     mutationFn: (request: RegisterRequest) =>
       apiFetch<User>('/auth/register', { method: 'POST', body: request }),
     onSuccess: (user) => queryClient.setQueryData(ME_KEY, user),
+  });
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (request: ForgotPasswordRequest) =>
+      apiFetch<void>('/auth/forgot-password', {
+        method: 'POST',
+        body: request,
+      }),
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (request: ResetPasswordRequest) =>
+      apiFetch<void>('/auth/reset-password', { method: 'POST', body: request }),
   });
 }
 

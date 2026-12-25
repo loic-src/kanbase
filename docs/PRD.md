@@ -46,6 +46,9 @@ Signing up asks for a first name, a last name, an email and a password. The init
 **I can change my name, my email and my password.**
 A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar. Other devices stay signed in after a password change.
 
+**I can get back in when I forget my password.**
+"Forgot your password?", on the sign-in page, asks for an email and sends a link to choose a new password. The link works once, for one hour, and only the latest one sent works; changing the email or the password from "My account" cancels it too. The message shown is the same whether the email has an account or not. The email is in the language of the page it was asked from. Once the new password is saved, every device is signed out and the user signs in with it, even if failed sign-ins had blocked them. A link that no longer works says so and offers a new one.
+
 **I only ever see my own boards.**
 Another user's board, list or card is treated exactly like one that doesn't exist: the app never reveals that it is there.
 
@@ -136,6 +139,8 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 **Failed sign-ins**: five failed attempts within 15 minutes, for the same email from the same connection, block signing in for 15 minutes, and the form says how long to wait. Only failures count: a successful sign-in resets the count, so someone who signs in and out often is never blocked. A wrong current password on the "My account" page counts as a failed attempt too, in the same count.
 
+**Forgotten passwords**: at most three emails an hour to the same address (past that, the message stays the same but nothing is sent), and ten requests an hour from the same connection (past that, the form says how long to wait).
+
 **Colors**: boards and lists take one of eight colors, always in this order: turquoise, red, orange, violet, blue, green, pink, gray. Free colors are not offered: these eight go together and stay readable in both themes. The colors carry no meaning: not priority, not lateness. Without a choice, a new board takes the color after the last board created, and a new list the color after the last list of its board; after gray comes turquoise again. A new board's three lists are turquoise, red and orange.
 
 **Priority** is optional. A card has none by default, and then shows no badge. A priority is always written out ("High", "Medium", "Low"), never shown by color alone.
@@ -168,14 +173,13 @@ Kanbase is available in **French and English**.
   - errors and network: immediate changes, offline notice, error pages (#45);
   - landing page and production deployment (#47, #51, #53, #54, #57, #60);
   - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52);
-  - "My account": change one's name, email and password.
+  - "My account": change one's name, email and password;
+  - forgotten passwords: a link by email to choose a new one.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
-### Next: forgotten passwords
+### Next: confirmed emails
 
-Without this, a forgotten or mistyped password locks the user out of their boards.
-
-- **Reset a forgotten password**: a "Forgot password?" link on the sign-in page sends an email with a single-use link valid for one hour. The answer is the same whether the email has an account or not. This needs an email-sending service and a configured sending domain. The technical decisions already taken are in the [technical design](TECHNICAL.md#planned-forgotten-passwords).
+- **A welcome email after signing up**, with a button that confirms the address. Nothing is blocked in the meantime; the app shows a discreet reminder until then. Changing one's email asks for a new confirmation and tells the old address.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
 

@@ -7,13 +7,14 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { SESSION_COOKIE } from './auth.constants.js';
+import { SESSION_COOKIE, type SessionToken } from './auth.constants.js';
 import type { AuthenticatedRequest } from './current-user.decorator.js';
 import { IS_PUBLIC_KEY } from './public.decorator.js';
 
 /**
  * Global guard: every route requires a valid session cookie, except those
- * marked @Public(). The user is reloaded so a deleted account loses access.
+ * marked @Public(). The user is reloaded so a deleted account loses access,
+ * and so do the sessions opened before a password reset.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -34,15 +35,18 @@ export class AuthGuard implements CanActivate {
     const token: unknown = request.cookies?.[SESSION_COOKIE];
     if (typeof token !== 'string') throw new UnauthorizedException();
 
-    let userId: string;
+    let session: SessionToken;
     try {
-      ({ sub: userId } = await this.jwt.verifyAsync<{ sub: string }>(token));
+      session = await this.jwt.verifyAsync<SessionToken>(token);
     } catch {
       throw new UnauthorizedException();
     }
 
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new UnauthorizedException();
+    const user = await this.prisma.user.findUnique({
+      where: { id: session.sub },
+    });
+    if (!user || (session.version ?? 0) !== user.sessionVersion)
+      throw new UnauthorizedException();
 
     request.user = user;
     return true;

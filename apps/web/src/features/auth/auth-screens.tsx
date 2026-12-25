@@ -4,12 +4,10 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { AuthCard, AuthPending } from './auth-card';
+import { AuthCard, authLink, AuthPending } from './auth-card';
 import { LoginForm } from './login-form';
 import { useMe } from './session';
 import { SignUpForm } from './signup-form';
-
-const footerLink = 'font-semibold text-brand-text';
 
 /**
  * Already signed in: go on to `next`, without showing the form. Checked
@@ -45,7 +43,7 @@ export function LoginScreen({ next, hasSession }: ScreenProps) {
       footer={
         <>
           {t('login.noAccount')}{' '}
-          <Link href="/signup" className={footerLink}>
+          <Link href="/signup" className={authLink}>
             {t('login.signUpLink')}
           </Link>
         </>
@@ -68,7 +66,7 @@ export function SignUpScreen({ next, hasSession }: ScreenProps) {
       footer={
         <>
           {t('signup.haveAccount')}{' '}
-          <Link href="/login" className={footerLink}>
+          <Link href="/login" className={authLink}>
             {t('signup.loginLink')}
           </Link>
         </>

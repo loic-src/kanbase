@@ -30,7 +30,8 @@
       "submit": "Sign in",
       "busy": "Signing in…",
       "noAccount": "No account yet?",
-      "signUpLink": "Create an account"
+      "signUpLink": "Create an account",
+      "forgotLink": "Forgot your password?"
     },
     "signup": {
       "title": "Create an account",
@@ -40,13 +41,37 @@
       "haveAccount": "Already have an account?",
       "loginLink": "Sign in"
     },
+    "forgot": {
+      "title": "Forgot your password?",
+      "subtitle": "We’ll email you a link to choose a new one.",
+      "submit": "Send the link",
+      "busy": "Sending…",
+      "sentTitle": "Check your email",
+      "sent": "If an account exists, a link is waiting there.",
+      "nothing": "Nothing there? Check your spam folder.",
+      "edit": "Edit",
+      "backToLogin": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "Every open session will be signed out.",
+      "submit": "Save the password",
+      "busy": "Saving…",
+      "doneTitle": "Password changed",
+      "done": "You can now sign in with your new password.",
+      "signIn": "Sign in",
+      "refusedTitle": "This link no longer works",
+      "refused": "It has expired, was already used, or a newer one replaced it.",
+      "askAgain": "Ask for a new link"
+    },
     "fields": {
       "firstName": "First name",
       "lastName": "Last name",
       "email": "Email",
       "emailPlaceholder": "you@example.com",
       "password": "Password",
-      "passwordHint": "8 characters minimum"
+      "passwordHint": "8 characters minimum",
+      "newPassword": "New password"
     },
     "errors": {
       "invalidCredentials": "Incorrect email or password.",
@@ -218,7 +243,9 @@
     "checklistCheck": "The item couldn’t be checked or unchecked.",
     "checklistRename": "The item couldn’t be renamed.",
     "checklistDelete": "The item couldn’t be deleted.",
-    "checklistMove": "The item couldn’t be moved."
+    "checklistMove": "The item couldn’t be moved.",
+    "forgotPassword": "The link couldn’t be sent.",
+    "resetPassword": "Your password couldn’t be changed."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",

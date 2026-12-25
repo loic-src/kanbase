@@ -2,7 +2,10 @@ import type { ReactNode } from 'react';
 import { BrandMark } from '../../components/brand-mark';
 import { cn } from '../../lib/utils';
 
-/** The sign-in and sign-up layout: a card on the dot grid (design system AuthForm). */
+/** A link of the card's text. */
+export const authLink = 'font-semibold text-brand-text';
+
+/** The layout of the pages used signed out: a card on the dot grid (design system AuthForm). */
 export function AuthCard({
   title,
   subtitle,
@@ -11,8 +14,9 @@ export function AuthCard({
   children,
 }: {
   title: string;
-  subtitle: string;
-  footer: ReactNode;
+  subtitle: ReactNode;
+  /** Under a line: the way to another page. */
+  footer?: ReactNode;
   /** For the sign-up form's name pair. */
   wide?: boolean;
   children: ReactNode;
@@ -36,9 +40,11 @@ export function AuthCard({
           <p className="text-sm text-ink-muted">{subtitle}</p>
         </header>
         {children}
-        <p className="mt-1 border-t border-line pt-4 text-center text-sm text-ink-muted">
-          {footer}
-        </p>
+        {footer !== undefined && (
+          <p className="mt-1 border-t border-line pt-4 text-center text-sm text-ink-muted">
+            {footer}
+          </p>
+        )}
       </section>
     </main>
   );

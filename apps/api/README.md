@@ -39,8 +39,13 @@ Checked at startup: a missing or invalid value stops the API with a message that
 | `JWT_SECRET`   | yes      |                         | signs the session tokens; at least 32 characters (`openssl rand -base64 48`)        |
 | `NODE_ENV`     | no       | `development`           | `development`, `test` or `production`; in production the session cookie is `Secure` |
 | `PORT`         | no       | `3000`                  | listening port (Railway provides it)                                                |
-| `CORS_ORIGIN`  | no       | `http://localhost:3001` | the only origin allowed by CORS, with credentials                                   |
+| `CORS_ORIGIN`  | no       | `http://localhost:3001` | the web app's address: the only origin allowed by CORS, and where links in emails lead                                 |
+| `RESEND_API_KEY`, `EMAIL_FROM` | no |                 | key and sender of the emails, sent with [Resend](https://resend.com); both or neither. Unset: emails show in the console in development, and none can be sent in production |
 | `RELAY_SECRET` | no       |                         | shared with the web app's relay, at least 32 characters, so the API can trust the visitor's IP it sends ([why](../../docs/TECHNICAL.md#security)). Unset: no relayed IP is trusted |
+
+### Emails in development
+
+Without a key, an email is written in the API's console, with its link. To receive real ones, create a free Resend account and set `RESEND_API_KEY` and `EMAIL_FROM=Kanbase <onboarding@resend.dev>` in `.env`: without a domain of your own, Resend delivers only to the address of your Resend account, so sign up in Kanbase with that same address.
 
 ## Database
 
@@ -94,7 +99,8 @@ src/
   config/            environment variable validation
   dto/               GET /health response
   prisma/            PrismaService
-  auth/              accounts, session, global guard, login rate limit
+  auth/              accounts, session, global guard, login rate limit, forgotten passwords
+  mail/              sending emails (Resend, or the console)
   boards/ lists/ cards/ checklist/   one module per resource: controller, service, DTOs
   common/            shared validation decorators, position helper
 prisma/              schema and migrations

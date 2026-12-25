@@ -37,7 +37,7 @@ import {
 } from './dto/account.dto.js';
 import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
-import { LoginAttempts } from './login-attempts.js';
+import { attemptKey, LoginAttempts } from './login-attempts.js';
 import { Public } from './public.decorator.js';
 
 @ApiTags('Auth')
@@ -169,8 +169,7 @@ export class AuthController {
     email: string,
     attempt: () => Promise<T>,
   ): Promise<T> {
-    // The client IP the web app's relay vouches for, else the one seen.
-    const key = `${req.relayedClientIp ?? req.ip}:${email}`;
+    const key = attemptKey(req, email);
     const wait = this.attempts.retryAfter(key);
     if (wait !== null) {
       res.setHeader('Retry-After', String(wait));

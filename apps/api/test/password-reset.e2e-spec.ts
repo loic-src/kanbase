@@ -1,0 +1,229 @@
+import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import request from 'supertest';
+import TestAgent from 'supertest/lib/agent.js';
+import { App } from 'supertest/types.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { createTestApp, TestMailer } from './support/app.js';
+import { signUp } from './support/auth.js';
+import { resetDb } from './support/db.js';
+
+const EMAIL = 'ada@example.com';
+const PASSWORD = 'correct-horse';
+const NEW_PASSWORD = 'battery-staple';
+
+describe('Forgotten password (e2e)', () => {
+  let app: INestApplication<App>;
+  let mailer: TestMailer;
+  let ada: TestAgent;
+
+  // A fresh app per test: request counters live in the app's memory.
+  beforeEach(async () => {
+    mailer = new TestMailer();
+    app = await createTestApp(mailer);
+    await resetDb(app);
+    ada = await signUp(app, EMAIL);
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const forgot = (email = EMAIL, locale = 'en', ip = '203.0.113.1') =>
+    request(app.getHttpServer())
+      .post('/auth/forgot-password')
+      .set('X-Forwarded-For', ip)
+      .send({ email, locale });
+
+  const reset = (token: string, password = NEW_PASSWORD) =>
+    request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .send({ token, password });
+
+  const login = (password: string, email = EMAIL) =>
+    request(app.getHttpServer()).post('/auth/login').send({ email, password });
+
+  /** Emails leave after the answer: waits for the count expected. */
+  const emails = async (count: number) => {
+    await vi.waitFor(() => expect(mailer.sent).toHaveLength(count));
+    return mailer.sent;
+  };
+
+  const tokenIn = (text: string) => /#token=([\w-]+)/.exec(text)![1]!;
+
+  /** Asks for a link as the nth email of the test, and returns its token. */
+  async function askForToken(nth = 1): Promise<string> {
+    await forgot().expect(202);
+    return tokenIn((await emails(nth))[nth - 1]!.text);
+  }
+
+  it('emails a link that sets a new password', async () => {
+    await forgot(' ADA@example.com ').expect(202);
+    const [mail] = await emails(1);
+    expect(mail!.to).toBe(EMAIL);
+    expect(mail!.subject).toBe('Reset your Kanbase password');
+    const link = /http:\/\/localhost:3001\/reset-password#token=[\w-]+/;
+    expect(mail!.text).toMatch(link);
+    expect(mail!.html).toMatch(link);
+
+    await reset(tokenIn(mail!.text)).expect(204);
+
+    await login(PASSWORD).expect(401);
+    await login(NEW_PASSWORD).expect(200);
+  });
+
+  it('writes the email in French when asked', async () => {
+    await forgot(EMAIL, 'fr').expect(202);
+
+    expect((await emails(1))[0]!.subject).toBe(
+      'Réinitialisez votre mot de passe Kanbase',
+    );
+  });
+
+  it('answers the same for an unknown email, and sends nothing', async () => {
+    const unknown = await forgot('nobody@example.com').expect(202);
+    const known = await forgot().expect(202);
+
+    expect(unknown.body).toEqual(known.body);
+    expect((await emails(1))[0]!.to).toBe(EMAIL);
+  });
+
+  it('keeps no usable token in the database', async () => {
+    const token = await askForToken();
+
+    const [row] = await app.get(PrismaService).passwordResetToken.findMany();
+
+    expect(row!.tokenHash).not.toContain(token);
+  });
+
+  it('uses a link once, even sent twice at the same time', async () => {
+    const token = await askForToken();
+
+    const answers = await Promise.all([
+      reset(token, 'first-password'),
+      reset(token, 'second-password'),
+    ]);
+
+    expect(answers.map((res) => res.status)).toEqual(
+      expect.arrayContaining([204, 400]),
+    );
+    await reset(token).expect(400);
+  });
+
+  it('refuses an expired link', async () => {
+    const token = await askForToken();
+    await app.get(PrismaService).passwordResetToken.updateMany({
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+
+    await reset(token).expect(400);
+    await login(PASSWORD).expect(200);
+  });
+
+  it('gives a link one hour', async () => {
+    const before = Date.now();
+    await askForToken();
+
+    const [row] = await app.get(PrismaService).passwordResetToken.findMany();
+
+    const hour = 60 * 60 * 1000;
+    expect(row!.expiresAt.getTime()).toBeGreaterThanOrEqual(before + hour);
+    expect(row!.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + hour);
+  });
+
+  it('refuses an unknown link, and a password too short without using the link', async () => {
+    await reset('unknown').expect(400);
+
+    const token = await askForToken();
+    await reset(token, 'short').expect(400);
+    await reset(token).expect(204);
+  });
+
+  it('cancels the previous link when a new one is asked for', async () => {
+    const first = await askForToken(1);
+    const second = await askForToken(2);
+
+    await reset(first).expect(400);
+    await reset(second).expect(204);
+  });
+
+  it.each([
+    ['/auth/email', { email: 'new@example.com', currentPassword: PASSWORD }],
+    [
+      '/auth/password',
+      { currentPassword: PASSWORD, newPassword: 'chosen-while-signed-in' },
+    ],
+  ])('cancels the link after PATCH %s', async (route, body) => {
+    const token = await askForToken();
+    const res = await ada.patch(route).send(body);
+    expect(res.ok).toBe(true);
+
+    await reset(token).expect(400);
+  });
+
+  it('signs out every session of the account, and no other', async () => {
+    const grace = await signUp(app, 'grace@example.com');
+    await reset(await askForToken()).expect(204);
+
+    await ada.get('/auth/me').expect(401);
+    await grace.get('/auth/me').expect(200);
+    await login(PASSWORD, 'grace@example.com').expect(200);
+
+    await ada
+      .post('/auth/login')
+      .send({ email: EMAIL, password: NEW_PASSWORD })
+      .expect(200);
+    await ada.get('/auth/me').expect(200);
+  });
+
+  it('keeps the sessions opened before they had a version, until a reset', async () => {
+    const { id } = (await ada.get('/auth/me').expect(200)).body as {
+      id: string;
+    };
+    const old = await app
+      .get(JwtService, { strict: false })
+      .signAsync({ sub: id });
+    const me = () =>
+      request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Cookie', `access_token=${old}`);
+
+    await me().expect(200);
+    await reset(await askForToken()).expect(204);
+    await me().expect(401);
+  });
+
+  it('lets someone blocked by failed sign-ins in with the new password', async () => {
+    for (let i = 0; i < 5; i++) await login('wrong-password').expect(401);
+    await login(PASSWORD).expect(429);
+
+    await reset(await askForToken()).expect(204);
+
+    await login(NEW_PASSWORD).expect(200);
+  });
+
+  it('sends at most 3 emails an hour to an address, answering the same', async () => {
+    await signUp(app, 'grace@example.com');
+    for (let i = 0; i < 3; i++) await askForToken(i + 1);
+    await forgot().expect(202);
+    // Another account's email, asked last, comes right after the third.
+    await forgot('grace@example.com').expect(202);
+
+    expect((await emails(4))[3]!.to).toBe('grace@example.com');
+  });
+
+  it('refuses an 11th request in an hour from the same IP only', async () => {
+    for (let i = 0; i < 10; i++)
+      await forgot(`nobody${i}@example.com`).expect(202);
+
+    const res = await forgot('nobody@example.com').expect(429);
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+    await forgot('nobody@example.com', 'en', '198.51.100.7').expect(202);
+  });
+
+  it('answers 503 when no email can be sent', async () => {
+    mailer.available = false;
+
+    await forgot().expect(503);
+  });
+});
