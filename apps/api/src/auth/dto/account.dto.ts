@@ -1,10 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
 import type {
   ChangeEmailRequest,
   ChangePasswordRequest,
   UpdateProfileRequest,
 } from '@kanbase/shared';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { CurrentPasswordField } from '../../common/current-password-field.decorator.js';
 import { EmailField } from '../../common/email-field.decorator.js';
 import { PasswordField } from '../../common/password-field.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
@@ -17,12 +16,9 @@ export class UpdateProfileDto implements UpdateProfileRequest {
   lastName: string;
 }
 
-/** Proves who is asking: compared with the password, its rules not checked. */
+/** Proves who is asking. */
 class CurrentPasswordDto {
-  @ApiProperty({ maxLength: 128, example: 'correct-horse' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(128)
+  @CurrentPasswordField()
   currentPassword: string;
 }
 

@@ -45,6 +45,16 @@ describe('Login rate limit (e2e)', () => {
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
   });
 
+  it('checks no more passwords when they are all sent at once', async () => {
+    const answers = await Promise.all(
+      Array.from({ length: 20 }, () => login(EMAIL, 'wrong-password')),
+    );
+
+    const checked = answers.filter(({ status }) => status === 401);
+    expect(checked.length).toBeLessThanOrEqual(LIMIT);
+    await login(EMAIL, PASSWORD).expect(429);
+  });
+
   it('blocks even the right password once the limit is reached', async () => {
     await failLogins(LIMIT);
 

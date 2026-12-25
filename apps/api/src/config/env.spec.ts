@@ -40,6 +40,24 @@ describe('validateEnv', () => {
     ).toThrow(/DATABASE_URL/);
   });
 
+  it.each(['kanbase.example', 'https://kanbase.example/path', 'ftp://a.b', ''])(
+    'rejects a CORS_ORIGIN the emails could not link to: "%s"',
+    (origin) => {
+      expect(() => validateEnv({ ...required, CORS_ORIGIN: origin })).toThrow(
+        /CORS_ORIGIN/,
+      );
+    },
+  );
+
+  it.each(['https://kanbase.example', 'http://localhost:3001/'])(
+    'accepts the origin %s',
+    (origin) => {
+      expect(
+        validateEnv({ ...required, CORS_ORIGIN: origin }).CORS_ORIGIN,
+      ).toBe(origin);
+    },
+  );
+
   it('requires JWT_SECRET', () => {
     expect(() => validateEnv({ ...required, JWT_SECRET: undefined })).toThrow(
       /JWT_SECRET/,

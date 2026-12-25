@@ -24,7 +24,7 @@ import {
   ForgotPasswordDto,
   ResetPasswordDto,
 } from './dto/password-reset.dto.js';
-import { attemptKey, LoginAttempts } from './login-attempts.js';
+import { LoginAttempts } from './login-attempts.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { Public } from './public.decorator.js';
 import { RequestLimit } from './request-limit.js';
@@ -73,10 +73,10 @@ export class PasswordResetController {
   })
   async resetPassword(
     @Body() { token, password }: ResetPasswordDto,
-    @Req() req: Request,
   ): Promise<void> {
     const user = await this.passwordReset.reset(token, password);
-    // Failed sign-ins are often what led here: they must not block the next.
-    this.attempts.succeeded(attemptKey(req, user.email));
+    // Failed sign-ins are often what led here: they must not block the next,
+    // here or on the device where they failed.
+    this.attempts.forgetEmail(user.email);
   }
 }

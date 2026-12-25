@@ -32,7 +32,9 @@ export class Env {
   PORT = 3000;
 
   /** Origin of the web app: allowed by CORS, and where the emails' links go. */
-  @IsString()
+  @Matches(/^https?:\/\/[^/\s]+\/?$/, {
+    message: 'CORS_ORIGIN must be an http(s) origin, without a path',
+  })
   CORS_ORIGIN = 'http://localhost:3001';
 
   @Matches(/^postgres(ql)?:\/\//, {

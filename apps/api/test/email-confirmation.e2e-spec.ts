@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { AuthService } from '../src/auth/auth.service.js';
 import { EmailConfirmationService } from '../src/auth/email-confirmation.service.js';
 import type { Mail } from '../src/mail/mailer.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -491,6 +492,61 @@ describe('Email confirmation (e2e)', () => {
 
       expect(mailer.sent).toHaveLength(3);
       await confirm(token).expect(200);
+    });
+
+    it('does not bring back a change canceled while its link was sent again', async () => {
+      const ada = await confirmedAccount();
+      await askForChange(ada);
+      const service = app.get(EmailConfirmationService);
+      const user = await app
+        .get(PrismaService)
+        .user.findUniqueOrThrow({ where: { email: EMAIL } });
+      // Read as pending, just before the cancellation.
+      vi.spyOn(service, 'pendingEmail').mockResolvedValueOnce(NEW);
+      await cancel(ada).expect(204);
+
+      await expect(service.sendAgain(user, 'en')).resolves.toBeNull();
+
+      expect((await me(ada)).pendingEmail).toBeNull();
+      expect(mailer.sent).toHaveLength(3);
+    });
+
+    it('sends nothing to an address replaced meanwhile, whose link would end the new one', async () => {
+      const ada = await signUp(app, EMAIL);
+      await email(1);
+      const stale = await app
+        .get(PrismaService)
+        .user.findUniqueOrThrow({ where: { email: EMAIL } });
+      await changeEmail(ada, NEW).expect(200);
+      const token = tokenIn(await email(2));
+
+      await app.get(EmailConfirmationService).sendAgain(stale, 'en');
+
+      expect(mailer.sent).toHaveLength(2);
+      await confirm(token).expect(200);
+    });
+
+    it('waits all the same when the current address is confirmed meanwhile', async () => {
+      const ada = await signUp(app, EMAIL);
+      const token = tokenIn(await email(1));
+      const auth = app.get(AuthService);
+      const check = auth.checkPassword.bind(auth);
+      // Its link is opened while the password is being checked.
+      vi.spyOn(auth, 'checkPassword').mockImplementationOnce(
+        async (...args) => {
+          await check(...args);
+          await confirm(token).expect(200);
+        },
+      );
+
+      const res = await changeEmail(ada, NEW).expect(200);
+
+      expect(res.body).toMatchObject({
+        email: EMAIL,
+        emailVerified: true,
+        pendingEmail: NEW,
+      });
+      expect((await email(2)).to).toBe(EMAIL);
     });
 
     it('drops the change instead of sending again to an address taken since', async () => {

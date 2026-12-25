@@ -42,6 +42,7 @@ import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
 import { EmailConfirmationService } from './email-confirmation.service.js';
 import { attemptKey, LoginAttempts } from './login-attempts.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { Public } from './public.decorator.js';
 
 @ApiTags('Auth')
@@ -53,6 +54,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly attempts: LoginAttempts,
     private readonly confirmation: EmailConfirmationService,
+    private readonly passwordReset: PasswordResetService,
     config: ConfigService<Env, true>,
   ) {
     this.cookieOptions = {
@@ -151,20 +153,21 @@ export class AuthController {
     );
     const locale = requestLocale(req);
     if (body.email === user.email) return this.answer(user);
-    if (user.emailVerifiedAt) {
-      const wait = await this.confirmation.askForChange(
-        user,
-        body.email,
-        locale,
-      );
-      if (wait !== null) refuseTooMany(res, wait);
-      return this.answer(user);
+    const { user: current, replaced } = await this.auth.replaceEmail(
+      user,
+      body.email,
+    );
+    if (replaced) {
+      void this.confirmation.addressChanged(current, locale);
+      return this.answer(current);
     }
-    // Never confirmed, so perhaps mistyped: nothing worth keeping, and no one
-    // to warn.
-    const updated = await this.auth.replaceEmail(user, body.email);
-    void this.confirmation.addressChanged(updated, locale);
-    return this.answer(updated);
+    const wait = await this.confirmation.askForChange(
+      current,
+      body.email,
+      locale,
+    );
+    if (wait !== null) refuseTooMany(res, wait);
+    return this.answer(current);
   }
 
   @Patch('password')
@@ -187,6 +190,7 @@ export class AuthController {
       this.auth.checkPassword(user, body.currentPassword),
     );
     const updated = await this.auth.changePassword(user, body.newPassword);
+    this.passwordReset.countAfresh(updated.email);
     await this.startSession(updated, res);
   }
 
@@ -202,7 +206,7 @@ export class AuthController {
     attempt: () => Promise<T>,
   ): Promise<T> {
     const key = attemptKey(req, email);
-    const wait = this.attempts.retryAfter(key);
+    const wait = this.attempts.begin(key);
     if (wait !== null)
       refuseTooMany(res, wait, 'Too many wrong passwords: try again later');
     let result: T;
@@ -215,6 +219,8 @@ export class AuthController {
       )
         this.attempts.failed(key);
       throw error;
+    } finally {
+      this.attempts.end(key);
     }
     this.attempts.succeeded(key);
     return result;

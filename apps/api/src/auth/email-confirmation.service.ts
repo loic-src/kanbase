@@ -100,11 +100,14 @@ export class EmailConfirmationService {
     }
     // Counted from here on, even if the link fails: the warning has left, and
     // failing on purpose must not flood the current address.
+    let sent: boolean;
     try {
-      await this.deliver(user, email, locale, confirmationEmail);
+      sent = await this.deliver(user, email, locale, confirmationEmail);
     } catch (error) {
       throw this.notSent(error);
     }
+    // The current address was replaced meanwhile, and that one not warned.
+    if (!sent) throw new ServiceUnavailableException('Ask for it again');
     return null;
   }
 
@@ -139,7 +142,10 @@ export class EmailConfirmationService {
     const wait = this.perAccount.take(user.id);
     if (wait !== null) return wait;
     try {
-      await this.deliver(user, email, locale, confirmationEmail);
+      const sent = await this.deliver(user, email, locale, confirmationEmail, {
+        again: true,
+      });
+      if (!sent) this.perAccount.giveBack(user.id);
     } catch (error) {
       this.perAccount.giveBack(user.id);
       throw this.notSent(error);
@@ -231,28 +237,35 @@ export class EmailConfirmationService {
 
   /**
    * Sends a link, which replaces the previous one. If it cannot leave, the
-   * previous one works again, and it throws.
+   * previous one works again, and it throws. Sends nothing (false) if the
+   * account's address changed since the request began, or, for a link sent
+   * again, if the change it was for is gone.
    */
   private async deliver(
     user: User,
     email: string,
     locale: Locale,
     write: typeof welcomeEmail,
-  ): Promise<void> {
+    { again = false } = {},
+  ): Promise<boolean> {
     const userId = user.id;
     const { token, row } = newLinkToken(LINK_TTL_MS);
-    const before = await this.prisma.$transaction(async (tx) => {
-      await lockSignedInUser(tx, user);
-      const previous = await tx.emailConfirmation.findUnique({
+    const stored = await this.prisma.$transaction(async (tx) => {
+      const current = await lockSignedInUser(tx, user);
+      if (current.email !== user.email) return null;
+      const before = await tx.emailConfirmation.findUnique({
         where: { userId },
       });
+      if (again && email !== current.email && before?.email !== email)
+        return null;
       await tx.emailConfirmation.upsert({
         where: { userId },
         create: { userId, email, ...row },
         update: { email, ...row },
       });
-      return previous;
+      return { before };
     });
+    if (!stored) return false;
     try {
       const origin = this.config.get('CORS_ORIGIN', { infer: true });
       await this.mailer.send(
@@ -261,13 +274,14 @@ export class EmailConfirmationService {
     } catch (error) {
       // Its own row only: another request may have replaced it since.
       const own = { userId, tokenHash: row.tokenHash };
-      if (before)
+      if (stored.before)
         await this.prisma.emailConfirmation.updateMany({
           where: own,
-          data: before,
+          data: stored.before,
         });
       else await this.prisma.emailConfirmation.deleteMany({ where: own });
       throw error;
     }
+    return true;
   }
 }
