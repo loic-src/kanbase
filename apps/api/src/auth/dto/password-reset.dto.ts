@@ -6,7 +6,7 @@ import type {
 import { EmailField } from '../../common/email-field.decorator.js';
 import { LocaleField } from '../../common/locale-field.decorator.js';
 import { PasswordField } from '../../common/password-field.decorator.js';
-import { TextField } from '../../common/text-field.decorator.js';
+import { LinkTokenField } from '../../common/link-token-field.decorator.js';
 
 export class ForgotPasswordDto implements ForgotPasswordRequest {
   @EmailField()
@@ -17,7 +17,7 @@ export class ForgotPasswordDto implements ForgotPasswordRequest {
 }
 
 export class ResetPasswordDto implements ResetPasswordRequest {
-  @TextField(100, 'token-from-the-email')
+  @LinkTokenField()
   token: string;
 
   @PasswordField()

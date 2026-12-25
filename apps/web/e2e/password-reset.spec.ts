@@ -1,18 +1,7 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
-import { PASSWORD, signUp, uniqueEmail } from './support';
+import { expect, test } from '@playwright/test';
+import { linkSentTo, PASSWORD, signUp, uniqueEmail } from './support';
 
 const NEW_PASSWORD = 'battery-staple';
-
-/** The link in the email sent to this address, once it arrives. */
-async function linkSentTo(request: APIRequestContext, to: string) {
-  let link: string | undefined;
-  await expect(async () => {
-    const answer = await request.get('http://localhost:3102/emails');
-    const emails = (await answer.json()) as { to: string; text: string }[];
-    link = /http\S+/.exec(emails.find((mail) => mail.to === to)!.text)![0];
-  }).toPass({ timeout: 10_000 });
-  return link!;
-}
 
 test('gets back in with a link sent by email, which works once', async ({
   page,
@@ -30,7 +19,7 @@ test('gets back in with a link sent by email, which works once', async ({
   await page.getByRole('button', { name: 'Send the link' }).click();
   await expect(page.getByText(email)).toBeVisible();
 
-  const link = await linkSentTo(request, email);
+  const link = await linkSentTo(request, email, '/reset-password');
   await page.goto(link);
   await page.getByLabel('New password').fill(NEW_PASSWORD);
   await page.getByRole('button', { name: 'Save the password' }).click();

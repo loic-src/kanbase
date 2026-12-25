@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Locale } from '@kanbase/shared';
@@ -7,16 +6,13 @@ import type { User } from '../generated/prisma/client.js';
 import { Mailer } from '../mail/mailer.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword } from './auth.service.js';
+import { hashToken, linkTo, newLinkToken } from './link-token.js';
 import { passwordResetEmail } from './password-reset-email.js';
 import { RequestLimit } from './request-limit.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const LINK_TTL_MS = HOUR_MS;
 const EMAILS_PER_HOUR = 3;
-
-// No slow hash needed: the token is random, there is nothing to guess.
-const hashToken = (token: string) =>
-  createHash('sha256').update(token).digest('hex');
 
 @Injectable()
 export class PasswordResetService {
@@ -43,19 +39,14 @@ export class PasswordResetService {
     try {
       const user = await this.prisma.user.findUnique({ where: { email } });
       if (!user) return;
-      const token = randomBytes(32).toString('base64url');
-      const link = {
-        tokenHash: hashToken(token),
-        expiresAt: new Date(Date.now() + LINK_TTL_MS),
-      };
+      const { token, row } = newLinkToken(LINK_TTL_MS);
       await this.prisma.passwordResetToken.upsert({
         where: { userId: user.id },
-        create: { userId: user.id, ...link },
-        update: link,
+        create: { userId: user.id, ...row },
+        update: row,
       });
-      // After the #, the token reaches no server, so no access log.
       const origin = this.config.get('CORS_ORIGIN', { infer: true });
-      const url = new URL(`/reset-password#token=${token}`, origin).href;
+      const url = linkTo(origin, '/reset-password', token);
       await this.mailer.send(passwordResetEmail(email, locale, url));
     } catch (error) {
       this.logger.error(
@@ -88,7 +79,13 @@ export class PasswordResetService {
       if (count === 0) throw refused();
       return tx.user.update({
         where: { id: pending.userId },
-        data: { passwordHash, sessionVersion: { increment: 1 } },
+        data: {
+          passwordHash,
+          sessionVersion: { increment: 1 },
+          // The link was read at the account's address: a change of address
+          // would have canceled it.
+          emailVerifiedAt: new Date(),
+        },
       });
     });
   }

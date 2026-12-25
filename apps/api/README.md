@@ -45,7 +45,7 @@ Checked at startup: a missing or invalid value stops the API with a message that
 
 ### Emails in development
 
-Without a key, an email is written in the API's console, with its link. To receive real ones, create a free Resend account and set `RESEND_API_KEY` and `EMAIL_FROM=Kanbase <onboarding@resend.dev>` in `.env`: without a domain of your own, Resend delivers only to the address of your Resend account, so sign up in Kanbase with that same address.
+Signing up, changing one's email and forgetting one's password send an email. Without a key, it is written in the API's console, with its link. To receive real ones, create a free Resend account and set `RESEND_API_KEY` and `EMAIL_FROM=Kanbase <onboarding@resend.dev>` in `.env`: without a domain of your own, Resend delivers only to the address of your Resend account, so sign up in Kanbase with that same address. With a domain, emails go to any address: do not sign up with made-up ones while a key is set, since bounced emails harm the domain's reputation.
 
 ## Database
 
@@ -99,7 +99,7 @@ src/
   config/            environment variable validation
   dto/               GET /health response
   prisma/            PrismaService
-  auth/              accounts, session, global guard, login rate limit, forgotten passwords
+  auth/              accounts, session, global guard, login rate limit, forgotten passwords, confirming emails
   mail/              sending emails (Resend, or the console)
   boards/ lists/ cards/ checklist/   one module per resource: controller, service, DTOs
   common/            shared validation decorators, position helper

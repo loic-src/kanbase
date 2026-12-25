@@ -36,7 +36,8 @@ export type FailureId =
   | 'signOut'
   | 'signup'
   | 'forgotPassword'
-  | 'resetPassword';
+  | 'resetPassword'
+  | 'sendConfirmation';
 
 /**
  * Reports an action that failed for a technical reason: a toast that names

@@ -40,6 +40,7 @@ describe('Auth (e2e)', () => {
       expect(res.body).toEqual({
         id: expect.any(String),
         email: 'ada@example.com',
+        emailVerified: false,
         firstName: 'Ada',
         lastName: 'Lovelace',
         createdAt: expect.any(String),
@@ -157,6 +158,7 @@ describe('Auth (e2e)', () => {
       expect(res.body).toEqual({
         id: expect.any(String),
         email: 'ada@example.com',
+        emailVerified: false,
         firstName: 'Ada',
         lastName: 'Lovelace',
         createdAt: expect.any(String),
@@ -201,6 +203,7 @@ describe('Auth (e2e)', () => {
       expect(res.body).toEqual({
         id: expect.any(String),
         email: 'ada@example.com',
+        emailVerified: false,
         firstName: 'Ada',
         lastName: 'Lovelace',
         createdAt: expect.any(String),

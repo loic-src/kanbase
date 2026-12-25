@@ -4,7 +4,6 @@ import {
   ForbiddenException,
   Get,
   HttpCode,
-  HttpException,
   HttpStatus,
   Patch,
   Post,
@@ -25,6 +24,9 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
+import { clientIp } from '../common/client-ip.js';
+import { requestLocale } from '../common/request-locale.js';
+import { refuseTooMany } from '../common/too-many-requests.js';
 import { Env } from '../config/env.js';
 import type { User } from '../generated/prisma/client.js';
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from './auth.constants.js';
@@ -37,6 +39,7 @@ import {
 } from './dto/account.dto.js';
 import { CredentialsDto, RegisterDto } from './dto/credentials.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
+import { EmailConfirmationService } from './email-confirmation.service.js';
 import { attemptKey, LoginAttempts } from './login-attempts.js';
 import { Public } from './public.decorator.js';
 
@@ -48,6 +51,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly attempts: LoginAttempts,
+    private readonly confirmation: EmailConfirmationService,
     config: ConfigService<Env, true>,
   ) {
     this.cookieOptions = {
@@ -64,10 +68,13 @@ export class AuthController {
   @ApiConflictResponse({ description: 'Email already registered' })
   async register(
     @Body() body: RegisterDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UserResponseDto> {
     const user = await this.auth.register(body);
     await this.startSession(user, res);
+    // Not awaited: signing up must not wait for the email, nor fail with it.
+    void this.confirmation.welcome(user, requestLocale(req), clientIp(req));
     return UserResponseDto.from(user);
   }
 
@@ -135,7 +142,10 @@ export class AuthController {
     await this.limited(req, res, user.email, () =>
       this.auth.checkPassword(user, body.currentPassword),
     );
-    return UserResponseDto.from(await this.auth.changeEmail(user, body.email));
+    const updated = await this.auth.changeEmail(user, body.email);
+    if (updated.email !== user.email)
+      void this.confirmation.addressChanged(updated, requestLocale(req));
+    return UserResponseDto.from(updated);
   }
 
   @Patch('password')
@@ -174,13 +184,8 @@ export class AuthController {
   ): Promise<T> {
     const key = attemptKey(req, email);
     const wait = this.attempts.retryAfter(key);
-    if (wait !== null) {
-      res.setHeader('Retry-After', String(wait));
-      throw new HttpException(
-        'Too many wrong passwords: try again later',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+    if (wait !== null)
+      refuseTooMany(res, wait, 'Too many wrong passwords: try again later');
     let result: T;
     try {
       result = await attempt();

@@ -19,7 +19,7 @@ export function AuthCard({
   footer?: ReactNode;
   /** For the sign-up form's name pair. */
   wide?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-dots px-4 py-12">

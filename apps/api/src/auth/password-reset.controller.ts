@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   HttpCode,
-  HttpException,
   HttpStatus,
   Post,
   Req,
@@ -20,6 +19,7 @@ import {
 import { DEFAULT_LOCALE } from '@kanbase/shared';
 import type { Request, Response } from 'express';
 import { clientIp } from '../common/client-ip.js';
+import { refuseTooMany } from '../common/too-many-requests.js';
 import {
   ForgotPasswordDto,
   ResetPasswordDto,
@@ -59,13 +59,7 @@ export class PasswordResetController {
     if (!this.passwordReset.available)
       throw new ServiceUnavailableException('Emails are not set up');
     const wait = this.perIp.take(clientIp(req));
-    if (wait !== null) {
-      res.setHeader('Retry-After', String(wait));
-      throw new HttpException(
-        'Too many requests: try again later',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+    if (wait !== null) refuseTooMany(res, wait);
     // Not awaited: how long it takes would tell whether the account exists.
     void this.passwordReset.sendLink(email, locale);
   }

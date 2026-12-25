@@ -28,6 +28,10 @@ model User {
   /// Written in each session; raising it closes every session open so far.
   sessionVersion     Int                 @default(0)
   passwordResetToken PasswordResetToken?
+  /// When the user proved they receive the emails sent to `email`; null until
+  /// then, and again after the email changes.
+  emailVerifiedAt    DateTime?
+  emailConfirmation  EmailConfirmation?
   boards             Board[]
 }
 
@@ -35,6 +39,18 @@ model User {
 model PasswordResetToken {
   userId    String   @id @db.Uuid
   /// SHA-256 of the token: the database alone gives no working link.
+  tokenHash String   @unique
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// The latest link sent to confirm an address. Kept once used, until it
+/// expires: opened again, it still says the address is confirmed.
+model EmailConfirmation {
+  userId    String   @id @db.Uuid
+  /// The address it was sent to: it confirms no other.
+  email     String
+  /// SHA-256 of the token, as in PasswordResetToken.
   tokenHash String   @unique
   expiresAt DateTime
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

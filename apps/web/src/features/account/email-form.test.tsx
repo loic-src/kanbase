@@ -15,6 +15,7 @@ const api = vi.mocked(apiFetch);
 const camille: User = {
   id: 'u1',
   email: 'camille@example.com',
+  emailVerified: true,
   firstName: 'Camille',
   lastName: 'Martin',
   createdAt: '2026-12-01T10:00:00.000Z',
