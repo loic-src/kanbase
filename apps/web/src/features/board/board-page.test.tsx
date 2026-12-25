@@ -733,6 +733,35 @@ describe('BoardPage', () => {
       expect(dialog.textContent).toContain('Its 3 cards, 1 of them archived');
     });
 
+    it('leaves a confirmation already open on its own list', async () => {
+      await showBoard();
+      const [todo, doing, done] = board.lists;
+      let refuse!: () => void;
+      api.mockImplementation((path: string, init?: { method?: string }) => {
+        if (init?.method === 'DELETE')
+          return new Promise((_, reject) => {
+            refuse = () => reject(new ApiError(409, undefined));
+          });
+        if (path === '/auth/me') return Promise.resolve(user);
+        return Promise.resolve({
+          ...board,
+          lists: [todo, doing, { ...done, cards: todo!.cards }],
+        });
+      });
+      listMenu('Done');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
+      await waitFor(() => expect(refuse).toBeDefined());
+      listMenu('To do');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete list' }));
+      const dialog = await screen.findByRole('alertdialog');
+
+      refuse();
+
+      await screen.findByText('The list couldn’t be deleted.');
+      expect(dialog.textContent).toContain('To do');
+      expect(dialog.textContent).not.toContain('Done');
+    });
+
     it('asks first for a list with cards, archived ones counted', async () => {
       await showBoard();
       listMenu('To do');

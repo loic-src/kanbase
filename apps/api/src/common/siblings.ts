@@ -16,15 +16,19 @@ const name = (identifier: string) => Prisma.raw(`"${identifier}"`);
 /**
  * Locks the parent (a card's list, for instance) until the transaction ends:
  * its items are then added, moved and deleted with it one at a time. Before
- * reading their positions, or two added at once would get the same one.
+ * reading their positions, or two added at once would get the same one. Both
+ * parents of an item that changes parent, always in the same order: two items
+ * crossing would otherwise wait for each other.
  */
 export async function lockParent(
   tx: Prisma.TransactionClient,
   kind: Kind,
-  parentId: string,
+  ...parentIds: string[]
 ): Promise<void> {
   const { parent } = KINDS[kind];
-  await tx.$queryRaw`SELECT 1 FROM ${name(parent)} WHERE "id" = ${parentId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`
+    SELECT 1 FROM ${name(parent)} WHERE "id" = ANY(${parentIds}::uuid[])
+    ORDER BY "id" FOR UPDATE`;
 }
 
 /**

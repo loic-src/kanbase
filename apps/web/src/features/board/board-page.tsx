@@ -135,6 +135,11 @@ export function BoardPage({ id }: { id: string }) {
   // The list whose deletion is being confirmed (kept while it fades out).
   const [removing, setRemoving] = useState<DeletedList>();
   const [removeOpen, setRemoveOpen] = useState(false);
+  // For an answer that comes late: is a deletion being confirmed by now?
+  const confirming = useRef(false);
+  useEffect(() => {
+    confirming.current = removeOpen;
+  }, [removeOpen]);
   const deleteList = useDeleteList(id);
   const opener = useRef<HTMLButtonElement | null>(null);
   // Where the focus goes when the button that opened a dialog is gone
@@ -277,7 +282,12 @@ export function BoardPage({ id }: { id: string }) {
             .getQueryData<BoardDetail>(boardKey(id))
             ?.lists.find(({ id: listId }) => listId === list.id);
           // Cards were added elsewhere: ask, now that the page shows them.
-          if (hasCards(reason) && current?.cards.length) {
+          // Never in place of another list's question, under the cursor.
+          if (
+            hasCards(reason) &&
+            current?.cards.length &&
+            !confirming.current
+          ) {
             clear('listDelete');
             setRemoving(current);
             setRemoveOpen(true);

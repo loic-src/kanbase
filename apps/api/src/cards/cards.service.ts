@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { positionAfter } from '../common/position.js';
 import { lockParent, makeRoom } from '../common/siblings.js';
-import { Prisma } from '../generated/prisma/client.js';
+import { type Card, Prisma } from '../generated/prisma/client.js';
 import { ListsService } from '../lists/lists.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateCardDto, UpdateCardDto } from './dto/card.dto.js';
@@ -32,8 +32,9 @@ export class CardsService {
   async update(
     userId: string,
     id: string,
-    { dueDate, description, ...data }: UpdateCardDto,
-  ) {
+    request: UpdateCardDto,
+  ): Promise<Card> {
+    const { dueDate, description, ...data } = request;
     const card = await this.findOwned(userId, id);
 
     const listId = data.listId ?? card.listId;
@@ -41,9 +42,13 @@ export class CardsService {
     if (movesToAnotherList) await this.lists.assertOwned(userId, listId);
 
     const { position } = data;
-    return this.prisma.$transaction(async (tx) => {
-      if (movesToAnotherList || position !== undefined)
-        await lockParent(tx, 'card', listId);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (movesToAnotherList || position !== undefined) {
+        await lockParent(tx, 'card', card.listId, listId);
+        const current = await tx.card.findUniqueOrThrow({ where: { id } });
+        // Moved by another request meanwhile: the wrong lists are locked.
+        if (current.listId !== card.listId) return null;
+      }
       await tx.card.update({
         where: { id },
         data: {
@@ -66,6 +71,7 @@ export class CardsService {
       if (position !== undefined) await makeRoom(tx, 'card', listId, position);
       return tx.card.findUniqueOrThrow({ where: { id } });
     });
+    return updated ?? this.update(userId, id, request);
   }
 
   async remove(userId: string, id: string): Promise<void> {

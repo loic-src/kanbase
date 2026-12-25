@@ -1,6 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { CardsService } from '../src/cards/cards.service.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
@@ -111,6 +113,52 @@ describe('Requests crossing each other (e2e)', () => {
 
     const moved = (await getBoard(ada, board.id)).lists[1]!.cards;
     expect(new Set(moved.map(({ position }) => position)).size).toBe(4);
+  });
+
+  const put = async (list: number, title: string, position: number) =>
+    (
+      await ada
+        .post('/cards')
+        .send({ listId: board.lists[list]!.id, title, position })
+        .expect(201)
+    ).body as { id: string };
+  const move = (id: string, body: object) =>
+    ada.patch(`/cards/${id}`).send(body);
+
+  it('a card reordered while it goes to another list never shares a place', async () => {
+    const { id } = await put(0, 'moving', 1);
+    await put(1, 'already there', 1.5);
+    const cards = app.get(CardsService);
+    const stale = await app
+      .get(PrismaService)
+      .card.findUniqueOrThrow({ where: { id } });
+    await move(id, { listId: board.lists[1]!.id }).expect(200);
+    // As the other tab's request read it, just before the move.
+    vi.spyOn(cards, 'findOwned').mockResolvedValueOnce(stale);
+
+    await move(id, { position: 1.5 }).expect(200);
+
+    const there = (await getBoard(ada, board.id)).lists[1]!.cards;
+    expect(new Set(there.map(({ position }) => position)).size).toBe(2);
+  });
+
+  it('cards crossing between two crowded lists both arrive', async () => {
+    const [left, right] = [board.lists[0]!.id, board.lists[1]!.id];
+    // Exactly where each lands: both lists are numbered again.
+    for (const list of [0, 1])
+      for (let i = 0; i < 20; i++) await put(list, `c${i}`, i + 1);
+    for (let round = 0; round < 15; round++) {
+      const { lists } = await getBoard(ada, board.id);
+      const a = lists[0]!.cards.at(-1)!;
+      const b = lists[1]!.cards.at(-1)!;
+
+      const answers = await Promise.all([
+        move(a.id, { listId: right, position: lists[1]!.cards[0]!.position }),
+        move(b.id, { listId: left, position: lists[0]!.cards[0]!.position }),
+      ]);
+
+      expect(answers.map(({ status }) => status)).toEqual([200, 200]);
+    }
   });
 });
 
