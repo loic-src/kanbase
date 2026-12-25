@@ -59,16 +59,17 @@ model EmailConfirmation {
 }
 
 model Board {
-  id          String        @id @default(uuid()) @db.Uuid
-  userId      String        @db.Uuid
+  id          String            @id @default(uuid()) @db.Uuid
+  userId      String            @db.Uuid
   title       String
   /// Plain text, 280 characters max; null when there is none.
   description String?
   /// Chosen in the palette; new boards get the color after the user's newest one.
-  color       Color         @default(TURQUOISE)
-  createdAt   DateTime      @default(now())
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  color       Color             @default(TURQUOISE)
+  createdAt   DateTime          @default(now())
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   members     BoardMember[]
+  invitations BoardInvitation[]
   lists       List[]
 
   @@index([userId])
@@ -76,14 +77,36 @@ model Board {
 
 /// The editors of a board. Its owner is Board.userId, never a row here.
 model BoardMember {
-  boardId  String   @db.Uuid
-  userId   String   @db.Uuid
-  joinedAt DateTime @default(now())
-  board    Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  boardId     String            @db.Uuid
+  userId      String            @db.Uuid
+  joinedAt    DateTime          @default(now())
+  board       Board             @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The one they joined with, if still there.
+  invitations BoardInvitation[]
 
   @@id([boardId, userId])
   @@index([userId])
+}
+
+/// Someone asked by email to edit a board.
+model BoardInvitation {
+  id        String       @id @default(uuid()) @db.Uuid
+  boardId   String       @db.Uuid
+  /// Where it was sent; perhaps nobody's account.
+  email     String
+  /// SHA-256 of the token, as in PasswordResetToken.
+  tokenHash String       @unique
+  expiresAt DateTime
+  createdAt DateTime     @default(now())
+  /// The editor who joined with it; null while it waits. Kept so that the link
+  /// still leads to the board, and deleted when that editor leaves.
+  joinedId  String?      @db.Uuid
+  board     Board        @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  joined    BoardMember? @relation(fields: [boardId, joinedId], references: [boardId, userId], onDelete: Cascade)
+
+  @@unique([boardId, email])
+  @@index([email])
 }
 
 /// position: float, so an item can be moved between two others without renumbering.

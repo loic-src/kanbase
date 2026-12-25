@@ -47,7 +47,7 @@ export async function getBoard(
 
 /**
  * Makes the user with this email an editor of the board, and returns their id.
- * Straight in the database: no route adds an editor yet.
+ * Straight in the database, without an invitation.
  */
 export async function shareBoard(
   app: INestApplication,

@@ -40,20 +40,21 @@ Everything is TypeScript, from the database schema to the interface.
 
 ## Data model
 
-Five PostgreSQL tables, each a level of the hierarchy, one for the people who share a board, and two for the links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
+Five PostgreSQL tables, each a level of the hierarchy, two for the people who share a board or are invited to it, and two for the other links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
 
 | Table | Main fields | Contains |
 | --- | --- | --- |
 | User | email (unique, lower-case), password hash, first name, last name, session version, date the email was confirmed (empty until then) | boards, links sent by email |
 | Board | title, description (optional plain text), color, creation date | lists |
 | BoardMember | board, user, date they joined; one row per editor | — |
+| BoardInvitation | board, address invited, hash of the token, expiry date, editor who joined with it (empty until then); at most one per board and address | — |
 | List | title, position, color | cards |
 | Card | title, description (rich text, optional), priority (optional), due date, position, archived | checklist items |
 | ChecklistItem | text, done, position | — |
 | PasswordResetToken | hash of the token, expiry date; at most one per user | — |
 | EmailConfirmation | address to confirm, hash of the token, expiry date; at most one per user | — |
 
-**Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. The API already applies their rights, but nothing adds an editor yet: invitations and the screens come next.
+**Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. They join through an invitation (see [Security](#security)). The API is complete, but no screen uses it yet.
 
 **Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Adding or placing an item first locks what holds it (a card's list, for instance), so two items added at the same moment never share a position. Moving a card to another list changes its list and its position in the same request.
 
@@ -75,7 +76,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 - **Validation.** Every body is validated. An unknown field, a value of the wrong type or out of range, or an identifier that is not a UUID answers **400**. Text is trimmed, then checked against the limits in the [PRD's product rules](PRD.md#product-rules).
 - **Clearing a value.** The optional fields (a card's description, priority and due date, a board's description) are cleared by sending `null`. Other fields cannot be set to `null`.
 - **Defaults on creation.** Without a position, an item goes at the end. Without a color, a board or list takes the next one in the palette ([rules in the PRD](PRD.md#product-rules)). A new board takes a `locale` (`fr` or `en`, English by default) that names its three lists.
-- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session) or for what the user's role on the board does not allow, `404` for a resource you have no access to, or that another request deleted in the meantime, `409` for an email already used or a list that is not empty after all, `429` after too many wrong passwords, with a `Retry-After` header in seconds.
+- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session) or for what the user's role on the board does not allow, `400` for a link that no longer works, `404` for a resource you have no access to, or that another request deleted in the meantime, `409` for an email already used a list that is not empty after all, or someone already on the board, `429` after too many wrong passwords or emails, with a `Retry-After` header in seconds. A refused invitation also carries a `code` (`ALREADY_INVITED`, `BOARD_FULL`…), so that the front end can say why without reading the API's message.
 
 ### Routes
 
@@ -101,6 +102,15 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `DELETE` | `/boards/:id` | owner | deletes the board and everything in it |
 | `GET` | `/boards/:id/members` | member | the owner, then the editors as they joined: name, email, role |
 | `DELETE` | `/boards/:id/members/:userId` | member | the owner removes an editor, or an editor leaves; what they created stays |
+| `GET` | `/boards/:id/invitations` | owner | invitations not accepted yet, expired ones included |
+| `POST` | `/boards/:id/invitations` | owner, limited | emails an invitation; the owner must have confirmed their own address |
+| `POST` | `/boards/:id/invitations/:invitationId/resend` | owner, limited | sends a new link, valid for 7 more days, which replaces the previous one |
+| `DELETE` | `/boards/:id/invitations/:invitationId` | owner | cancels an invitation |
+| `GET` | `/invitations` | signed in | invitations sent to my address, once confirmed |
+| `POST` | `/invitations/:id/accept`, `/invitations/:id/decline` | signed in | joins the board, or declines |
+| `POST` | `/invitations/link` | public | what an emailed link is about: the board, who invites, the address invited |
+| `POST` | `/invitations/link/accept` | signed in | joins the board, and confirms one's address |
+| `POST` | `/invitations/link/decline` | public | declines, given the link's token |
 | `POST` | `/lists` | member | creates a list in a board |
 | `PATCH` | `/lists/:id` | member | renames, moves or recolors a list |
 | `DELETE` | `/lists/:id` | member | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
@@ -115,7 +125,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 ## Security
 
-**Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in, forgotten password, confirming an address) are not.
+**Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in, forgotten password, confirming an address, reading or declining an invitation's link) are not.
 
 Each session also carries the account's session version. Raising that number, as changing or resetting the password does, closes every session opened before.
 
@@ -144,6 +154,14 @@ Each session also carries the account's session version. Raising that number, as
 - *An address never confirmed is replaced at once*, without a warning: it may be mistyped, and belong to a stranger.
 
 Someone can sign up with an address that is not theirs. The email then says to ignore it, and the real owner can take the account over at any time with "Forgot your password?", which closes the sessions already open. Signing up never fails because of the email; past ten sign-ups an hour from one IP, the welcome email is skipped, so that creating accounts cannot use up the day's emails.
+
+**Invitations.** The link holds a random token kept as a hash, after the `#`, like the others, and is valid for 7 days.
+
+- *Nobody learns who has an account.* An invitation waits in the same way whether or not the address has one, and sending it never looks for an account.
+- *The email cannot carry a message.* It quotes the owner's confirmed address, but neither their name nor the board's title, which are free text; the title shows on the link's page. For the same reason, an address that is valid but reads like a text (`"any text"@domain`) is replaced by "Someone".
+- *It cannot be used to send spam.* Twenty invitation emails a day per account, three of them at most to one address, counted in memory; and twenty people per board, invitations included.
+- *An address must be proven.* The link proves it, so joining with it also confirms the account's address, which must be the one invited. Without the link, invitations show only to an account whose address is already confirmed: signing up with someone else's address opens nothing.
+- *It can be used again, by the same person.* Once accepted, the invitation is kept, tied to the editor: a second click leads to the board. It is deleted with them when they leave or are removed, along with any other invitation waiting for their address, so an old link never brings anyone back.
 
 The API writes its emails in the language of the `Accept-Language` header, which the front end sets to the one it shows. A header rather than a field: the front end deploys first, and the API still online would refuse a field it does not know.
 
