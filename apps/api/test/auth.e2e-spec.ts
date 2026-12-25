@@ -112,10 +112,6 @@ describe('Auth (e2e)', () => {
         { ...names, email: 'not-an-email', password: 'correct-horse' },
       ],
       [
-        'an email with quotes, which could hold any text',
-        { ...registration, email: '"<b>win</b> at evil.com"@evil.com' },
-      ],
-      [
         'a password under 8 characters',
         { ...names, email: 'a@b.co', password: 'short' },
       ],

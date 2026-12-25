@@ -1,6 +1,14 @@
 import type { Locale } from '@kanbase/shared';
 import { linkEmail, type LinkEmailTexts } from '../mail/link-email.js';
 
+/**
+ * An ordinary address. Others are valid, but read like a text of the sender's
+ * choice: `"win a prize"@domain`, or the same without quotes and with spaces
+ * that are not ASCII.
+ */
+const PLAIN_ADDRESS = /^[a-z0-9._+'-]+@[a-z0-9.-]+$/;
+const SOMEONE: Record<Locale, string> = { en: 'Someone', fr: 'Quelqu’un' };
+
 const INVITATION: Record<Locale, (inviter: string) => LinkEmailTexts> = {
   en: (inviter) => ({
     subject: 'You’re invited to a Kanbase board',
@@ -21,12 +29,16 @@ const INVITATION: Record<Locale, (inviter: string) => LinkEmailTexts> = {
 };
 
 /**
- * `inviter` is the owner's confirmed address. Neither their name nor the
- * board's title: free texts, which would let anyone send any message.
+ * `inviter` is the owner's confirmed address, quoted if it is an ordinary one.
+ * Neither their name nor the board's title: free texts, which would let anyone
+ * send any message.
  */
 export const invitationEmail = (
   to: string,
   locale: Locale,
   inviter: string,
   link: string,
-) => linkEmail(to, locale, INVITATION[locale](inviter), link);
+) => {
+  const who = PLAIN_ADDRESS.test(inviter) ? inviter : SOMEONE[locale];
+  return linkEmail(to, locale, INVITATION[locale](who), link);
+};

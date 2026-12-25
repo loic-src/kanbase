@@ -11,7 +11,7 @@ import { RequestLimit } from '../auth/request-limit.js';
 import { lockBoard } from '../boards/board-access.js';
 import { BoardsService } from '../boards/boards.service.js';
 import { Env } from '../config/env.js';
-import type { User } from '../generated/prisma/client.js';
+import type { BoardInvitation, User } from '../generated/prisma/client.js';
 import { Mailer, MailTimeout } from '../mail/mailer.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { invitationEmail } from './invitation-email.js';
@@ -67,7 +67,7 @@ export class BoardInvitationsService {
     await this.boards.assertOwner(user.id, boardId);
     return this.limited(user, email, async () => {
       const { token, row } = newLinkToken(LINK_TTL_MS);
-      const invitation = await this.prisma.$transaction(async (tx) => {
+      const stored = await this.prisma.$transaction(async (tx) => {
         await lockBoard(tx, boardId);
         const isMember = await tx.board.count({
           where: {
@@ -88,18 +88,24 @@ export class BoardInvitationsService {
           (await tx.boardInvitation.count({ where: waiting }));
         if (people >= BOARD_PEOPLE_MAX) throw refusal('BOARD_FULL');
         // Accepted by an editor who has changed address since.
-        await tx.boardInvitation.deleteMany({ where: { boardId, email } });
-        return tx.boardInvitation.create({
+        const replaced = await tx.boardInvitation.findFirst({
+          where: { boardId, email },
+        });
+        if (replaced)
+          await tx.boardInvitation.delete({ where: { id: replaced.id } });
+        const invitation = await tx.boardInvitation.create({
           data: { boardId, email, ...row },
           select: invitationFields,
         });
+        return { invitation, replaced };
       });
-      await this.send(user, email, locale, token, () =>
-        this.prisma.boardInvitation.deleteMany({
-          where: { tokenHash: row.tokenHash },
-        }),
-      );
-      return invitation;
+      try {
+        await this.send(user, email, locale, token);
+      } catch (error) {
+        await this.undoInvite(boardId, row.tokenHash, stored.replaced);
+        throw error;
+      }
+      return stored.invitation;
     });
   }
 
@@ -118,31 +124,14 @@ export class BoardInvitationsService {
     const { email } = found;
     return this.limited(user, email, async () => {
       const { token, row } = newLinkToken(LINK_TTL_MS);
-      const { before, invitation } = await this.prisma.$transaction(
-        async (tx) => {
-          // One at a time: each reads the link the one before left.
-          await lockBoard(tx, boardId);
-          return {
-            before: await tx.boardInvitation.findUniqueOrThrow({
-              where: waiting,
-              select: { tokenHash: true, expiresAt: true },
-            }),
-            invitation: await tx.boardInvitation.update({
-              where: waiting,
-              data: row,
-              select: invitationFields,
-            }),
-          };
-        },
-      );
-      await this.send(user, email, locale, token, () =>
-        // Its own link only: another request may have replaced it since.
-        this.prisma.boardInvitation.updateMany({
-          where: { ...waiting, tokenHash: row.tokenHash },
-          data: before,
-        }),
-      );
-      return invitation;
+      // Stored once it has left: until then, the previous link is the one
+      // the person has.
+      await this.send(user, email, locale, token);
+      return this.prisma.boardInvitation.update({
+        where: waiting,
+        data: row,
+        select: invitationFields,
+      });
     });
   }
 
@@ -153,6 +142,28 @@ export class BoardInvitationsService {
       where: { id, boardId, joinedId: null },
     });
     if (count === 0) throw new NotFoundException('Invitation not found');
+  }
+
+  /** Leaves the board as it was before an invitation that was not sent. */
+  private async undoInvite(
+    boardId: string,
+    tokenHash: string,
+    replaced: BoardInvitation | null,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await lockBoard(tx, boardId);
+      await tx.boardInvitation.deleteMany({ where: { tokenHash } });
+      if (!replaced?.joinedId) return;
+      const { joinedId, email } = replaced;
+      const stillThere = await tx.boardMember.count({
+        where: { boardId, userId: joinedId },
+      });
+      const invitedSince = await tx.boardInvitation.count({
+        where: { boardId, email },
+      });
+      if (stillThere > 0 && invitedSince === 0)
+        await tx.boardInvitation.create({ data: replaced });
+    });
   }
 
   /**
@@ -184,13 +195,12 @@ export class BoardInvitationsService {
     }
   }
 
-  /** Sends the link; if it cannot leave, runs `undo` and answers 503. */
+  /** Sends the link; throws a 503 if it cannot leave. */
   private async send(
     user: User,
     email: string,
     locale: Locale,
     token: string,
-    undo: () => Promise<unknown>,
   ): Promise<void> {
     try {
       const origin = this.config.get('CORS_ORIGIN', { infer: true });
@@ -203,7 +213,6 @@ export class BoardInvitationsService {
       );
       // It may still arrive: its link must work, and it counts.
       if (error instanceof MailTimeout) return;
-      await undo();
       throw new ServiceUnavailableException('The email could not be sent');
     }
   }

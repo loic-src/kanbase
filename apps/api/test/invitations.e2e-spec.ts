@@ -261,6 +261,22 @@ describe('Answering an invitation (e2e)', () => {
     await acceptLink(linus, again.token).expect(200);
   });
 
+  it('a removed member does not come back with another invitation', async () => {
+    await acceptLink(linus).expect(200);
+    const { id } = await prisma.user.update({
+      where: { email: LINUS },
+      data: { email: 'torvalds@example.com' },
+    });
+    const other = await invite();
+    await prisma.user.update({ where: { id }, data: { email: LINUS } });
+
+    await ada.delete(`/boards/${boardId}/members/${id}`).expect(204);
+
+    expect(await received(linus)).toEqual([]);
+    await acceptLink(linus, other.token).expect(400);
+    expect(await members()).toEqual([`${ADA} OWNER`]);
+  });
+
   it('the owner who took the invited address stays the owner', async () => {
     await prisma.user.delete({ where: { email: LINUS } });
     await prisma.user.update({ where: { email: ADA }, data: { email: LINUS } });

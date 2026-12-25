@@ -90,6 +90,23 @@ describe('Invitations of a board (e2e)', () => {
     expect(subject + text + html).not.toMatch(/Lovelace|Secret plans/);
   });
 
+  // Both are valid addresses.
+  it.each(['"win a prize"@evil.com', 'win\u2003a\u2003prize@evil.com'])(
+    'does not quote an address that reads like a text: %s',
+    async (email) => {
+      await prisma.user.update({
+        where: { email: 'ada@example.com' },
+        data: { email },
+      });
+
+      await invited();
+
+      const { subject, text, html } = mailer.sent[0];
+      expect(subject + text + html).not.toMatch(/win|prize|evil/);
+      expect(text).toContain('Someone invites you');
+    },
+  );
+
   it('answers the same whether the address has an account or not', async () => {
     const known = await invite('eve@example.com').expect(201);
     const unknown = await invite('nobody@example.com').expect(201);
@@ -147,7 +164,7 @@ describe('Invitations of a board (e2e)', () => {
       const answers = await Promise.all(to.map((email) => invite(email)));
 
       const statuses = answers.map(({ status }) => status);
-    expect(statuses.sort((a, b) => a - b)).toEqual([201, 409]);
+      expect(statuses.sort((a, b) => a - b)).toEqual([201, 409]);
       expect(mailer.sent).toHaveLength(1);
       expect(await list()).toHaveLength(taken + 1);
     },
@@ -230,6 +247,48 @@ describe('Invitations of a board (e2e)', () => {
     vi.spyOn(mailer, 'send').mockRejectedValueOnce(new Error('refused'));
 
     await resend(id).expect(503);
+
+    expect(await prisma.boardInvitation.findFirstOrThrow()).toEqual(before);
+  });
+
+  it('keeps the link received when two new ones could not leave', async () => {
+    const { id } = await invited();
+    const before = await prisma.boardInvitation.findFirstOrThrow();
+    const failures: (() => void)[] = [];
+    const send = vi
+      .spyOn(mailer, 'send')
+      .mockImplementation(
+        () =>
+          new Promise((_, reject) =>
+            failures.push(() => reject(new Error('refused'))),
+          ),
+      );
+    const answers: Promise<number>[] = [];
+    for (const nth of [1, 2]) {
+      answers.push(resend(id).then(({ status }) => status));
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(nth));
+    }
+
+    for (const [i, fail] of failures.entries()) {
+      fail();
+      expect(await answers[i]).toBe(503);
+    }
+
+    expect(await prisma.boardInvitation.findFirstOrThrow()).toEqual(before);
+  });
+
+  it('keeps the link an editor joined with when inviting again fails', async () => {
+    await invited('eve@example.com');
+    const joinedId = await shareBoard(app, boardId, 'eve@example.com');
+    await prisma.boardInvitation.updateMany({ data: { joinedId } });
+    await prisma.user.update({
+      where: { id: joinedId },
+      data: { email: 'eve@new.example.com' },
+    });
+    const before = await prisma.boardInvitation.findFirstOrThrow();
+    vi.spyOn(mailer, 'send').mockRejectedValueOnce(new Error('refused'));
+
+    await invite('eve@example.com').expect(503);
 
     expect(await prisma.boardInvitation.findFirstOrThrow()).toEqual(before);
   });

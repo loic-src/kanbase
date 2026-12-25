@@ -57,13 +57,19 @@ export class MembersService {
       throw new ForbiddenException('Only the owner can do this');
     if (memberId === ownerId)
       throw new ForbiddenException('The owner cannot leave the board');
-    const { count } = await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx) => {
       await lockBoard(tx, boardId);
-      // Also deletes the invitation they joined with: its link is over.
-      return tx.boardMember.deleteMany({
+      // The invitation they joined with goes with them (cascade).
+      const { count } = await tx.boardMember.deleteMany({
         where: { boardId, userId: memberId },
       });
+      if (count === 0) throw new NotFoundException('Member not found');
+      // So does one still waiting for their address, sent before they took
+      // it: they could come back on their own.
+      const { email } = await tx.user.findUniqueOrThrow({
+        where: { id: memberId },
+      });
+      await tx.boardInvitation.deleteMany({ where: { boardId, email } });
     });
-    if (count === 0) throw new NotFoundException('Member not found');
   }
 }
