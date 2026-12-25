@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { type BoardMember, BoardRole } from '@kanbase/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { accessibleBy } from './board-access.js';
 import { BoardsService } from './boards.service.js';
 
 /** What the members of a board see of each other, and nothing more. */
@@ -24,9 +25,8 @@ export class MembersService {
 
   /** The owner first, then the editors as they joined. */
   async findAll(userId: string, boardId: string): Promise<BoardMember[]> {
-    await this.boards.assertAccess(userId, boardId);
-    const { user: owner, members } = await this.prisma.board.findUniqueOrThrow({
-      where: { id: boardId },
+    const board = await this.prisma.board.findFirst({
+      where: { id: boardId, ...accessibleBy(userId) },
       select: {
         user: { select: memberFields },
         members: {
@@ -35,6 +35,8 @@ export class MembersService {
         },
       },
     });
+    if (!board) throw new NotFoundException('Board not found');
+    const { user: owner, members } = board;
     return [
       { ...owner, role: BoardRole.OWNER },
       ...members.map(({ user }) => ({ ...user, role: BoardRole.EDITOR })),

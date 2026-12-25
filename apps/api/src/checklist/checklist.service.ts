@@ -21,9 +21,10 @@ export class ChecklistService {
     cardId: string,
     { text, position }: CreateChecklistItemDto,
   ) {
-    await this.cards.findAccessible(userId, cardId);
     return this.prisma.$transaction(async (tx) => {
       await lockParent(tx, 'checklistItem', cardId);
+      // Once locked, the card can no longer leave for another board.
+      await this.cards.findAccessible(userId, cardId, tx);
       const last = await tx.checklistItem.aggregate({
         where: { cardId },
         _max: { position: true },
@@ -45,13 +46,19 @@ export class ChecklistService {
     await this.assertAccess(userId, id);
     const { position } = data;
     if (position === undefined)
-      return this.prisma.checklistItem.update({ where: { id }, data });
+      return this.prisma.checklistItem.update({
+        where: { id, card: { list: { board: accessibleBy(userId) } } },
+        data,
+      });
     return this.prisma.$transaction(async (tx) => {
       const { cardId } = await tx.checklistItem.findUniqueOrThrow({
         where: { id },
       });
       await lockParent(tx, 'checklistItem', cardId);
-      await tx.checklistItem.update({ where: { id }, data });
+      await tx.checklistItem.update({
+        where: { id, card: { list: { board: accessibleBy(userId) } } },
+        data,
+      });
       await makeRoom(tx, 'checklistItem', cardId, position);
       return tx.checklistItem.findUniqueOrThrow({ where: { id } });
     });
@@ -59,7 +66,9 @@ export class ChecklistService {
 
   async remove(userId: string, id: string): Promise<void> {
     await this.assertAccess(userId, id);
-    await this.prisma.checklistItem.delete({ where: { id } });
+    await this.prisma.checklistItem.delete({
+      where: { id, card: { list: { board: accessibleBy(userId) } } },
+    });
   }
 
   /** 404 unless the item belongs to a board they can open. */

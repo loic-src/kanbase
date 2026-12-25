@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
@@ -217,5 +218,46 @@ describe('Board access (e2e)', () => {
         { id: ids.card },
       ]);
     });
+
+    it.each<[string, () => ReturnType<TestAgent['get']>]>([
+      [
+        'changed',
+        () => grace.patch(`/cards/${ids.card}`).send({ title: 'Late' }),
+      ],
+      ['deleted', () => grace.delete(`/cards/${ids.card}`)],
+      [
+        'added to',
+        () => grace.post(`/cards/${ids.card}/checklist`).send({ text: 'Late' }),
+      ],
+    ])(
+      'a card leaving for an unshared board cannot be %s meanwhile',
+      async (_, send) => {
+        const prisma = app.get(PrismaService);
+        const unshared = await createBoard(ada, 'Unshared');
+        const waiting = async () => {
+          const [{ count }] = await prisma.$queryRaw<[{ count: bigint }]>`
+            SELECT count(*) FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          return count > 0n;
+        };
+
+        const late = await prisma.$transaction(async (tx) => {
+          await tx.card.update({
+            where: { id: ids.card },
+            data: { listId: unshared.lists[0].id },
+          });
+          // The card is still on the shared board for Grace's request, which
+          // then waits for this move to end.
+          const answer = send().then(({ status }) => status);
+          await vi.waitUntil(waiting, { timeout: 3000 });
+          return { answer };
+        });
+
+        expect(await late.answer).toBe(404);
+        expect(cards(await getBoard(ada, unshared.id))).toMatchObject([
+          { title: 'Card', checklist: [{ text: 'Item' }] },
+        ]);
+      },
+    );
   });
 });

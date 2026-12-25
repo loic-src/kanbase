@@ -35,10 +35,13 @@ describe('Board members (e2e)', () => {
     board = await createBoard(ada, 'Shared');
     const userId = async (agent: TestAgent) =>
       (await agent.get('/auth/me').expect(200)).body.id as string;
+    // Dated: added in the same millisecond, their order would be random.
+    const share = (email: string, joinedAt: string) =>
+      shareBoard(app, board.id, email, new Date(joinedAt));
     id = {
       ada: await userId(ada),
-      grace: await shareBoard(app, board.id, 'grace@example.com'),
-      linus: await shareBoard(app, board.id, 'linus@example.com'),
+      grace: await share('grace@example.com', '2026-12-01'),
+      linus: await share('linus@example.com', '2026-12-02'),
       eve: await userId(eve),
     };
   });

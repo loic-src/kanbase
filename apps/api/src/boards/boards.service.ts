@@ -117,7 +117,7 @@ export class BoardsService {
   async update(userId: string, id: string, data: UpdateBoardDto) {
     await this.assertAccess(userId, id);
     const board = await this.prisma.board.update({
-      where: { id },
+      where: { id, ...accessibleBy(userId) },
       data,
       select: boardFields,
     });

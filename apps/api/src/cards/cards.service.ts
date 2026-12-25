@@ -51,7 +51,7 @@ export class CardsService {
         if (current.listId !== card.listId) return null;
       }
       await tx.card.update({
-        where: { id },
+        where: { id, list: { board: accessibleBy(userId) } },
         data: {
           ...data,
           ...(movesToAnotherList && {
@@ -77,12 +77,18 @@ export class CardsService {
 
   async remove(userId: string, id: string): Promise<void> {
     await this.findAccessible(userId, id);
-    await this.prisma.card.delete({ where: { id } });
+    await this.prisma.card.delete({
+      where: { id, list: { board: accessibleBy(userId) } },
+    });
   }
 
   /** The card, or 404 unless it belongs to a board they can open. */
-  async findAccessible(userId: string, id: string) {
-    const card = await this.prisma.card.findFirst({
+  async findAccessible(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ) {
+    const card = await db.card.findFirst({
       where: { id, list: { board: accessibleBy(userId) } },
     });
     if (!card) throw new NotFoundException('Card not found');

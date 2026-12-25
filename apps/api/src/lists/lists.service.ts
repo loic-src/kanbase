@@ -48,11 +48,17 @@ export class ListsService {
     await this.assertAccess(userId, id);
     const { position } = data;
     if (position === undefined)
-      return this.prisma.list.update({ where: { id }, data });
+      return this.prisma.list.update({
+        where: { id, board: accessibleBy(userId) },
+        data,
+      });
     return this.prisma.$transaction(async (tx) => {
       const { boardId } = await tx.list.findUniqueOrThrow({ where: { id } });
       await lockParent(tx, 'list', boardId);
-      await tx.list.update({ where: { id }, data });
+      await tx.list.update({
+        where: { id, board: accessibleBy(userId) },
+        data,
+      });
       await makeRoom(tx, 'list', boardId, position);
       return tx.list.findUniqueOrThrow({ where: { id } });
     });
@@ -68,7 +74,7 @@ export class ListsService {
       await lockParent(tx, 'card', id);
       if (onlyIfEmpty && (await tx.card.count({ where: { listId: id } })) > 0)
         throw new ConflictException('The list has cards');
-      await tx.list.delete({ where: { id } });
+      await tx.list.delete({ where: { id, board: accessibleBy(userId) } });
     });
   }
 

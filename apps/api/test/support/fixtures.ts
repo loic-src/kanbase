@@ -53,11 +53,12 @@ export async function shareBoard(
   app: INestApplication,
   boardId: string,
   email: string,
+  joinedAt?: Date,
 ): Promise<string> {
   const prisma = app.get(PrismaService);
   const { id: userId } = await prisma.user.findUniqueOrThrow({
     where: { email },
   });
-  await prisma.boardMember.create({ data: { boardId, userId } });
+  await prisma.boardMember.create({ data: { boardId, userId, joinedAt } });
   return userId;
 }
