@@ -84,4 +84,138 @@ describe('Board access (e2e)', () => {
       expect(next.body.color).toBe('VIOLET');
     });
   });
+
+  describe('lists, cards and checklists', () => {
+    type Ids = { board: string; list: string; card: string; item: string };
+    let ids: Ids;
+
+    beforeEach(async () => {
+      const list = board.lists[0].id;
+      const card = await ada
+        .post('/cards')
+        .send({ listId: list, title: 'Card' })
+        .expect(201);
+      const item = await ada
+        .post(`/cards/${card.body.id}/checklist`)
+        .send({ text: 'Item' })
+        .expect(201);
+      ids = { board: board.id, list, card: card.body.id, item: item.body.id };
+    });
+
+    const firstList = (detail: BoardDetailBody) => detail.lists[0];
+    const cards = (detail: BoardDetailBody) => firstList(detail).cards;
+    const texts = (detail: BoardDetailBody) =>
+      cards(detail)[0].checklist.map(({ text }) => text);
+
+    // What Grace sends, then what Ada reads on the board.
+    it.each<
+      [
+        string,
+        (ids: Ids) => ReturnType<TestAgent['get']>,
+        number,
+        (detail: BoardDetailBody) => unknown,
+        unknown,
+      ]
+    >([
+      [
+        'add a list',
+        ({ board: boardId }) =>
+          grace.post('/lists').send({ boardId, title: 'New' }),
+        201,
+        ({ lists }) => lists.at(-1)!.title,
+        'New',
+      ],
+      [
+        'change a list',
+        ({ list }) => grace.patch(`/lists/${list}`).send({ title: 'New' }),
+        200,
+        (detail) => firstList(detail).title,
+        'New',
+      ],
+      [
+        'delete a list',
+        ({ list }) => grace.delete(`/lists/${list}`),
+        204,
+        ({ lists }) => lists.length,
+        2,
+      ],
+      [
+        'add a card',
+        ({ list }) => grace.post('/cards').send({ listId: list, title: 'New' }),
+        201,
+        (detail) => cards(detail).map(({ title }) => title),
+        ['Card', 'New'],
+      ],
+      [
+        'change a card',
+        ({ card }) => grace.patch(`/cards/${card}`).send({ title: 'New' }),
+        200,
+        (detail) => cards(detail).map(({ title }) => title),
+        ['New'],
+      ],
+      [
+        'delete a card',
+        ({ card }) => grace.delete(`/cards/${card}`),
+        204,
+        cards,
+        [],
+      ],
+      [
+        'add a checklist item',
+        ({ card }) =>
+          grace.post(`/cards/${card}/checklist`).send({ text: 'New' }),
+        201,
+        texts,
+        ['Item', 'New'],
+      ],
+      [
+        'change a checklist item',
+        ({ item }) => grace.patch(`/checklist/${item}`).send({ text: 'New' }),
+        200,
+        texts,
+        ['New'],
+      ],
+      [
+        'delete a checklist item',
+        ({ item }) => grace.delete(`/checklist/${item}`),
+        204,
+        texts,
+        [],
+      ],
+    ])('an editor can %s', async (_, send, status, read, expected) => {
+      await send(ids).expect(status);
+
+      expect(read(await getBoard(ada, board.id))).toEqual(expected);
+    });
+
+    it('an editor moves a card to a board of their own', async () => {
+      const own = await createBoard(grace, 'Own');
+
+      await grace
+        .patch(`/cards/${ids.card}`)
+        .send({ listId: own.lists[0].id })
+        .expect(200);
+
+      expect(cards(await getBoard(ada, board.id))).toEqual([]);
+      expect(cards(await getBoard(grace, own.id))).toMatchObject([
+        { id: ids.card },
+      ]);
+    });
+
+    it("an editor cannot reach the owner's other boards", async () => {
+      const unshared = await createBoard(ada, 'Unshared');
+      const listId = unshared.lists[0].id;
+
+      await grace.patch(`/cards/${ids.card}`).send({ listId }).expect(404);
+      await grace
+        .post('/cards')
+        .send({ listId, title: 'Intruder' })
+        .expect(404);
+
+      expect(cards(await getBoard(ada, unshared.id))).toEqual([]);
+      expect(cards(await getBoard(ada, board.id))).toMatchObject([
+        { id: ids.card },
+      ]);
+    });
+  });
 });

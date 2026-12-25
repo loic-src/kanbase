@@ -134,7 +134,7 @@ describe('Requests crossing each other (e2e)', () => {
       .card.findUniqueOrThrow({ where: { id } });
     await move(id, { listId: board.lists[1]!.id }).expect(200);
     // As the other tab's request read it, just before the move.
-    vi.spyOn(cards, 'findOwned').mockResolvedValueOnce(stale);
+    vi.spyOn(cards, 'findAccessible').mockResolvedValueOnce(stale);
 
     await move(id, { position: 1.5 }).expect(200);
 

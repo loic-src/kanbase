@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { accessibleBy } from '../boards/board-access.js';
 import { CardsService } from '../cards/cards.service.js';
 import { positionAfter } from '../common/position.js';
 import { lockParent, makeRoom } from '../common/siblings.js';
@@ -20,7 +21,7 @@ export class ChecklistService {
     cardId: string,
     { text, position }: CreateChecklistItemDto,
   ) {
-    await this.cards.findOwned(userId, cardId);
+    await this.cards.findAccessible(userId, cardId);
     return this.prisma.$transaction(async (tx) => {
       await lockParent(tx, 'checklistItem', cardId);
       const last = await tx.checklistItem.aggregate({
@@ -41,7 +42,7 @@ export class ChecklistService {
   }
 
   async update(userId: string, id: string, data: UpdateChecklistItemDto) {
-    await this.assertOwned(userId, id);
+    await this.assertAccess(userId, id);
     const { position } = data;
     if (position === undefined)
       return this.prisma.checklistItem.update({ where: { id }, data });
@@ -57,14 +58,14 @@ export class ChecklistService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    await this.assertOwned(userId, id);
+    await this.assertAccess(userId, id);
     await this.prisma.checklistItem.delete({ where: { id } });
   }
 
-  /** 404 unless the item belongs to one of the user's boards. */
-  private async assertOwned(userId: string, id: string): Promise<void> {
+  /** 404 unless the item belongs to a board they can open. */
+  private async assertAccess(userId: string, id: string): Promise<void> {
     const count = await this.prisma.checklistItem.count({
-      where: { id, card: { list: { board: { userId } } } },
+      where: { id, card: { list: { board: accessibleBy(userId) } } },
     });
     if (count === 0) throw new NotFoundException('Checklist item not found');
   }

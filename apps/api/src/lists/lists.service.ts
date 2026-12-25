@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { nextColor } from '@kanbase/shared';
+import { accessibleBy } from '../boards/board-access.js';
 import { BoardsService } from '../boards/boards.service.js';
 import { positionAfter } from '../common/position.js';
 import { lockParent, makeRoom } from '../common/siblings.js';
@@ -44,7 +45,7 @@ export class ListsService {
   }
 
   async update(userId: string, id: string, data: UpdateListDto) {
-    await this.assertOwned(userId, id);
+    await this.assertAccess(userId, id);
     const { position } = data;
     if (position === undefined)
       return this.prisma.list.update({ where: { id }, data });
@@ -62,7 +63,7 @@ export class ListsService {
    * the user saw no card in it; one may have been added elsewhere.
    */
   async remove(userId: string, id: string, onlyIfEmpty = false): Promise<void> {
-    await this.assertOwned(userId, id);
+    await this.assertAccess(userId, id);
     await this.prisma.$transaction(async (tx) => {
       await lockParent(tx, 'card', id);
       if (onlyIfEmpty && (await tx.card.count({ where: { listId: id } })) > 0)
@@ -71,10 +72,10 @@ export class ListsService {
     });
   }
 
-  /** 404 unless the list belongs to one of the user's boards. */
-  async assertOwned(userId: string, id: string): Promise<void> {
+  /** 404 unless the list belongs to a board the user can open. */
+  async assertAccess(userId: string, id: string): Promise<void> {
     const count = await this.prisma.list.count({
-      where: { id, board: { userId } },
+      where: { id, board: accessibleBy(userId) },
     });
     if (count === 0) throw new NotFoundException('List not found');
   }
