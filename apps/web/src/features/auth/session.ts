@@ -12,6 +12,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
 import { hardNavigate } from '../../lib/navigate';
+import { BOARDS_KEY } from '../boards/queries';
 
 export const ME_KEY = ['me'] as const;
 
@@ -76,7 +77,11 @@ export function useConfirmEmail() {
         method: 'POST',
         body: request,
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
+    onSuccess: () => {
+      // Shared boards show their members' addresses.
+      void queryClient.invalidateQueries({ queryKey: BOARDS_KEY });
+      return queryClient.invalidateQueries({ queryKey: ME_KEY });
+    },
   });
 }
 
@@ -98,19 +103,19 @@ export function useSendConfirmation() {
 }
 
 /**
- * Signs out, then loads the sign-in page afresh: a full load drops
+ * Signs out, then loads the sign-in page (or `to`) afresh: a full load drops
  * everything cached for this user. (Clearing the cache in place would make
  * the page still shown fetch again, get a 401 and come back as `next`.)
  * A 401 means the session had already expired: signed out all the same.
  */
-export function useLogout() {
+export function useLogout(to = '/login') {
   return useMutation({
     mutationFn: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
     meta: { signOut: true },
-    onSuccess: () => hardNavigate('/login'),
+    onSuccess: () => hardNavigate(to),
     onError: (error) => {
       if (error instanceof ApiError && error.status === 401) {
-        hardNavigate('/login');
+        hardNavigate(to);
       }
     },
   });

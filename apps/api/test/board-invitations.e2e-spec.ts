@@ -187,8 +187,15 @@ describe('Invitations of a board (e2e)', () => {
     expect(await emails()).toEqual([LINUS]);
   });
 
-  it('sends at most 3 emails a day to one address', async () => {
-    await cancel((await invited()).id).expect(204);
+  // Several boards shared with one person on the same day.
+  it('sends at most 10 emails a day to one address, all boards together', async () => {
+    for (let i = 0; i < 8; i++) {
+      const other = await createBoard(ada, `Board ${i}`);
+      await ada
+        .post(`/boards/${other.id}/invitations`)
+        .send({ email: LINUS })
+        .expect(201);
+    }
     const { id } = await invited();
     await resend(id).expect(200);
 
@@ -197,7 +204,7 @@ describe('Invitations of a board (e2e)', () => {
     const res = await invite(LINUS).expect(429);
 
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
-    expect(mailer.sent).toHaveLength(3);
+    expect(mailer.sent).toHaveLength(10);
     await invite('other@example.com').expect(201);
   });
 

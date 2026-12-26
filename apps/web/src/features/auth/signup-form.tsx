@@ -15,14 +15,23 @@ import { useSignUp } from './session';
 import { useAuthForm } from './use-auth-form';
 import { validateSignUp } from './validation';
 
-export function SignUpForm({ onSuccess }: { onSuccess: () => void }) {
+export function SignUpForm({
+  onSuccess,
+  initialEmail = '',
+  loginHref,
+}: {
+  onSuccess: () => void;
+  initialEmail?: string;
+  /** The sign-in page, for an address that has an account. */
+  loginHref?: string;
+}) {
   const t = useTranslations('Auth');
-  const message = useFieldMessage();
+  const message = useFieldMessage(loginHref);
   const signUp = useSignUp();
   const hydrated = useHydrated();
   const { fail, clear } = useFailureToast();
   const { values, errors, field, validateAll, setServerError } = useAuthForm(
-    { firstName: '', lastName: '', email: '', password: '' },
+    { firstName: '', lastName: '', email: initialEmail, password: '' },
     validateSignUp,
     ['firstName', 'lastName', 'email', 'password'],
   );

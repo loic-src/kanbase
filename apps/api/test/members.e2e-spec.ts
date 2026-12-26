@@ -73,6 +73,8 @@ describe('Board members (e2e)', () => {
 
     expect((await ada.get(path()).expect(200)).body).toEqual(members);
     expect((await grace.get(path()).expect(200)).body).toEqual(members);
+    // With the board too, for the avatars above it.
+    expect(await getBoard(grace, board.id)).toMatchObject({ members });
   });
 
   it('the owner removes an editor, who loses the board', async () => {

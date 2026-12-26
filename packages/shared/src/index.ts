@@ -74,6 +74,8 @@ export interface Board {
   createdAt: string;
   /** The signed-in user's; missing from an API not updated yet. */
   role?: BoardRole;
+  /** The owner first; missing from an API not updated yet. */
+  members?: BoardMember[];
 }
 
 /** GET /boards/:id/members: the owner first, then the editors as they joined. */

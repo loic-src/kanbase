@@ -47,6 +47,8 @@ import { ArchivesDrawer } from '../archives/archives-drawer';
 import { archivedCards } from '../archives/archived-cards';
 import { CardModal } from '../card/card-modal';
 import { findCard } from '../card/find-card';
+import { LeaveBoardDialog } from '../sharing/leave-board-dialog';
+import { ShareButton, ShareDialog } from '../sharing/share-dialog';
 import { useOpenCard } from '../card/use-open-card';
 import { useNotice } from '../../lib/use-notice';
 
@@ -74,7 +76,7 @@ function focusArchived(cardId: string) {
 }
 
 /**
- * A board's page: its title, "…" menu (Edit…, Delete) and
+ * A board's page: its title, "…" menu (Edit…, Delete or Leave) and
  * description (plain text, edited in "Edit…" only), the card filter
  * (text, priority; not kept), then its lists as columns, where cards and
  * lists are added in place (one field open at a time). A card opens in a
@@ -85,11 +87,11 @@ export function BoardPage({ id }: { id: string }) {
   const router = useRouter();
   const { data: user, error: meError } = useMe();
   const board = useBoard(id);
-  // Deleted from here: the page is about to leave.
-  const [deleted, setDeleted] = useState(false);
+  // Deleted or left from here: the page is about to go.
+  const [gone, setGone] = useState(false);
   // Deleted by someone else, or no longer shared with this user.
-  const missing = isMissingBoard(board.error) && !deleted;
-  useBoardWatch(board.data, { paused: deleted || missing });
+  const missing = isMissingBoard(board.error) && !gone;
+  useBoardWatch(board.data, { paused: gone || missing });
   const { cardId, open: openCard, close: closeCard } = useOpenCard();
   const notice = useNotice();
   const tn = useTranslations('Notices');
@@ -137,6 +139,8 @@ export function BoardPage({ id }: { id: string }) {
     setToggled({ listId });
   };
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const shareButton = useRef<HTMLButtonElement>(null);
   const [archivesOpen, setArchivesOpen] = useState(false);
   const archivesButton = useRef<HTMLButtonElement>(null);
   const [deleting, setDeleting] = useState(false);
@@ -238,6 +242,7 @@ export function BoardPage({ id }: { id: string }) {
         {failure ? (
           <BoardError
             error={failure}
+            lostTitle={board.data?.title}
             onRetry={() => void board.refetch()}
             retrying={board.isFetching}
           />
@@ -336,6 +341,11 @@ export function BoardPage({ id }: { id: string }) {
     return false;
   };
 
+  const goToBoards = () => {
+    setGone(true);
+    router.replace('/boards');
+  };
+
   const filter = { query, priority };
   const archived = archivedCards(data, '').length;
   const returnFocus = () =>
@@ -345,24 +355,31 @@ export function BoardPage({ id }: { id: string }) {
     // The header follows the window (xl: 1280 px, a 1024 px page beside the
     // open sidebar), not the page: collapsing the sidebar leaves it as it is.
     <div className="flex flex-1 flex-col">
-      {/* From a 1280 px window the filters sit beside the title line, however
-          long the description below; narrower, they come under it. */}
+      {/* The title has its line, with the people on the board at its end. From
+          a 1280 px window the filters sit beside the description; narrower,
+          they come under it. */}
       <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 py-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:gap-x-4">
-        <div className="flex min-w-0 items-center gap-1 xl:col-start-1">
+        <div className="flex min-w-0 items-center gap-1 xl:col-span-2">
           <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
             {data.title}
           </h1>
           <BoardActionsMenu
             title={data.title}
+            role={data.role}
             size="md"
             onEdit={(button) => {
               opener.current = button;
               setEditing(true);
             }}
-            onDelete={(button) => {
+            onRemove={(button) => {
               opener.current = button;
               setDeleting(true);
             }}
+          />
+          <ShareButton
+            ref={shareButton}
+            board={data}
+            onOpen={() => setSharing(true)}
           />
         </div>
         {data.description && (
@@ -370,7 +387,7 @@ export function BoardPage({ id }: { id: string }) {
             {data.description}
           </p>
         )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 xl:col-start-2 xl:row-start-1 xl:mt-0 xl:self-center">
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 xl:col-start-2 xl:row-start-2 xl:self-start">
           <SearchField
             label={t('filter')}
             clearLabel={t('clearFilter')}
@@ -537,16 +554,32 @@ export function BoardPage({ id }: { id: string }) {
           }}
         />
       )}
-      <DeleteBoardDialog
+      <ShareDialog
         board={data}
-        open={deleting}
-        onOpenChange={setDeleting}
-        returnFocus={returnFocus}
-        onDeleted={() => {
-          setDeleted(true);
-          router.replace('/boards');
-        }}
+        user={user}
+        open={sharing}
+        onOpenChange={setSharing}
+        returnFocus={() => shareButton.current}
+        onLeft={goToBoards}
       />
+      {data.role === 'EDITOR' ? (
+        <LeaveBoardDialog
+          board={data}
+          userId={user.id}
+          open={deleting}
+          onOpenChange={setDeleting}
+          returnFocus={returnFocus}
+          onLeft={goToBoards}
+        />
+      ) : (
+        <DeleteBoardDialog
+          board={data}
+          open={deleting}
+          onOpenChange={setDeleting}
+          returnFocus={returnFocus}
+          onDeleted={goToBoards}
+        />
+      )}
     </div>
   );
 }

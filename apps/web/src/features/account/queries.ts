@@ -9,11 +9,15 @@ import type {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import { ME_KEY } from '../auth/session';
+import { BOARDS_KEY } from '../boards/queries';
 
 /** Marks the changes below, so the page knows one is being sent. */
 export const ACCOUNT_CHANGE = ['account'];
 
-/** A change that answers the user: the sidebar shows it at once. */
+/**
+ * A change that answers the user: the sidebar shows it at once. Shared boards
+ * name their members: they are loaded again.
+ */
 function useUserChange<Request>(path: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -24,6 +28,7 @@ function useUserChange<Request>(path: string) {
       // An older answer still on its way must not bring the old user back.
       await queryClient.cancelQueries({ queryKey: ME_KEY });
       queryClient.setQueryData(ME_KEY, user);
+      void queryClient.invalidateQueries({ queryKey: BOARDS_KEY });
     },
   });
 }

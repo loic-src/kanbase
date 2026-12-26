@@ -5,18 +5,18 @@
   </picture>
 </h1>
 
-<p align="center">A minimal, open-source kanban board for personal projects.</p>
+<p align="center">A minimal, open-source kanban board for personal projects, alone or with a few people.</p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="apps/web/src/features/landing/shots/board-en-dark.png">
-    <img src="apps/web/src/features/landing/shots/board-en-light.png" width="880" alt="A Kanbase board, « Photo studio website »: the sidebar lists the user's boards on the left; three lists, To do, In progress and Done, hold cards showing their priority, due date and checklist progress; a card filter and the Archives button sit at the top.">
+    <img src="apps/web/src/features/landing/shots/board-en-light.png" width="880" alt="A Kanbase board, « Photo studio website »: the sidebar lists the user's boards on the left; three lists, To do, In progress and Done, hold cards showing their priority, due date and checklist progress; at the top, the people on the board, the Share button, a card filter and the Archives button.">
   </picture>
 </p>
 
-Kanbase keeps the essentials of a kanban for a single user: boards, lists, and cards you move around with drag and drop, each card with a checklist, a due date and, when it matters, a priority.
+Kanbase keeps the essentials of a kanban: boards, lists, and cards you move around with drag and drop, each card with a checklist, a due date and, when it matters, a priority.
 
-**Status**: the first version is complete, tested and online: the [web app](https://kanbase-five.vercel.app) on Vercel and the API on Railway ([API documentation](https://kanbase-production.up.railway.app/docs)). Sharing boards comes next.
+**Status**: the first version is complete, tested and online: the [web app](https://kanbase-five.vercel.app) on Vercel and the API on Railway ([API documentation](https://kanbase-production.up.railway.app/docs)).
 
 ## Features
 
@@ -24,6 +24,7 @@ Kanbase keeps the essentials of a kanban for a single user: boards, lists, and c
 - Boards in the color of your choice, searchable and sortable, each starting with three lists: to do, in progress, done
 - Lists and cards moved by drag and drop, with the mouse, on a touch screen or from the keyboard
 - Cards with a rich-text description, a checklist, a due date and an optional priority
+- Boards shared by email: the people you invite can change everything on them, and see each other's changes within seconds
 - A filter on each board, and archives to put cards aside without losing them
 - French and English; light, dark or system theme; usable on a phone
 
@@ -52,7 +53,7 @@ Kanbase keeps the essentials of a kanban for a single user: boards, lists, and c
   <img src=".github/assets/diagrams/architecture.svg" width="880" alt="Architecture: the browser talks only to the Next.js front end (Vercel), which relays /api/* with the client IP and a shared relay secret to the NestJS API on Railway, backed by PostgreSQL 17 through Prisma 7. packages/shared holds the types used by both apps.">
 </p>
 
-The browser only talks to the front end, which relays `/api/*` to the API, so the session cookie stays on one site. The API owns the data and only ever returns the signed-in user's boards. Every change reaches production through a reviewed pull request and a CI that runs the tests and security scans. More in the [technical design](docs/TECHNICAL.md).
+The browser only talks to the front end, which relays `/api/*` to the API, so the session cookie stays on one site. The API owns the data and only ever returns the boards the signed-in user owns or was invited to. Every change reaches production through a reviewed pull request and a CI that runs the tests and security scans. More in the [technical design](docs/TECHNICAL.md).
 
 ## Running locally
 

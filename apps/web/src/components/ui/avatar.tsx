@@ -30,3 +30,36 @@ export function Avatar({
     </span>
   );
 }
+
+/**
+ * Several people, one over the other; past `max`, "+N". Decorative. Each is
+ * ringed in the color behind: a page's header, or a card (`sm`).
+ */
+export function AvatarStack({
+  people,
+  max = 4,
+  size = 'md',
+}: {
+  people: Array<{ id: string; initials: string }>;
+  max?: number;
+  size?: 'sm' | 'md';
+}) {
+  const over =
+    size === 'sm'
+      ? 'text-[10px] ring-2 ring-card not-first:-ml-0.5'
+      : 'text-xs ring-2 ring-paper not-first:-ml-1';
+  return (
+    <span aria-hidden className="flex">
+      {people.slice(0, max).map(({ id, initials }) => (
+        <Avatar key={id} initials={initials} size={size} className={over} />
+      ))}
+      {people.length > max && (
+        <Avatar
+          initials={`+${people.length - max}`}
+          size={size}
+          className={cn(over, 'bg-column text-ink-muted shadow-none')}
+        />
+      )}
+    </span>
+  );
+}

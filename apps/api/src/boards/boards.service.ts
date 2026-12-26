@@ -15,6 +15,7 @@ import {
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { accessibleBy, changeInBoards } from './board-access.js';
+import { boardMembers, membersOf } from './board-members.js';
 import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
 
 /** A new board's lists, named once in the user's language. */
@@ -23,24 +24,28 @@ const DEFAULT_LISTS: Record<Locale, string[]> = {
   en: ['To do', 'In progress', 'Done'],
 };
 
-/** What the API reads of a board: withRole() keeps userId internal. */
+/** What the API reads of a board, for asSeenBy(). */
 const boardFields = {
   id: true,
-  userId: true,
   title: true,
   description: true,
   color: true,
   createdAt: true,
+  ...boardMembers,
 } as const;
 
-/** The board as this user sees it: their role instead of the owner's id. */
-function withRole<T extends { userId: string }>(
-  { userId: ownerId, ...board }: T,
+/**
+ * The board as this user sees it: their role on it, and its members, the
+ * owner among them.
+ */
+function asSeenBy<T extends Parameters<typeof membersOf>[0]>(
+  { user, members, ...board }: T,
   userId: string,
 ) {
   return {
     ...board,
-    role: ownerId === userId ? BoardRole.OWNER : BoardRole.EDITOR,
+    members: membersOf({ user, members }),
+    role: user.id === userId ? BoardRole.OWNER : BoardRole.EDITOR,
   };
 }
 
@@ -57,7 +62,7 @@ export class BoardsService {
       select: boardFields,
       orderBy: { createdAt: 'asc' },
     });
-    return boards.map((board) => withRole(board, userId));
+    return boards.map((board) => asSeenBy(board, userId));
   }
 
   async create(
@@ -80,7 +85,7 @@ export class BoardsService {
       },
       select: boardFields,
     });
-    return withRole(board, userId);
+    return asSeenBy(board, userId);
   }
 
   /**
@@ -106,7 +111,6 @@ export class BoardsService {
         version: true,
         _count: {
           select: {
-            members: true,
             invitations: {
               where: { joinedId: null, expiresAt: { gt: new Date() } },
             },
@@ -124,10 +128,10 @@ export class BoardsService {
       },
     });
     if (!board) throw new NotFoundException('Board not found');
-    const { _count: others, ...detail } = board;
+    const { _count, ...detail } = board;
     return {
-      ...withRole(detail, userId),
-      live: others.members + others.invitations > 0,
+      ...asSeenBy(detail, userId),
+      live: detail.members.length + _count.invitations > 0,
     };
   }
 
@@ -152,7 +156,7 @@ export class BoardsService {
           select: boardFields,
         }),
     );
-    return withRole(board, userId);
+    return asSeenBy(board, userId);
   }
 
   async remove(userId: string, id: string): Promise<void> {

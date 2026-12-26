@@ -202,7 +202,11 @@ describe('Board version (e2e)', () => {
       .post(`/boards/${other.id}/invitations`)
       .send({ email: LINUS })
       .expect(201);
-    expect(await live()).toMatchObject({ live: true });
+    // Nobody has joined yet.
+    expect(await live()).toMatchObject({
+      live: true,
+      members: [{ role: 'OWNER' }],
+    });
 
     await prisma.boardInvitation.updateMany({
       data: { expiresAt: new Date(0) },

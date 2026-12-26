@@ -1,7 +1,7 @@
 'use client';
 
 import type { User } from '@kanbase/shared';
-import { LayoutGrid, Plus, Search } from 'lucide-react';
+import { LayoutGrid, Plus, Search, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -14,7 +14,7 @@ import { SearchField } from '../../components/ui/search-field';
 import { colorHue } from '../../lib/colors';
 import { matches } from '../../lib/fold';
 import { AccountMenu } from '../account/account-menu';
-import { sortBoards } from '../boards/board-list';
+import { isShared, sortBoards } from '../boards/board-list';
 import { CreateBoardDialog } from '../boards/create-board-dialog';
 import { useBoards } from '../boards/queries';
 import { useBoardSort } from '../boards/use-board-sort';
@@ -163,7 +163,7 @@ export function SidebarPanel({
       ) : (
         <ul
           aria-labelledby={headingId}
-          className="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-3 pt-1 pb-3"
+          className="relative m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-3 pt-1 pb-3"
         >
           {shown.map((board) => (
             <li key={board.id}>
@@ -185,6 +185,16 @@ export function SidebarPanel({
                 <span className="min-w-0 flex-1 truncate">
                   <Highlighted text={board.title} query={query} />
                 </span>
+                {isShared(board) && (
+                  <>
+                    <Users
+                      aria-hidden
+                      strokeWidth={1.75}
+                      className="size-4 shrink-0"
+                    />
+                    <span className="sr-only">{tb('shared')}</span>
+                  </>
+                )}
               </Link>
             </li>
           ))}

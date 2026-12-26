@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
+import { BOARDS_KEY } from '../boards/queries';
 import { ConfirmEmailScreen } from './confirm-email-screen';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -30,6 +31,19 @@ describe('ConfirmEmailScreen', () => {
     expect(
       screen.getByRole('link', { name: 'Open Kanbase' }).getAttribute('href'),
     ).toBe('/boards');
+  });
+
+  // The tiles of shared boards show the members, by address without a name.
+  it('has the boards loaded again once confirmed', async () => {
+    api.mockResolvedValue({ email: 'camille@example.com' });
+    const { queryClient } = renderIntl(
+      <ConfirmEmailScreen />,
+      'en',
+      {},
+      (client) => client.setQueryData(BOARDS_KEY, []),
+    );
+    await screen.findByRole('status');
+    expect(queryClient.getQueryState(BOARDS_KEY)?.isInvalidated).toBe(true);
   });
 
   it('says a refused link no longer works', async () => {

@@ -19,14 +19,20 @@ import { useAuthForm } from './use-auth-form';
 import { useRequestFailure } from './use-request-failure';
 import { validateLogin } from './validation';
 
-export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
+export function LoginForm({
+  onSuccess,
+  initialEmail = '',
+}: {
+  onSuccess: () => void;
+  initialEmail?: string;
+}) {
   const t = useTranslations('Auth');
   const message = useFieldMessage();
   const login = useLogin();
   const hydrated = useHydrated();
   const { fail, clear } = useFailureToast();
   const { values, errors, field, validateAll, setServerError } = useAuthForm(
-    { email: '', password: '' },
+    { email: initialEmail, password: '' },
     validateLogin,
     ['email', 'password'],
   );

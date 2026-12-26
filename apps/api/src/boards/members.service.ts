@@ -3,18 +3,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { type BoardMember, BoardRole } from '@kanbase/shared';
+import type { BoardMember } from '@kanbase/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { accessibleBy, changeBoards } from './board-access.js';
+import { boardMembers, membersOf } from './board-members.js';
 import { BoardsService } from './boards.service.js';
-
-/** What the members of a board see of each other, and nothing more. */
-const memberFields = {
-  id: true,
-  firstName: true,
-  lastName: true,
-  email: true,
-} as const;
 
 @Injectable()
 export class MembersService {
@@ -27,20 +20,10 @@ export class MembersService {
   async findAll(userId: string, boardId: string): Promise<BoardMember[]> {
     const board = await this.prisma.board.findFirst({
       where: { id: boardId, ...accessibleBy(userId) },
-      select: {
-        user: { select: memberFields },
-        members: {
-          orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }],
-          select: { user: { select: memberFields } },
-        },
-      },
+      select: boardMembers,
     });
     if (!board) throw new NotFoundException('Board not found');
-    const { user: owner, members } = board;
-    return [
-      { ...owner, role: BoardRole.OWNER },
-      ...members.map(({ user }) => ({ ...user, role: BoardRole.EDITOR })),
-    ];
+    return membersOf(board);
   }
 
   /**

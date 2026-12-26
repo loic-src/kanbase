@@ -29,6 +29,7 @@ export type FailureId =
   | 'boardCreate'
   | 'boardEdit'
   | 'boardDelete'
+  | 'boardLeave'
   | 'accountName'
   | 'accountEmail'
   | 'emailChangeCancel'
@@ -38,7 +39,13 @@ export type FailureId =
   | 'signup'
   | 'forgotPassword'
   | 'resetPassword'
-  | 'sendConfirmation';
+  | 'sendConfirmation'
+  | 'invitationAccept'
+  | 'invitationDecline'
+  | 'invite'
+  | 'invitationResend'
+  | 'invitationCancel'
+  | 'memberRemove';
 
 /**
  * Reports an action that failed for a technical reason: a toast that names

@@ -1,18 +1,21 @@
 'use client';
 
-import type { Board } from '@kanbase/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import type { Board, BoardRole } from '@kanbase/shared';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import { AvatarStack } from '../../components/ui/avatar';
 import { Highlighted } from '../../components/ui/highlighted';
 import { colorHue } from '../../lib/colors';
 import { excerpt } from '../../lib/fold';
+import { displayName, initials } from '../account/initials';
 import { BoardActionsMenu } from './board-actions-menu';
+import { isShared } from './board-list';
 
 /**
  * A board on "My boards" (design system BoardTile): its title in the
  * tinted band of the board's color (the whole tile opens the board), the
- * date and description below, and the "…" menu in the band's corner. The search's text is
+ * date and description below, the members of a shared board at the foot, and the "…" menu in the band's corner. The search's text is
  * marked in the title and the description, which then starts a little
  * before it when it comes too far for the two lines shown.
  */
@@ -20,12 +23,13 @@ export function BoardTile({
   board,
   query = '',
   onEdit,
-  onDelete,
+  onRemove,
 }: {
   board: Board;
   query?: string;
   onEdit: (board: Board, opener: HTMLButtonElement) => void;
-  onDelete: (board: Board, opener: HTMLButtonElement) => void;
+  /** Delete, or leave someone else's. */
+  onRemove: (board: Board, opener: HTMLButtonElement) => void;
 }) {
   const t = useTranslations('Boards');
   const format = useFormatter();
@@ -70,13 +74,48 @@ export function BoardTile({
           </p>
         )}
       </div>
+      {isShared(board) && <SharedWith board={board} />}
       {/* Above the link that covers the tile: a click here opens the menu. */}
       <BoardActionsMenu
         title={board.title}
+        role={board.role}
         onEdit={(opener) => onEdit(board, opener)}
-        onDelete={(opener) => onDelete(board, opener)}
+        onRemove={(opener) => onRemove(board, opener)}
         className="absolute top-1.5 right-1.5 z-1 text-ink not-disabled:hover:bg-card/70"
       />
     </li>
+  );
+}
+
+/** At the foot of a shared board's tile: its members, and whose it is. */
+function SharedWith({ board: { role, members = [] } }: { board: Board }) {
+  const t = useTranslations('Boards');
+  const locale = useLocale();
+  const names = (of: BoardRole) =>
+    new Intl.ListFormat(locale).format(
+      members.filter((member) => member.role === of).map(displayName),
+    );
+  return (
+    <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 text-xs text-ink-muted">
+      {role === 'EDITOR' ? (
+        <span className="min-w-0 truncate">
+          {t('sharedBy', { name: names('OWNER') })}
+        </span>
+      ) : (
+        // The avatars say it to those who see them.
+        <span className="sr-only">
+          {t('sharedWith', { names: names('EDITOR') })}
+        </span>
+      )}
+      <span className="ml-auto shrink-0">
+        <AvatarStack
+          size="sm"
+          people={members.map((member) => ({
+            id: member.id,
+            initials: initials(member),
+          }))}
+        />
+      </span>
+    </div>
   );
 }

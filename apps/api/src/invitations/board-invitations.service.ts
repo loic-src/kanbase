@@ -20,8 +20,11 @@ import { refusal } from './invitation-refusal.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LINK_TTL_MS = 7 * DAY_MS;
 const EMAILS_PER_DAY = 20;
-/** Fewer than in all: nobody should get twenty from the same person. */
-const EMAILS_PER_DAY_AND_ADDRESS = 3;
+/**
+ * Fewer than in all: nobody should get twenty from the same person. Enough to
+ * share several boards with someone on the same day.
+ */
+const EMAILS_PER_DAY_AND_ADDRESS = 10;
 
 /** Invitation fields exposed by the API (never the token's hash). */
 const invitationFields = {

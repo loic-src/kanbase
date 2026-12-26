@@ -58,6 +58,15 @@ describe('Boards (e2e)', () => {
         color: 'TURQUOISE',
         createdAt: expect.any(String),
         role: 'OWNER',
+        members: [
+          {
+            id: expect.any(String),
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            email: 'ada@example.com',
+            role: 'OWNER',
+          },
+        ],
       });
     });
 
@@ -158,6 +167,15 @@ describe('Boards (e2e)', () => {
         color: 'TURQUOISE',
         createdAt: expect.any(String),
         role: 'OWNER',
+        members: [
+          {
+            id: expect.any(String),
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            email: 'ada@example.com',
+            role: 'OWNER',
+          },
+        ],
       });
     });
   });

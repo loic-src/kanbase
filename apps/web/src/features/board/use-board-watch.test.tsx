@@ -248,6 +248,21 @@ describe('useBoardWatch', () => {
   it.each([
     ['title', { title: 'New website' }, true],
     ['color', { color: 'PINK' as const }, true],
+    [
+      'member',
+      {
+        members: [
+          {
+            id: 'u2',
+            firstName: 'Hugo',
+            lastName: 'Martin',
+            email: 'hugo@example.com',
+            role: 'EDITOR' as const,
+          },
+        ],
+      },
+      true,
+    ],
     ['content only', {}, false],
   ])(
     'marks the list of boards stale for a new %s: %s',

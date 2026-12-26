@@ -1,4 +1,4 @@
-import type { Board } from '@kanbase/shared';
+import type { Board, BoardRole } from '@kanbase/shared';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
@@ -13,12 +13,12 @@ const accounts: Board = {
 };
 
 const onEdit = vi.fn();
-const onDelete = vi.fn();
+const onRemove = vi.fn();
 
 const inList = (board: Board, locale: 'fr' | 'en' = 'en') =>
   renderIntl(
     <ul>
-      <BoardTile board={board} onEdit={onEdit} onDelete={onDelete} />
+      <BoardTile board={board} onEdit={onEdit} onRemove={onRemove} />
     </ul>,
     locale,
   );
@@ -48,7 +48,7 @@ describe('BoardTile', () => {
           board={long}
           query="accounts"
           onEdit={onEdit}
-          onDelete={onDelete}
+          onRemove={onRemove}
         />
       </ul>,
     );
@@ -88,6 +88,35 @@ describe('BoardTile', () => {
     expect(container.querySelector('li > :not(button) svg')).toBeNull();
   });
 
+  it('says whose board is shared', () => {
+    const person = (id: string, firstName: string, role: BoardRole) => ({
+      id,
+      firstName,
+      lastName: 'Martin',
+      email: `${id}@example.com`,
+      role,
+    });
+    const members = [
+      person('u1', 'Lea', 'OWNER'),
+      person('u2', 'Hugo', 'EDITOR'),
+    ];
+    const { container, unmount } = inList({
+      ...accounts,
+      role: 'OWNER',
+      members,
+    });
+    expect(container.textContent).toContain('LMHM');
+    expect(screen.getByText('Shared with Hugo Martin')).toBeTruthy();
+    unmount();
+    inList({ ...accounts, role: 'EDITOR', members });
+    expect(screen.getByText('Shared by Lea Martin')).toBeTruthy();
+  });
+
+  it('shows nobody on a board of one’s own', () => {
+    inList({ ...accounts, role: 'OWNER', members: [] });
+    expect(screen.queryByText(/^Shared/)).toBeNull();
+  });
+
   it('has a menu named after the board, outside its link', () => {
     inList(accounts);
     const button = screen.getByRole('button', {
@@ -115,11 +144,11 @@ describe('BoardTile', () => {
   });
 
   it('asks the page to delete the board, giving the menu button', () => {
-    onDelete.mockReset();
+    onRemove.mockReset();
     inList(accounts);
     const button = openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(onDelete).toHaveBeenCalledWith(accounts, button);
+    expect(onRemove).toHaveBeenCalledWith(accounts, button);
   });
 
   it('takes its color from the board', () => {

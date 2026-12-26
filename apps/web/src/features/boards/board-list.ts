@@ -1,6 +1,9 @@
 import { nextColor, type Board, type Color } from '@kanbase/shared';
 import { matches } from '../../lib/fold';
 
+/** Whether someone else is on it. */
+export const isShared = (board: Board) => (board.members?.length ?? 0) > 1;
+
 export const BOARD_SORTS = ['newest', 'oldest', 'name'] as const;
 export type BoardSort = (typeof BOARD_SORTS)[number];
 

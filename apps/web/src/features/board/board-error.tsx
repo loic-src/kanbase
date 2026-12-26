@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleAlert, RotateCw, WifiOff } from 'lucide-react';
+import { CircleAlert, CircleSlash, RotateCw, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Button, buttonVariants } from '../../components/ui/button';
@@ -9,14 +9,18 @@ import { isMissingBoard } from './queries';
 
 /**
  * A board that cannot be shown: not found (404, or a link whose id is no
- * UUID), no network, or a server failure; the last two offer to try again.
+ * UUID), lost while it was open, no network, or a server failure; the last
+ * two offer to try again.
  */
 export function BoardError({
   error,
+  lostTitle,
   onRetry,
   retrying,
 }: {
   error: unknown;
+  /** The board's title, if it was shown before: deleted since, or left. */
+  lostTitle?: string;
   onRetry: () => void;
   retrying: boolean;
 }) {
@@ -24,9 +28,17 @@ export function BoardError({
   if (isMissingBoard(error)) {
     return (
       <ErrorPage
-        code="404"
-        title={t('Board.notFoundTitle')}
-        text={t('Board.notFoundText')}
+        {...(lostTitle === undefined
+          ? {
+              code: '404',
+              title: t('Board.notFoundTitle'),
+              text: t('Board.notFoundText'),
+            }
+          : {
+              icon: <CircleSlash aria-hidden strokeWidth={1.75} />,
+              title: t('Board.lostTitle'),
+              text: t('Board.lostText', { title: lostTitle }),
+            })}
       >
         <Link href="/boards" className={buttonVariants({ variant: 'primary' })}>
           {t('Board.backToBoards')}

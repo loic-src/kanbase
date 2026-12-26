@@ -13,6 +13,8 @@ import { useGridGlide } from '../../lib/grid-glide';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
 import { filterBoards, sortBoards } from './board-list';
+import { ReceivedInvitations } from '../sharing/received-invitations';
+import { LeaveBoardDialog } from '../sharing/leave-board-dialog';
 import { BoardSortMenu } from './board-sort-menu';
 import { BoardTile } from './board-tile';
 import { CreateBoardDialog } from './create-board-dialog';
@@ -31,14 +33,14 @@ export function BoardsPage() {
   const t = useTranslations('Boards');
   const locale = useLocale();
   const { data: user, error: meError } = useMe();
-  const boards = useBoards();
+  const boards = useBoards({ watched: true });
   const [sort, setSort] = useBoardSort();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
-  // The board of the edit or delete dialog, kept while the dialog fades out.
+  // The board of the edit, delete or leave dialog, kept while the dialog fades out.
   const [target, setTarget] = useState<Board | null>(null);
   const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const headerButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -119,7 +121,12 @@ export function BoardsPage() {
         aria-busy={boards.isPending}
         className="flex-1 bg-dots px-6 pt-6 pb-10"
       >
-        {boards.error && <RequestAlert error={boards.error} />}
+        <ReceivedInvitations
+          user={user}
+          onGone={() => headerButton.current?.focus()}
+        />
+        {/* Once the boards show, a check that fails says nothing. */}
+        {boards.error && !boards.data && <RequestAlert error={boards.error} />}
         {boards.data?.length === 0 && (
           <div className="mx-auto flex max-w-100 flex-col items-center gap-3 rounded-lg border border-line bg-card px-8 py-10 text-center">
             <BrandMark className="size-14" />
@@ -161,10 +168,10 @@ export function BoardsPage() {
                   setTarget(chosen);
                   setEditing(true);
                 }}
-                onDelete={(chosen, button) => {
+                onRemove={(chosen, button) => {
                   opener.current = button;
                   setTarget(chosen);
-                  setDeleting(true);
+                  setRemoving(true);
                 }}
               />
             ))}
@@ -184,12 +191,22 @@ export function BoardsPage() {
             onOpenChange={setEditing}
             returnFocus={returnFocus}
           />
-          <DeleteBoardDialog
-            board={target}
-            open={deleting}
-            onOpenChange={setDeleting}
-            returnFocus={returnFocus}
-          />
+          {target.role === 'EDITOR' ? (
+            <LeaveBoardDialog
+              board={target}
+              userId={user.id}
+              open={removing}
+              onOpenChange={setRemoving}
+              returnFocus={returnFocus}
+            />
+          ) : (
+            <DeleteBoardDialog
+              board={target}
+              open={removing}
+              onOpenChange={setRemoving}
+              returnFocus={returnFocus}
+            />
+          )}
         </>
       )}
     </div>
