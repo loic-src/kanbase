@@ -162,7 +162,7 @@ Someone can sign up with an address that is not theirs. The email then says to i
 
 - *Nobody learns who has an account.* An invitation waits in the same way whether or not the address has one, and sending it never looks for an account.
 - *The email cannot carry a message.* It quotes the owner's confirmed address, but neither their name nor the board's title, which are free text; the title shows on the link's page. For the same reason, an address that is valid but reads like a text (`"any text"@domain`) is replaced by "Someone".
-- *It cannot be used to send spam.* Twenty invitation emails a day per account, three of them at most to one address, counted in memory; and twenty people per board, invitations included.
+- *It cannot be used to send spam.* Twenty invitation emails a day per account, ten of them at most to one address, counted in memory; and twenty people per board, invitations included.
 - *An address must be proven.* The link proves it, so joining with it also confirms the account's address, which must be the one invited. Without the link, invitations show only to an account whose address is already confirmed: signing up with someone else's address opens nothing.
 - *It can be used again, by the same person.* Once accepted, the invitation is kept, tied to the editor: a second click leads to the board. It is deleted with them when they leave or are removed, along with any other invitation waiting for their address, so an old link never brings anyone back.
 
