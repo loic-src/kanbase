@@ -134,7 +134,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 **Priority badge.** 20 px high, 12 px / 600, always with its label: High, Medium, Low. It comes first in a card's details. A card without priority has no badge, and nothing replaces it.
 
-**Avatar.** The user's initials in a `brand` circle, white text: first letter of the first name and of the last name ("Camille Martin" → "CM"; "Jean-Pierre" → "J"); without a name, the first letter of the email. 32 px (24 and 40 px variants). It is decorative: the button that carries it is named after the user.
+**Avatar.** The user's initials in a `brand` circle, white text: first letter of the first name and of the last name ("Camille Martin" → "CM"; "Jean-Pierre" → "J"); without a name, the first letter of the email. 32 px (24 and 40 px variants). It is decorative: the button that carries it is named after the user. **Several people** overlap slightly, each ringed in `paper`: four at most, then "+2" on a `column` circle.
 
 **Alert.** An error about a whole form, when it is what was typed that is refused (wrong email or password, too many attempts): a banner at the top of the form, `danger` at 10 % on `card`, a short sentence that says what happened and, if possible, what to do. A field's error goes under the field; a technical problem is never an alert but a toast.
 
@@ -169,19 +169,23 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 **Board tile.** A board on "My boards", in a grid of columns at least 256 px wide, on the dot grid.
 
 - **Colored band**: the top of the tile is the board's color mixed with `card` (16 % in light, 26 % in dark), with fine diagonal hatching. **The title sits in it** (16 px / 700), at least 44 px high, growing if the title takes two lines.
-- **Below**: the creation date ("Created on Nov 12, 2026", 12 px, muted), then the description if there is one (13 px, muted, two lines at most). Everything sticks to the top; when tiles in a row differ in height, the space goes to the bottom of the shorter one.
-- **The whole tile** opens the board. A "…" button in the band's corner opens Edit… and Delete.
+- **Below**: the creation date ("Created on Nov 12, 2026", 12 px, muted), followed on a shared board by a people icon and "Shared", or "Shared with you" (600); then the description if there is one (13 px, muted, two lines at most). Everything sticks to the top; when tiles in a row differ in height, the space goes to the bottom of the shorter one.
+- **The whole tile** opens the board. A "…" button in the band's corner opens Edit… and Delete, or Leave the board on someone else's.
 - **Relief**: `radius-lg` corners and a 3 px edge in the board's color; the tile lifts on hover.
 - **No icon** ([why, in the PRD](PRD.md#boards)).
 
 Above the grid, the page title is followed by the number of boards in a small block ("1 of 24" while searching). From the first board on, a search field and a sort menu sit between the title and "New board". A search with no result replaces the grid with a message naming what was searched and a "Clear search" button.
+
+**Invitations received** sit above the grid, one `card` row each: an envelope, the board's title (700) and who invites, then "Decline" (plain) and "Join" (primary), which go under the text on a phone. They are the exception to the single primary button: each answers its own invitation. A declined row goes at once.
+
+**A board's header.** The title and its "…" menu, with the members' avatars and "Share" at the end of the same line; under them the description, with the filters and Archives on its right on a wide window, below it otherwise. An editor sees "Members", with another icon, since they cannot invite. The avatars show from two people on, and also open the window. On a phone they are hidden and the button keeps only its icon.
 
 **Sidebar.** The app's navigation, left of every signed-in page: 256 px wide, the window's height, `card` background, a line on its right.
 
 - **Top**: the full logo (a link to "My boards") and a button to collapse the sidebar.
 - **"My boards"** with the number of boards.
 - **"Boards"**, a small muted heading (13 px), with a search button (which turns the heading into a search field filtering on titles) and "+" for a new board.
-- **The boards**, in the order chosen on "My boards": a 10 px dot in the board's color, then the name on one line, cut if needed. The dots sit under the "My boards" icon, so all the names line up.
+- **The boards**, in the order chosen on "My boards": a 10 px dot in the board's color, then the name on one line, cut if needed, and a people icon at the end if the board is shared. The dots sit under the "My boards" icon, so all the names line up.
 - **One row shape** for "My boards" and every board: 36 px high, `radius-md` corners, muted text. On hover, a light background. The page shown has the `column` background and bold text.
 - **Bottom**: the account (avatar, name, the email below it, small and muted, and a chevron), which opens the account menu upwards.
 
@@ -227,6 +231,7 @@ Above the grid, the page title is followed by the number of boards in a small bl
 
 - **Confirmation**: the question ("Delete the card?"), what will be lost and the alternative if there is one, then Cancel and a filled danger button with a precise label. Deleting a list states the exact number of cards, archived ones included ("Its 3 cards, 1 of them archived, will be deleted for good, with their checklists."). Deleting a board names it and says that its lists and cards go with it.
 - **With fields**: New board (title, description with a character counter, color, and a sentence saying it starts with three lists), Edit board (the same, prefilled, with Save), Rename list (one prefilled, selected field). Enter submits; an unchanged name closes without sending anything.
+- **Share** (480 px): a field for an email with "Invite" beside it, the members (avatar, name, email, then "Owner" or a cross to remove them), and the invitations not answered, with a dashed circle in place of the avatar, the date they end or "Expired" in `danger`, "Resend" and a cross. After an invitation the field is empty and keeps the focus. An editor sees the members only, with "Leave the board" (danger). An address of one's own not confirmed yet: an information block takes the field's place.
 - **Failure**: a refusal of what was typed shows under the field; a technical problem shows a toast above the dialog, which stays open with what was typed.
 
 **Archives panel (drawer).** A panel sliding from the right over the whole height of the window, 400 px wide (full width on a phone), `card` background, with a shadow but **no dimmed background**, so the board stays visible and a restored card reappears in front of the user. It holds a title with the number of cards, a sentence explaining archives, a search on titles and descriptions, and the archived cards in the board's order, each with its priority, its original list, Restore and Delete. The whole row opens the card's window, over the panel. Empty: "No archived card" and how to archive. Escape, the close button or a click beside it closes the panel and returns the focus to the Archives button.
@@ -258,11 +263,13 @@ No technical detail on screen.
 
 **Confirming one's email.** The same card, which confirms by itself: "Confirming…", then the confirmed address and one primary button, "Open Kanbase". If the connection fails, the card says so, with "Try again". In the app, until the address is confirmed, a strip in the colors of an information block sits above the page, beside the sidebar: an envelope, the address in 600, then "Send the link again" (raised) and "Change it" (plain) as small buttons, which go under the text on a phone. It cannot be closed, and "My account" shows it without "Change it".
 
+**Invitation.** The same card: who invites, the board's title in a `column` block, then "Join" (primary) and "Decline" (plain). Signed out, it says which address to use and offers "Create an account" and "Sign in". With another account, it names both addresses and offers to switch. No longer valid, or declined: a sentence, and "Open Kanbase".
+
 **My account.** Beside the sidebar, under a header with the title only: one `card` block with a thin outline, 640 px wide at most. The header, the margins and the left edge are those of "My boards", so nothing shifts from one page to the other. At the top, the avatar, the name and the email. Below, one line per thing to change, separated by a thin line: Name, Email, Password (as dots), each with its label on the left, its value and a small "Edit" button on the right. On a phone, the label goes above the value. A new email to confirm shows under the current one, in an information block: an envelope, the address in 600, a sentence asking to open the link sent there, then "Send the link again" and "Cancel", as in the strip above.
 
 "Edit" opens the form in the line, with "Cancel" and "Save", and puts the focus in its first field. One line is open at a time, so there is never more than one primary button. Cancel or Escape closes it and forgets the input; saving closes it and shows an information message at the bottom left; the focus then returns to "Edit". "Save" is disabled while the name or the email has not changed. Above the buttons of the password form, an information block says that the other devices will be signed out. A wrong current password shows under its field, which takes the focus. While a form is being sent, it can be neither edited nor closed; if sending fails, editing a field takes the Retry message away, since it would send the old input.
 
-**Landing page.** The public page, before signing in. It fits on one screen: a bar (72 px, `card`) with the full logo, "Sign in" (plain) and "Create an account" (primary), the only account buttons on the page; the tagline (56 px / 800, its end in `brand-text`: "Know what's next, *at a glance.*") with two sentences; a real screenshot of a board, in the page's theme and language, over a soft halo of the logo's three colors and fading out at the bottom; a footer with the logo, the year and links to the API documentation and the source code. This is one of the few places where the logo's colors leave the logo: the landing page is the identity. No dot grid behind the screenshot, which already has its own. Views of the app are real screenshots, never illustrations; no fake testimonials, no invented figures; only what exists is promised, and anything upcoming is marked "Soon". Below 960 px, margins shrink and the title drops to 38 px.
+**Landing page.** The public page, before signing in. It fits on one screen: a bar (72 px, `card`) with the full logo, "Sign in" (plain) and "Create an account" (primary), the only account buttons on the page; the tagline (56 px / 800, its end in `brand-text`: "Know what's next, *at a glance.*") with a few sentences; a real screenshot of a board, in the page's theme and language, over a soft halo of the logo's three colors and fading out at the bottom; a footer with the logo, the year and links to the API documentation and the source code. This is one of the few places where the logo's colors leave the logo: the landing page is the identity. No dot grid behind the screenshot, which already has its own. Views of the app are real screenshots, never illustrations; no fake testimonials, no invented figures; only what exists is promised, and anything upcoming is marked "Soon". Below 960 px, margins shrink and the title drops to 38 px.
 
 ## Visual references
 

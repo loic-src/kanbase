@@ -1,12 +1,12 @@
 # Kanbase — Product requirements
 
-Kanbase is a personal kanban board: boards, lists and cards that you move around, for one person organizing side projects or freelance work. It keeps the essentials of a kanban and leaves out everything a single user doesn't need. The first version (the MVP) is finished and online.
+Kanbase is a personal kanban board: boards, lists and cards that you move around, for someone organizing side projects or freelance work, alone or with a few people. It keeps the essentials of a kanban and leaves out the rest. The first version (the MVP) is finished and online.
 
 This document says **what Kanbase does and why**. How it is built is in [TECHNICAL.md](TECHNICAL.md); how it looks and behaves on screen is in [DESIGN.md](DESIGN.md).
 
 ## Vision and goals
 
-Kanbase is a simple kanban for one person, built from start to finish with an AI coding assistant. The MVP was planned as two to three weeks of solo work.
+Kanbase is a simple kanban, built from start to finish with an AI coding assistant. The MVP was planned as two to three weeks of solo work.
 
 The MVP has three goals:
 
@@ -16,27 +16,29 @@ The MVP has three goals:
 
 ## Who it is for
 
-One person organizing their own projects, personal or freelance. Each account sees only its own boards.
+One person organizing their own projects, personal or freelance, who sometimes works on one with others: a client, a partner, a friend. Each account sees only its own boards and those it was invited to.
 
-Sharing boards with others is planned for later. The interface therefore never says that a board is "private" or "just for you": that would become false the day sharing arrives.
+It is not a tool for managing teams: no organizations, no roles to configure, twenty people at most on a board. The interface never says that a board is "private" or "just for you", since any board can be shared.
 
 ## Scope
 
 | In the MVP | Out of scope, for later |
 | --- | --- |
-| An account with first name, last name, email and password | Collaboration and sharing boards |
-| Boards (title, description, color), lists and cards | Attachments and comments |
-| Drag and drop of cards and lists | Real-time updates |
-| A simple checklist on each card | Notifications and email reminders |
-| Due date and priority on cards | Calendar and timeline views |
-| Archiving cards; searching and sorting boards | Card statistics on board tiles |
-| A web interface for computer and phone, in light, dark or system theme | A native mobile app |
-| French and English | A custom domain name |
+| An account with first name, last name, email and password | Attachments and comments |
+| Boards (title, description, color), lists and cards | Seeing others' cursors and typing live |
+| Drag and drop of cards and lists | Notifications and email reminders |
+| A simple checklist on each card | Calendar and timeline views |
+| Due date and priority on cards | Card statistics on board tiles |
+| Archiving cards; searching and sorting boards | A native mobile app |
+| A web interface for computer and phone, in light, dark or system theme | A custom domain name |
+| French and English | |
 | A public landing page showing the app | |
+
+Sharing boards came after the MVP (see [Sharing a board](#sharing-a-board)).
 
 ## Requirements
 
-Each requirement below is written as a user story, followed by the details decided for it. All of them are built and are the MVP's acceptance criteria.
+Each requirement below is written as a user story, followed by the details decided for it. All of them are built.
 
 ### Accounts
 
@@ -56,8 +58,8 @@ Changing the password signs out the other devices, as the form says beforehand; 
 **I can get back in when I forget my password.**
 "Forgot your password?", on the sign-in page, asks for an email and sends a link to choose a new password. The link works once, for one hour, and only the latest one sent works; changing the email or the password cancels it too. The message shown is the same whether the email has an account or not. The email is in the language of the page it was asked from. Once the new password is saved, every device is signed out and the user signs in with it, even if failed sign-ins had blocked them. A link that no longer works says so and offers a new one.
 
-**I only ever see my own boards.**
-Another user's board, list or card is treated exactly like one that doesn't exist: the app never reveals that it is there.
+**I only ever see my own boards, and those shared with me.**
+Any other board, list or card is treated exactly like one that doesn't exist: the app never reveals that it is there.
 
 ### Boards
 
@@ -69,10 +71,26 @@ A board has a title, an optional short description in plain text, and a color fr
 
 **A new board starts with three lists, in my language**: "To do", "In progress", "Done", or "À faire", "En cours", "Terminé" in French. They are ordinary lists afterward: they keep their names if the language changes later, and can be renamed like any other.
 
+### Sharing a board
+
+**I can invite people to my board, by email.**
+"Share", at the top of the board, opens a window with a field for an address, the members and the invitations not answered yet. Whoever is invited can change everything on the board, but not delete it, nor invite or remove others: those stay with its owner. An invitation is valid for 7 days. It can be sent again, which replaces the previous link, or canceled, in one click. Inviting asks for a confirmed address of one's own: until then, the window offers to send the link that confirms it.
+
+**I can join a board I was invited to.**
+The link in the email opens a page that names the board and who invites, with "Join" and "Decline". It works with or without an account: the page offers to create one or to sign in, with the address already filled in, then comes back to the invitation. Joining confirms the address, since the link was read there. Signed in with another account, the page says which one the invitation is for and offers to switch. A second click on the link, later, leads to the board; a link expired, canceled or declined says so.
+
+Invitations also show at the top of "My boards", for an account whose address is confirmed: the email is not needed to answer.
+
+**I see who is on a board, and which boards are shared.**
+The initials of the members sit at the top of a shared board; the window lists them with their name and address, the owner first. On "My boards", a shared board says "Shared", or "Shared with you" when it is someone else's; the sidebar marks both with the same icon. What others change shows within a few seconds, without disturbing what one is doing.
+
+**I can remove someone, or leave a board.**
+The owner removes a member, after confirmation; an editor leaves from the window or from the board's "…" menu, where "Leave the board" takes the place of "Delete". What they created stays. They lose access at once, and need a new invitation to come back.
+
 ### Navigation
 
 **I go from board to board from a sidebar.**
-A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, every board in the order chosen on "My boards" (each marked with its color), a search on board titles, a "+" to create a board, and the account menu at the bottom (my account, theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
+A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, every board in the order chosen on "My boards" (each marked with its color, and an icon if it is shared), a search on board titles, a "+" to create a board, and the account menu at the bottom (my account, theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
 
 ### Lists
 
@@ -81,7 +99,7 @@ A dashed column after the last list adds a list in place. A list is renamed in a
 
 **I can give a list a color.** Each list shows a small slab in its color (taken from the logo). The color is chosen in the list's menu and stays with the list when it moves.
 
-**I can collapse a list** into a narrow vertical strip showing its color, its number of cards and its title, and open it again with a click. This is remembered in the browser, per board, rather than on the server: when boards are shared, each person will keep their own view. A collapsed list can still be moved and still receives cards dropped on it.
+**I can collapse a list** into a narrow vertical strip showing its color, its number of cards and its title, and open it again with a click. This is remembered in the browser, per board, rather than on the server: on a shared board, each person keeps their own view. A collapsed list can still be moved and still receives cards dropped on it.
 
 ### Cards
 
@@ -150,6 +168,8 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 **Confirmation links**: three an hour for each account, changes of email included; past that, the app says how long to wait. Past ten sign-ups an hour from the same connection, accounts are still created but the welcome email is not sent: the user can ask for it from the app.
 
+**Sharing**: twenty people at most on a board, invitations not answered included. Twenty invitation emails a day for each account, three of them at most to the same address; past that, the form says how long to wait.
+
 **Colors**: boards and lists take one of eight colors, always in this order: turquoise, red, orange, violet, blue, green, pink, gray. Free colors are not offered: these eight go together and stay readable in both themes. The colors carry no meaning: not priority, not lateness. Without a choice, a new board takes the color after the last board created, and a new list the color after the last list of its board; after gray comes turquoise again. A new board's three lists are turquoise, red and orange.
 
 **Priority** is optional. A card has none by default, and then shows no badge. A priority is always written out ("High", "Medium", "Low"), never shown by color alone.
@@ -184,18 +204,14 @@ Kanbase is available in **French and English**.
   - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52);
   - "My account": change one's name, email and password;
   - forgotten passwords: a link by email to choose a new one (#80), and the other devices signed out when the password changes (#81);
-  - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed.
+  - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed;
+  - sharing boards: access for several people (#89), invitations by email (#90), boards kept up to date (#91), then the screens.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
-
-### Next: sharing boards
-
-Sharing relies on confirmed addresses: an invitation will only show to an account whose address is confirmed.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
 
 ### Later
 
-- Real-time updates
 - Attachments
 - A calendar view of due dates
 - Card statistics on board tiles

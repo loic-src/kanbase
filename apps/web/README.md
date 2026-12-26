@@ -61,6 +61,7 @@ src/
                 account/ (account menu, the "My account" page), navigation/ (the sidebar, the phone's menu), boards/ (My boards, tiles, board dialogs, search and sort),
                 board/ (the board page: lists, cards, filter, adding, list menu, drag and drop),
                 card/ (the card modal: its address, title, priority, due date, list, archive, delete, description, checklist),
+                sharing/ (the share window, leaving a board, invitations received, the page of an invitation's link),
                 archives/ (a board's archived cards: search, open, restore, delete),
                 landing/ (the landing page and its screenshots), errors/ and network/ (error pages, the offline notice)
   i18n/         language resolution, next-intl setup, LocaleProvider

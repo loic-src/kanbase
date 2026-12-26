@@ -1,12 +1,18 @@
 import { COLORS } from '@kanbase/shared';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Browser,
+} from '@playwright/test';
 import { linkSentTo } from '../e2e/support';
 
 /**
  * Takes the board shown on the landing page, in both languages and both
  * themes, into src/features/landing/shots/board-<locale>-<theme>.png: the "Photo
  * studio website" board of the mockups, made through the API, its due
- * dates counted from today, with the mockups' other boards in the sidebar.
+ * dates counted from today, with the mockups' other boards in the sidebar, and
+ * shared with two people.
  * Run again whenever the board page or the sidebar changes.
  */
 
@@ -268,6 +274,43 @@ async function makeBoard(request: APIRequestContext, locale: Locale) {
   return id;
 }
 
+/** The people on the board shown, besides Camille. */
+const EDITORS = [
+  { firstName: 'Léa', lastName: 'Bernard' },
+  { firstName: 'Hugo', lastName: 'Durand' },
+];
+
+const signUp = (
+  request: APIRequestContext,
+  person: { firstName: string; lastName: string; email: string },
+) =>
+  ok(
+    request.post('/api/auth/register', {
+      data: { ...person, password: 'correct-horse' },
+    }),
+  );
+
+/** Has the editors join the board, each through the link of their email. */
+async function shareBoard(
+  browser: Browser,
+  owner: APIRequestContext,
+  id: string,
+) {
+  for (const [index, person] of EDITORS.entries()) {
+    const email = `editor${index}.${Date.now()}@example.test`;
+    await ok(owner.post(`/api/boards/${id}/invitations`, { data: { email } }));
+    const link = await linkSentTo(owner, email, '/invitation');
+    const context = await browser.newContext();
+    await signUp(context.request, { ...person, email });
+    await ok(
+      context.request.post('/api/invitations/link/accept', {
+        data: { token: new URL(link).hash.replace('#token=', '') },
+      }),
+    );
+    await context.close();
+  }
+}
+
 for (const locale of ['fr', 'en'] as const) {
   test(`the landing page's board, ${locale}`, async ({ browser }) => {
     const context = await browser.newContext({
@@ -278,20 +321,16 @@ for (const locale of ['fr', 'en'] as const) {
     const page = await context.newPage();
     // Shown under the name, cut before the part that makes it unique.
     const email = `camille.martin@example.${locale}${Date.now()}.test`;
-    await ok(
-      page.request.post('/api/auth/register', {
-        data: {
-          email,
-          password: 'correct-horse',
-          firstName: 'Camille',
-          lastName: 'Martin',
-        },
-      }),
-    );
+    await signUp(page.request, {
+      email,
+      firstName: 'Camille',
+      lastName: 'Martin',
+    });
     // Confirmed: no banner above the board.
     await page.goto(await linkSentTo(page.request, email, '/confirm-email'));
     await expect(page.getByRole('status')).toBeVisible();
     const id = await makeBoard(page.request, locale);
+    await shareBoard(browser, page.request, id);
     for (const [title, hue] of OTHER_BOARDS[locale])
       await ok(
         page.request.post('/api/boards', {

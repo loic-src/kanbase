@@ -54,7 +54,7 @@ Five PostgreSQL tables, each a level of the hierarchy, two for the people who sh
 | PasswordResetToken | hash of the token, expiry date; at most one per user | — |
 | EmailConfirmation | address to confirm, hash of the token, expiry date; at most one per user | — |
 
-**Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. They join through an invitation (see [Security](#security)). The API is complete, but no screen uses it yet.
+**Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. They join through an invitation (see [Security](#security)).
 
 **Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Adding or placing an item first locks what holds it (a card's list, for instance), so two items added at the same moment never share a position. Moving a card to another list changes its list and its position in the same request.
 
@@ -97,9 +97,9 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/auth/email/confirm` | public | confirms an address, given the link's token |
 | `POST` | `/auth/email/confirmation` | signed in, limited | sends a new link to confirm one's address, or the new one |
 | `DELETE` | `/auth/email/confirmation` | signed in | cancels a change of email under way |
-| `GET` | `/boards` | signed in | the boards I own or edit, with my role on each, oldest first |
+| `GET` | `/boards` | signed in | the boards I own or edit, with my role on each and whether it is shared, oldest first |
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
-| `GET` | `/boards/:id` | member | the whole board: lists, cards (archived included) and checklists, sorted by position |
+| `GET` | `/boards/:id` | member | the whole board: its members, and its lists, cards (archived included) and checklists, sorted by position |
 | `PATCH` | `/boards/:id` | member | changes the title, description or color |
 | `GET` | `/boards/:id/version` | member | the board's version alone, to know whether the one shown is up to date |
 | `DELETE` | `/boards/:id` | owner | deletes the board and everything in it |
@@ -190,11 +190,14 @@ The API writes its emails in the language of the `Accept-Language` header, which
 | `/signup`, `/login` | create an account, sign in (`?next=` brings the user back to where they were going) |
 | `/forgot-password`, `/reset-password` | ask for a link by email, choose a new password (`#token=`, from the email) |
 | `/confirm-email` | confirm one's address (`#token=`, from the email), signed in or not |
+| `/invitation` | join a board or decline (`#token=`, from the email), signed in or not |
 | `/boards` | "My boards" (signed in) |
 | `/account` | "My account": name, email, password (signed in) |
 | `/boards/<id>` | a board (signed in); `?card=<id>` opens a card on top of it |
 
 The front end never reads the session token. Before a signed-in page, the relay only checks that the cookie is there and otherwise sends the visitor to `/login`; the API decides whether it is still valid, and any "not signed in" answer clears the local data and goes to `/login` too. The `next` address is followed only when it stays on this site.
+
+**An invitation answered before signing in.** Its page sends the guest to sign in or sign up, then must find the invitation again. Neither the token nor the address invited may go in `?next=`, which servers log: they are kept in the tab's session storage, `next` says only `/invitation`, and they are erased once the invitation is answered or over. Another tab, such as the one opened to reset a password, starts again from the email.
 
 ### Talking to the API
 
@@ -214,6 +217,7 @@ An open board asks the API for its version, and loads again only if the one show
 
 - *Regular checks rather than a permanent connection.* Changes show within about 5 seconds, which is enough for a board, without a connection to keep alive between the browser, Vercel and Railway.
 - *Nothing moves under the user's hands.* The board is not loaded again while a change is being saved or something is dragged, and an answer that arrives during one is dropped; the checks go on until the board has caught up. A text being typed stays as it is, and leaving a field without changing it sends nothing, even if someone else changed the text meanwhile. A card taken off the board while its description is being written stays open until the text is saved or given up.
+- *The share window follows too*: the members come with the board, and the owner's list of invitations is loaded again at each new version, which any answer raises.
 - *Losing access* (removed, or the board deleted) shows the "not found" page at the next check, and the board leaves the sidebar.
 - *A check that fails says nothing*: the "Connection lost" notice already does.
 
