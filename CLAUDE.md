@@ -19,7 +19,7 @@ From the root: `npm install` (compiles `packages/shared`, generates the Prisma c
 - `apps/web`: `npm run dev` (port 3001, API at `API_URL`, default http://localhost:3000; from a phone, its IP must be in `allowedDevOrigins` in `next.config.ts`).
 - First run: copy `apps/api/.env.example` to `.env` (and `apps/web/.env.example` to `.env.local` if needed); `npx playwright install chromium` in `apps/web`.
 - **Prettier: run it from `apps/web` or `apps/api`, never from the root over the whole repo** (it would reformat `kanbase-tokens.css`, which breaks its test).
-- While working, run only the tests concerned; the full suite (Playwright included) once before the PR.
+- Run only the tests concerned, before the PR too (Playwright's for the screens that change): the CI runs them all, and `main` requires it. The full suite locally, once before the PR, only for a risky change: sign-in and accounts, access to data, migrations, `packages/shared`, dependencies. Once the PR is open, check the CI and fix what fails before calling it ready to merge.
 
 ## API conventions (`apps/api`)
 
@@ -78,7 +78,7 @@ From the root: `npm install` (compiles `packages/shared`, generates the Prisma c
 
 - A plan before any code on a non-trivial feature (in the scratchpad, never in `docs/`, which holds only the design documents).
 - One task = one branch = one PR reviewed before merging. No direct push to `main`.
-- After each generation: lint, typecheck, tests, format.
+- After each generation: lint, typecheck, the tests concerned, format.
 - Sensitive PR (sign-in and accounts, security, access to data, migrations): run `/code-review` before calling it ready to merge, fix the real problems, and say in the PR what it found. Not for visual or text changes.
 - **Meaningful tests rather than many.** Before writing one: which behavior, what real risk, already covered?, at which level (unit for isolated logic, API e2e for routes, Playwright for critical journeys). Observable behavior, not implementation; business rules, security, isolation and data integrity first. No duplicate of an existing test (even at another level), no test of purely visual rendering. When changing a feature, review its tests first; adapt or remove the obsolete ones, never a meaningful test just to make the suite pass.
 - Every PR updates the documents it touches: READMEs and `docs/` (in English, written for humans: explain before naming the code), diagrams included (hand-written SVG in `.github/assets/diagrams/`, dark theme through `prefers-color-scheme`). The READMEs stay short: presentation and getting started; details go in `docs/`.
