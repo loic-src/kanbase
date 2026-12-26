@@ -21,12 +21,13 @@ export function BoardTile({
   board,
   query = '',
   onEdit,
-  onDelete,
+  onRemove,
 }: {
   board: Board;
   query?: string;
   onEdit: (board: Board, opener: HTMLButtonElement) => void;
-  onDelete: (board: Board, opener: HTMLButtonElement) => void;
+  /** Delete, or leave someone else's. */
+  onRemove: (board: Board, opener: HTMLButtonElement) => void;
 }) {
   const t = useTranslations('Boards');
   const format = useFormatter();
@@ -82,8 +83,9 @@ export function BoardTile({
       {/* Above the link that covers the tile: a click here opens the menu. */}
       <BoardActionsMenu
         title={board.title}
+        role={board.role}
         onEdit={(opener) => onEdit(board, opener)}
-        onDelete={(opener) => onDelete(board, opener)}
+        onRemove={(opener) => onRemove(board, opener)}
         className="absolute top-1.5 right-1.5 z-1 text-ink not-disabled:hover:bg-card/70"
       />
     </li>

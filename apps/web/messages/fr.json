@@ -118,7 +118,8 @@
     "sortOldest": "Plus anciens",
     "sortName": "Nom (A → Z)",
     "shared": "Partagé",
-    "sharedWithYou": "Partagé avec vous"
+    "sharedWithYou": "Partagé avec vous",
+    "leave": "Quitter le tableau"
   },
   "Account": {
     "title": "Mon compte",
@@ -276,7 +277,8 @@
     "resetPassword": "Votre mot de passe n’a pas pu être modifié.",
     "sendConfirmation": "Le lien n’a pas pu être envoyé.",
     "invitationAccept": "Vous n’avez pas pu rejoindre le tableau.",
-    "invitationDecline": "L’invitation n’a pas pu être refusée."
+    "invitationDecline": "L’invitation n’a pas pu être refusée.",
+    "boardLeave": "Vous n’avez pas pu quitter le tableau."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -422,5 +424,11 @@
     "decline": "Refuser",
     "declineNamed": "Refuser « {title} »",
     "gone": "Cette invitation n’est plus valable."
+  },
+  "LeaveBoard": {
+    "title": "Quitter le tableau ?",
+    "text": "Vous n’aurez plus accès à « {title} ». Ce que vous y avez créé reste. Pour revenir, il faudra une nouvelle invitation.",
+    "cancel": "Annuler",
+    "confirm": "Quitter"
   }
 }

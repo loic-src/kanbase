@@ -13,12 +13,12 @@ const accounts: Board = {
 };
 
 const onEdit = vi.fn();
-const onDelete = vi.fn();
+const onRemove = vi.fn();
 
 const inList = (board: Board, locale: 'fr' | 'en' = 'en') =>
   renderIntl(
     <ul>
-      <BoardTile board={board} onEdit={onEdit} onDelete={onDelete} />
+      <BoardTile board={board} onEdit={onEdit} onRemove={onRemove} />
     </ul>,
     locale,
   );
@@ -48,7 +48,7 @@ describe('BoardTile', () => {
           board={long}
           query="accounts"
           onEdit={onEdit}
-          onDelete={onDelete}
+          onRemove={onRemove}
         />
       </ul>,
     );
@@ -122,11 +122,11 @@ describe('BoardTile', () => {
   });
 
   it('asks the page to delete the board, giving the menu button', () => {
-    onDelete.mockReset();
+    onRemove.mockReset();
     inList(accounts);
     const button = openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(onDelete).toHaveBeenCalledWith(accounts, button);
+    expect(onRemove).toHaveBeenCalledWith(accounts, button);
   });
 
   it('takes its color from the board', () => {

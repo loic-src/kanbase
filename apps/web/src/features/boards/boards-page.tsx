@@ -14,6 +14,7 @@ import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
 import { filterBoards, sortBoards } from './board-list';
 import { ReceivedInvitations } from '../sharing/received-invitations';
+import { LeaveBoardDialog } from '../sharing/leave-board-dialog';
 import { BoardSortMenu } from './board-sort-menu';
 import { BoardTile } from './board-tile';
 import { CreateBoardDialog } from './create-board-dialog';
@@ -36,10 +37,10 @@ export function BoardsPage() {
   const [sort, setSort] = useBoardSort();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
-  // The board of the edit or delete dialog, kept while the dialog fades out.
+  // The board of the edit, delete or leave dialog, kept while the dialog fades out.
   const [target, setTarget] = useState<Board | null>(null);
   const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const headerButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -163,10 +164,10 @@ export function BoardsPage() {
                   setTarget(chosen);
                   setEditing(true);
                 }}
-                onDelete={(chosen, button) => {
+                onRemove={(chosen, button) => {
                   opener.current = button;
                   setTarget(chosen);
-                  setDeleting(true);
+                  setRemoving(true);
                 }}
               />
             ))}
@@ -186,12 +187,22 @@ export function BoardsPage() {
             onOpenChange={setEditing}
             returnFocus={returnFocus}
           />
-          <DeleteBoardDialog
-            board={target}
-            open={deleting}
-            onOpenChange={setDeleting}
-            returnFocus={returnFocus}
-          />
+          {target.role === 'EDITOR' ? (
+            <LeaveBoardDialog
+              board={target}
+              userId={user.id}
+              open={removing}
+              onOpenChange={setRemoving}
+              returnFocus={returnFocus}
+            />
+          ) : (
+            <DeleteBoardDialog
+              board={target}
+              open={removing}
+              onOpenChange={setRemoving}
+              returnFocus={returnFocus}
+            />
+          )}
         </>
       )}
     </div>

@@ -5,7 +5,12 @@ import type {
   CreateBoardRequest,
   UpdateBoardRequest,
 } from '@kanbase/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
 import { newestFirst } from './board-list';
 
@@ -56,9 +61,22 @@ export function useUpdateBoard() {
 }
 
 /**
+ * After a board was deleted or left: lists the boards again. Its own page,
+ * still open, is marked stale but not loaded again: it keeps showing it until
+ * it leaves (removed from the cache, the page would load it again at once and
+ * show "not found").
+ */
+export async function forgetBoard(queryClient: QueryClient, id: string) {
+  await queryClient.invalidateQueries({
+    queryKey: boardKey(id),
+    refetchType: 'none',
+  });
+  return queryClient.invalidateQueries({ queryKey: BOARDS_KEY, exact: true });
+}
+
+/**
  * Deletes a board, then lists the boards again. A board already gone
- * (deleted in another tab: 404) counts as deleted. Its own page is not
- * loaded again: it would answer 404 before the page leaves.
+ * (deleted in another tab: 404) counts as deleted.
  */
 export function useDeleteBoard() {
   const queryClient = useQueryClient();
@@ -70,18 +88,6 @@ export function useDeleteBoard() {
         if (!(error instanceof ApiError && error.status === 404)) throw error;
       }
     },
-    onSuccess: async (_, id) => {
-      // Marked stale but not loaded again: its page, still open, keeps
-      // showing it until it leaves (removed from the cache, the page would
-      // load it again at once and show "not found").
-      await queryClient.invalidateQueries({
-        queryKey: boardKey(id),
-        refetchType: 'none',
-      });
-      return queryClient.invalidateQueries({
-        queryKey: BOARDS_KEY,
-        exact: true,
-      });
-    },
+    onSuccess: (_, id) => forgetBoard(queryClient, id),
   });
 }

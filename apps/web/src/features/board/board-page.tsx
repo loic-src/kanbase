@@ -47,6 +47,7 @@ import { ArchivesDrawer } from '../archives/archives-drawer';
 import { archivedCards } from '../archives/archived-cards';
 import { CardModal } from '../card/card-modal';
 import { findCard } from '../card/find-card';
+import { LeaveBoardDialog } from '../sharing/leave-board-dialog';
 import { useOpenCard } from '../card/use-open-card';
 import { useNotice } from '../../lib/use-notice';
 
@@ -74,7 +75,7 @@ function focusArchived(cardId: string) {
 }
 
 /**
- * A board's page: its title, "…" menu (Edit…, Delete) and
+ * A board's page: its title, "…" menu (Edit…, Delete or Leave) and
  * description (plain text, edited in "Edit…" only), the card filter
  * (text, priority; not kept), then its lists as columns, where cards and
  * lists are added in place (one field open at a time). A card opens in a
@@ -85,11 +86,11 @@ export function BoardPage({ id }: { id: string }) {
   const router = useRouter();
   const { data: user, error: meError } = useMe();
   const board = useBoard(id);
-  // Deleted from here: the page is about to leave.
-  const [deleted, setDeleted] = useState(false);
+  // Deleted or left from here: the page is about to go.
+  const [gone, setGone] = useState(false);
   // Deleted by someone else, or no longer shared with this user.
-  const missing = isMissingBoard(board.error) && !deleted;
-  useBoardWatch(board.data, { paused: deleted || missing });
+  const missing = isMissingBoard(board.error) && !gone;
+  useBoardWatch(board.data, { paused: gone || missing });
   const { cardId, open: openCard, close: closeCard } = useOpenCard();
   const notice = useNotice();
   const tn = useTranslations('Notices');
@@ -336,6 +337,11 @@ export function BoardPage({ id }: { id: string }) {
     return false;
   };
 
+  const goToBoards = () => {
+    setGone(true);
+    router.replace('/boards');
+  };
+
   const filter = { query, priority };
   const archived = archivedCards(data, '').length;
   const returnFocus = () =>
@@ -354,12 +360,13 @@ export function BoardPage({ id }: { id: string }) {
           </h1>
           <BoardActionsMenu
             title={data.title}
+            role={data.role}
             size="md"
             onEdit={(button) => {
               opener.current = button;
               setEditing(true);
             }}
-            onDelete={(button) => {
+            onRemove={(button) => {
               opener.current = button;
               setDeleting(true);
             }}
@@ -537,16 +544,24 @@ export function BoardPage({ id }: { id: string }) {
           }}
         />
       )}
-      <DeleteBoardDialog
-        board={data}
-        open={deleting}
-        onOpenChange={setDeleting}
-        returnFocus={returnFocus}
-        onDeleted={() => {
-          setDeleted(true);
-          router.replace('/boards');
-        }}
-      />
+      {data.role === 'EDITOR' ? (
+        <LeaveBoardDialog
+          board={data}
+          userId={user.id}
+          open={deleting}
+          onOpenChange={setDeleting}
+          returnFocus={returnFocus}
+          onLeft={goToBoards}
+        />
+      ) : (
+        <DeleteBoardDialog
+          board={data}
+          open={deleting}
+          onOpenChange={setDeleting}
+          returnFocus={returnFocus}
+          onDeleted={goToBoards}
+        />
+      )}
     </div>
   );
 }

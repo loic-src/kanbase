@@ -118,7 +118,8 @@
     "sortOldest": "Oldest",
     "sortName": "Name (A → Z)",
     "shared": "Shared",
-    "sharedWithYou": "Shared with you"
+    "sharedWithYou": "Shared with you",
+    "leave": "Leave the board"
   },
   "Account": {
     "title": "My account",
@@ -276,7 +277,8 @@
     "resetPassword": "Your password couldn’t be changed.",
     "sendConfirmation": "The link couldn’t be sent.",
     "invitationAccept": "You couldn’t join the board.",
-    "invitationDecline": "The invitation couldn’t be declined."
+    "invitationDecline": "The invitation couldn’t be declined.",
+    "boardLeave": "You couldn’t leave the board."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -422,5 +424,11 @@
     "decline": "Decline",
     "declineNamed": "Decline “{title}”",
     "gone": "This invitation is no longer valid."
+  },
+  "LeaveBoard": {
+    "title": "Leave the board?",
+    "text": "You won’t have access to “{title}” anymore. What you created there stays. To come back, you’ll need a new invitation.",
+    "cancel": "Cancel",
+    "confirm": "Leave"
   }
 }

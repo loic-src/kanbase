@@ -8,7 +8,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import { ME_KEY } from '../auth/session';
-import { BOARDS_KEY } from '../boards/queries';
+import { BOARDS_KEY, forgetBoard } from '../boards/queries';
 import { isGone } from './refusal';
 
 /** The invitations sent to the signed-in user's address. */
@@ -129,5 +129,29 @@ export function useDeclineInvitation() {
       if (queryClient.isMutating({ mutationKey: DECLINING }) === 1)
         void queryClient.invalidateQueries({ queryKey: RECEIVED_KEY });
     },
+  });
+}
+
+const removeMember = ({
+  boardId,
+  userId,
+}: {
+  boardId: string;
+  userId: string;
+}) =>
+  apiFetch<void>(`/boards/${boardId}/members/${userId}`, { method: 'DELETE' });
+
+/** Leaves someone else's board. One already gone (404) counts as left. */
+export function useLeaveBoard() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (member: { boardId: string; userId: string }) => {
+      try {
+        await removeMember(member);
+      } catch (error) {
+        if (!isGone(error)) throw error;
+      }
+    },
+    onSuccess: (_, { boardId }) => forgetBoard(queryClient, boardId),
   });
 }

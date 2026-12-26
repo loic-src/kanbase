@@ -29,6 +29,7 @@ export type FailureId =
   | 'boardCreate'
   | 'boardEdit'
   | 'boardDelete'
+  | 'boardLeave'
   | 'accountName'
   | 'accountEmail'
   | 'emailChangeCancel'
