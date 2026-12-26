@@ -111,7 +111,7 @@ A card opens in a window over the board (a modal) with its own web address: the 
 
 - the **title**;
 - the **priority**: high, medium, low, or none (the default);
-- the **due date**, picked in a calendar; once the day has passed, the card shows it as overdue;
+- the **due date**, picked in a calendar; the card says "Today" or "Tomorrow" when it is that close, and shows it as overdue once the day has passed;
 - the **list**, including a list on another board;
 - the **description**, as rich text (bold, italic, strikethrough, headings, lists, quotes, code, links). What you see while writing is what is saved;
 - the **checklist**: add items, check them off, rename them, reorder them, delete them. Its progress shows as "2/4";

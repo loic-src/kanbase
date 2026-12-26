@@ -199,6 +199,8 @@
     "cardCount": "{count, plural, one {card} other {cards}}",
     "due": "Due:",
     "overdue": "Overdue · {date}",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
     "checklist": "Checklist:",
     "hasDescription": "Has a description",
     "notFoundTitle": "Board not found",
