@@ -21,16 +21,17 @@ import { useBoardSort } from '../boards/use-board-sort';
 
 /**
  * A row of the sidebar, the same for "My boards" and for a board: hover
- * lighter than the page shown (bold, column).
+ * lighter than the page shown (bold, column). What ends it (count, icon)
+ * stops at the same right edge as the icons of the buttons above and below.
  */
 const rowClass =
-  'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm/5 font-medium text-ink-muted no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand not-aria-[current=page]:hover:bg-column-soft hover:text-ink aria-[current=page]:bg-column aria-[current=page]:font-bold aria-[current=page]:text-ink';
+  'group flex min-h-9 items-center gap-2.5 rounded-md pr-1.5 pl-2.5 text-sm/5 font-medium text-ink-muted no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand not-aria-[current=page]:hover:bg-column-soft hover:text-ink aria-[current=page]:bg-column aria-[current=page]:font-bold aria-[current=page]:text-ink';
 
 /**
  * What the sidebar holds (design system Sidebar), on a computer as on a
  * phone's menu: the brand and `closeButton`, "My boards", the boards
- * in the order of "My boards", each with a dot in its color (searched by
- * title, the text searched marked, one created with "+"), the account menu
+ * in the order of "My boards", each with a dot in its color, ringed for the
+ * open one (searched by title, the text searched marked, one created with "+"), the account menu
  * at the foot. `onNavigate`: a link was followed.
  */
 export function SidebarPanel({
@@ -176,7 +177,7 @@ export function SidebarPanel({
                 {/* As wide as the icon of "My boards": the names line up. */}
                 <span aria-hidden className="flex w-4 shrink-0 justify-center">
                   <span
-                    className="size-2.5 rounded-full"
+                    className="size-2.5 rounded-full outline-offset-2 outline-ink group-aria-[current=page]:outline-2"
                     style={{
                       backgroundColor: `var(--board-${colorHue(board.color)})`,
                     }}

@@ -152,7 +152,7 @@ export function AccountMenu({
       ) : (
         <DropdownMenuTrigger
           aria-label={label}
-          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left text-sm/5 font-semibold text-ink hover:bg-column focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand data-[state=open]:bg-column"
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent pr-1.5 pl-2 text-left text-sm/5 font-semibold text-ink hover:bg-column focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand data-[state=open]:bg-column"
         >
           <Avatar initials={initials(user)} />
           <span className="flex min-w-0 flex-1 flex-col">
