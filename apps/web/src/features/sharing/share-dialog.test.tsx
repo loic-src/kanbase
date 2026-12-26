@@ -171,6 +171,14 @@ describe('sharing a board, for its owner', () => {
     expect(document.activeElement).toBe(field());
   });
 
+  // Bitwarden opens its menu over the dialog, above the members, on a lone
+  // email field; it leaves alone one named like a search.
+  it('asks for an address that password managers do not fill', async () => {
+    await open();
+    expect(field().name.split('-')).toContain('find');
+    expect(field().dataset).toMatchObject({ '1pIgnore': '', lpignore: 'true' });
+  });
+
   it('refuses an address that is not one', async () => {
     await open();
     invite('ines');

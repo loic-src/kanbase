@@ -108,6 +108,12 @@ export function InviteForm({
         ref={inputRef}
         type="email"
         autoComplete="off"
+        // Someone else's address: password managers must leave it alone. Taking
+        // it for a sign-in, they open a menu over the dialog and its buttons.
+        // Bitwarden heeds only the word "find" in the name (as in a search).
+        name="find-person"
+        data-1p-ignore=""
+        data-lpignore="true"
         className="flex-1"
         label={t('email')}
         placeholder={t('emailPlaceholder')}
