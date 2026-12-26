@@ -64,22 +64,23 @@ describe('BoardTile', () => {
     expect(screen.getByText('Créé le 12 nov. 2026')).toBeTruthy();
   });
 
-  it('shows the description only when there is one', () => {
+  it('shows the description, or says that there is none', () => {
     inList(accounts);
     expect(screen.getByText('Invoices and expenses.')).toBeTruthy();
-    const { container } = inList({ ...accounts, id: 'b2', description: null });
-    expect(container.querySelector('p')).toBeNull();
+    expect(screen.queryByText('No description')).toBeNull();
+    inList({ ...accounts, id: 'b2', description: null });
+    expect(screen.getByText('No description')).toBeTruthy();
   });
 
-  it('writes its title in its color band, the date and description below', () => {
+  it('writes its title in its color band, the description then the date below', () => {
     const { container } = inList(accounts);
     const band = container.querySelector('[data-slot="board-cover"]');
     const link = screen.getByRole('link', { name: 'Accounts 2026' });
     expect(band?.contains(link)).toBe(true);
     expect(band?.getAttribute('aria-hidden')).toBeNull();
     expect(band?.textContent).toBe('Accounts 2026');
-    expect(band?.nextElementSibling?.textContent).toBe(
-      'Created on Nov 12, 2026Invoices and expenses.',
+    expect(container.querySelector('li')?.textContent).toContain(
+      'Invoices and expenses.Created on Nov 12, 2026',
     );
   });
 
