@@ -185,7 +185,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               onNavigate={() => setMenuOpen(false)}
               closeButton={
                 <DrawerClose asChild>
-                  <Button variant="ghost" icon aria-label={t('closeMenu')}>
+                  <Button
+                    variant="ghost"
+                    icon
+                    aria-label={t('closeMenu')}
+                    className="-mr-1"
+                  >
                     <X aria-hidden strokeWidth={1.75} />
                   </Button>
                 </DrawerClose>
