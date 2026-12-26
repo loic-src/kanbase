@@ -19,6 +19,7 @@
   --priority-medium-text: #8b5d02;
   --priority-low-bg: #e1f7e7;
   --priority-low-text: #1e7546;
+  --due-soon: #8b5d02;
   --danger: #d32f3c;
   --board-1: #0e7f8a;
   --board-2: #c0463b;
@@ -56,6 +57,7 @@
   --priority-medium-text: #d09d53;
   --priority-low-bg: #223c2b;
   --priority-low-text: #68b986;
+  --due-soon: #d09d53;
   --danger: #f45c66;
   --board-1: #0e7f8a;
   --board-2: #c0463b;

@@ -13,7 +13,7 @@ import { cn } from '../../lib/utils';
 import type { BoardCard } from './card-filter';
 import { DescriptionMatch } from './description-match';
 import { motion } from './drag-motion';
-import { isOverdue } from './due-date';
+import { dueSoon, isOverdue } from './due-date';
 
 /** The badge tone of each priority. */
 export const PRIORITY_TONES = {
@@ -54,16 +54,22 @@ function CardMeta({ card }: { card: BoardCard }) {
       month: 'short',
       ...(year(date) === year(now) ? {} : { year: 'numeric' }),
     });
+    const soon = dueSoon(card.dueDate, now, timeZone);
     due = isOverdue(card.dueDate, now, timeZone) ? (
       <span className="inline-flex items-center gap-1 text-danger">
         <Clock aria-hidden strokeWidth={1.75} className={icon} />
         {t('overdue', { date: text })}
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1">
+      <span
+        className={cn(
+          'inline-flex items-center gap-1',
+          soon && 'text-due-soon',
+        )}
+      >
         <CalendarDays aria-hidden strokeWidth={1.75} className={icon} />
         <span className="sr-only">{t('due')} </span>
-        {text}
+        {soon ? t(soon) : text}
       </span>
     );
   }

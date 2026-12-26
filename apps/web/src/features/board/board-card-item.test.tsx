@@ -85,6 +85,15 @@ describe('BoardCardItem', () => {
     expect(text()).not.toContain('Overdue');
   });
 
+  it.each([
+    ['2026-12-09', 'Today'],
+    ['2026-12-10', 'Tomorrow'],
+  ])('names the day of a card due soon: %s', (day, name) => {
+    show({ dueDate: `${day}T12:00:00.000Z` });
+    expect(screen.getByText(name).closest('.text-due-soon')).not.toBeNull();
+    expect(text()).not.toContain('Dec');
+  });
+
   it('flags a past due date as overdue', () => {
     show({ dueDate: '2026-12-02T10:00:00.000Z' });
     const overdue = screen.getByText('Overdue · Dec 2');
@@ -96,7 +105,7 @@ describe('BoardCardItem', () => {
     // 23:58 in Paris, the due day.
     vi.setSystemTime(new Date('2026-12-09T22:58:00Z'));
     show({ dueDate: '2026-12-09T10:00:00.000Z' });
-    expect(text()).not.toContain('Overdue');
+    expect(text()).toContain('Today');
     act(() => {
       vi.advanceTimersByTime(3 * 60_000);
     });
