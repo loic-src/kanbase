@@ -180,7 +180,7 @@ Above the grid, the page title is followed by the number of boards in a small bl
 **Invitations received** sit above the grid, in one `card` row whose height does not change with their number, so the boards stay in view.
 
 - **One**: an envelope, the board's title (700) and who invites, then "Decline" (plain) and "Join" (primary), which go under the text on a phone. Joining opens the board.
-- **Several**: "5 invitations waiting", the first two boards' names and how many others, and "View" (primary), which opens a dialog (480 px). It lists them on thin lines, with small "Decline" and "Join" buttons; past the height of the window the list scrolls, "Close" stays. Joining does not leave the dialog, so the next one can be answered: the line says "Joined", with "Open".
+- **Several**: "5 invitations waiting", the first two boards' names and how many others, and "View" (primary), which opens a dialog (560 px). It lists them on rows parted by a thin line, each with the envelope (not on a phone), and small "Decline" and "Join" buttons, under the text on a phone; past the height of the window the list scrolls, "Close" stays. Joining does not leave the dialog, so the next one can be answered: the envelope becomes a check, and the row says "Joined", with "Open".
 
 These buttons are the exception to the single primary button: each answers its own invitation. A declined one goes at once, and the dialog closes after the last.
 

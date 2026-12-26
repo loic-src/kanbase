@@ -1,7 +1,7 @@
 'use client';
 
 import type { JoinedBoard, User } from '@kanbase/shared';
-import { Check, Mail } from 'lucide-react';
+import { Check, Mail, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -204,7 +204,7 @@ export function ReceivedInvitations({
             aria-label={t('title')}
             className={cn(card, 'mb-6 flex items-center gap-3')}
           >
-            <Envelope />
+            <Mark icon={Mail} />
             <div className="min-w-0 flex-1">
               <p className="m-0 text-sm/5 font-bold">
                 {t('waiting', { count: rows.length })}
@@ -229,7 +229,7 @@ export function ReceivedInvitations({
       )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="flex max-w-120 flex-col"
+          className="flex max-w-140 flex-col"
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -247,7 +247,7 @@ export function ReceivedInvitations({
             aria-label={t('title')}
             className={cn(
               sectionList,
-              'relative -mx-6 min-h-0 divide-y divide-line overflow-y-auto px-6',
+              'relative -mx-6 min-h-0 divide-y divide-line overflow-y-auto px-6 *:py-2',
             )}
           >
             {lines}
@@ -278,11 +278,25 @@ interface RowProps {
 
 const card = 'rounded-lg border border-line bg-card px-4 py-3';
 
-const Envelope = () => (
-  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-column text-ink-muted">
-    <Mail aria-hidden strokeWidth={1.75} className="size-4" />
+/** The round picture of a row. */
+const Mark = ({
+  icon: Icon,
+  className,
+}: {
+  icon: LucideIcon;
+  className?: string;
+}) => (
+  <span
+    className={cn(
+      'flex size-8 shrink-0 items-center justify-center rounded-full bg-column text-ink-muted',
+      className,
+    )}
+  >
+    <Icon aria-hidden strokeWidth={1.75} className="size-4" />
   </span>
 );
+// In the dialog, a phone needs the room for the text.
+const inDialog = 'max-sm:hidden';
 
 /** Sends "Join"; `joining` until it fails, for good once joined. */
 function useJoin(
@@ -362,7 +376,7 @@ function InvitationCard({ row, onJoined, onDecline }: RowProps) {
   const router = useRouter();
   return (
     <li className={cn(card, 'flex flex-wrap items-center gap-x-3 gap-y-2')}>
-      <Envelope />
+      <Mark icon={Mail} />
       <div className="min-w-0 flex-1 basis-50">
         <p className="m-0 text-sm/5 font-bold wrap-anywhere">
           {row.boardTitle}
@@ -389,9 +403,10 @@ function InvitationLine(props: RowProps) {
   const { boardTitle, invitedBy } = props.row;
   return (
     <PersonRow
-      picture={null}
+      picture={<Mark icon={Mail} className={inDialog} />}
       name={boardTitle}
       detail={t('invitedBy', { email: invitedBy })}
+      stacked
     >
       <Answers {...props} size="sm" />
     </PersonRow>
@@ -407,14 +422,14 @@ function JoinedLine({ row: { boardTitle }, boardId }: Joined) {
   }, []);
   return (
     <PersonRow
-      picture={null}
-      name={boardTitle}
-      detail={
-        <span className="flex items-center gap-1">
-          <Check aria-hidden strokeWidth={2} className="size-3.5" />
-          {t('joined')}
-        </span>
+      picture={
+        <Mark
+          icon={Check}
+          className={cn(inDialog, 'bg-brand-text/10 text-brand-text')}
+        />
       }
+      name={boardTitle}
+      detail={t('joined')}
     >
       <Link
         ref={link}
