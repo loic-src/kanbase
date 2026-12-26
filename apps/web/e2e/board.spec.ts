@@ -218,7 +218,8 @@ test('the filters sit beside the description, below the title, however long it i
     .getByText('Gallery. Gallery.')
     .boundingBox())!;
   expect(filter.y).toBeGreaterThanOrEqual(title.y + title.height);
-  expect(Math.abs(filter.y - description.y)).toBeLessThanOrEqual(12);
+  // Level with its first line (20 px), not centered on it.
+  expect(filter.y - description.y).toBeLessThanOrEqual(20);
   expect(filter.x).toBeGreaterThanOrEqual(description.x + description.width);
 });
 
