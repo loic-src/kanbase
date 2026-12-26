@@ -121,7 +121,10 @@ export function BoardsPage() {
         aria-busy={boards.isPending}
         className="flex-1 bg-dots px-6 pt-6 pb-10"
       >
-        <ReceivedInvitations onGone={() => headerButton.current?.focus()} />
+        <ReceivedInvitations
+          user={user}
+          onGone={() => headerButton.current?.focus()}
+        />
         {boards.error && <RequestAlert error={boards.error} />}
         {boards.data?.length === 0 && (
           <div className="mx-auto flex max-w-100 flex-col items-center gap-3 rounded-lg border border-line bg-card px-8 py-10 text-center">

@@ -44,7 +44,10 @@ test('inviting someone who has no account yet', async ({ page, browser }) => {
   await grace.getByLabel('Last name', { exact: true }).fill('Hopper');
   await grace.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await grace.getByRole('button', { name: 'Create my account' }).click();
-  await grace.getByRole('button', { name: 'Join' }).click();
+  await expect(grace.getByRole('button', { name: 'Join' })).toBeVisible();
+  // Going to her boards first does not lose the invitation.
+  await grace.goto('/boards');
+  await grace.getByRole('button', { name: 'Join “Launch”' }).click();
 
   await expect(grace).toHaveURL(`/boards/${id}`);
   await expect(grace.getByRole('heading', { name: 'Launch' })).toBeVisible();

@@ -79,7 +79,7 @@ A board has a title, an optional short description in plain text, and a color fr
 **I can join a board I was invited to.**
 The link in the email opens a page that names the board and who invites, with "Join" and "Decline". It works with or without an account: the page offers to create one or to sign in, with the address already filled in, then comes back to the invitation. Joining confirms the address, since the link was read there. Signed in with another account, the page says which one the invitation is for and offers to switch. A second click on the link, later, leads to the board; a link expired, canceled or declined says so.
 
-Invitations also show at the top of "My boards", for an account whose address is confirmed: the email is not needed to answer.
+Invitations also show at the top of "My boards", for an account whose address is confirmed: the email is not needed to answer. Someone who signed up from the link and goes to their boards before joining finds it there too, in the same tab, without confirming anything first.
 
 **I see who is on a board, and which boards are shared.**
 The initials of the members sit at the top of a shared board; the window lists them with their name and address, the owner first. On "My boards", a shared board says "Shared", or "Shared with you" when it is someone else's; the sidebar marks both with the same icon. What others change shows within a few seconds, without disturbing what one is doing.

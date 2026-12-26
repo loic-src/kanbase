@@ -18,6 +18,13 @@ export interface KeptInvitation {
 /** Used when the browser refuses its storage: lost on a full page load. */
 let unsaved: string | null = null;
 
+const listeners = new Set<() => void>();
+const changed = () => listeners.forEach((listener) => listener());
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
 function read(): string | null {
   try {
     return sessionStorage.getItem(KEY) ?? unsaved;
@@ -46,6 +53,7 @@ export function keepInvitation(invitation: KeptInvitation): void {
   } catch {
     unsaved = raw;
   }
+  changed();
 }
 
 export function forgetInvitation(): void {
@@ -55,12 +63,10 @@ export function forgetInvitation(): void {
   } catch {
     // Nothing was kept there.
   }
+  changed();
 }
 
 export const keptInvitation = (): KeptInvitation | null => parse(read());
-
-/** Read as the page shows: nothing changes it meanwhile. */
-const subscribe = () => () => {};
 
 /** Undefined in the page the server sends. */
 export function useKeptInvitation(): KeptInvitation | null | undefined {

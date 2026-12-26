@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { stubMatchMedia } from '../../test/match-media';
+import { keepInvitation, keptInvitation } from './invitation-store';
 import { BoardsPage } from '../boards/boards-page';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -46,6 +47,7 @@ beforeEach(() => {
   push.mockReset();
   stubMatchMedia(false);
   localStorage.clear();
+  sessionStorage.clear();
   received = [invitation('i1', 'Wedding'), invitation('i2', 'Festival')];
   reply = () => Promise.resolve({ boardId: 'b9' });
   api.mockReset();
@@ -134,5 +136,103 @@ describe('invitations received', () => {
     received = [invitation('i3', 'New one')];
     act(() => void window.dispatchEvent(new Event('visibilitychange')));
     expect(await rows()).toEqual(['New one']);
+  });
+});
+
+describe('the invitation a new account came from', () => {
+  // The address is not confirmed: the API lists no invitation.
+  let verified: boolean;
+  let email: string;
+  let answers: Record<string, () => Promise<unknown>>;
+
+  beforeEach(() => {
+    verified = false;
+    email = 'camille@example.com';
+    received = [];
+    answers = {
+      '/invitations/link': () =>
+        Promise.resolve({
+          email: 'camille@example.com',
+          boardTitle: 'Launch',
+          invitedBy: 'ada@example.com',
+          joined: false,
+        }),
+      '/invitations/link/accept': () => Promise.resolve({ boardId: 'b7' }),
+      '/invitations/link/decline': () => Promise.resolve(),
+    };
+    keepInvitation({ token: 'abc_123', email: 'camille@example.com' });
+    api.mockImplementation((path: string) => {
+      if (path in answers) return answers[path]!();
+      if (path === '/auth/me')
+        return Promise.resolve({ ...user, email, emailVerified: verified });
+      return Promise.resolve(path === '/invitations' ? received : []);
+    });
+  });
+
+  it('shows it although the address is not confirmed, and joins', async () => {
+    renderIntl(<BoardsPage />);
+    expect(await rows()).toEqual(['Launch']);
+    await press('Join “Launch”');
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/boards/b7'));
+    expect(api).toHaveBeenCalledWith('/invitations/link/accept', {
+      method: 'POST',
+      body: { token: 'abc_123' },
+    });
+    expect(keptInvitation()).toBeNull();
+  });
+
+  it('declines it at once; a failure puts it back', async () => {
+    let refuse: (error: Error) => void;
+    answers['/invitations/link/decline'] = () =>
+      new Promise((_, reject) => (refuse = reject));
+    renderIntl(<BoardsPage />);
+    await press('Decline “Launch”');
+    await waitFor(() =>
+      expect(screen.queryByRole('list', { name: 'Invitations' })).toBeNull(),
+    );
+    act(() => refuse(new TypeError('Failed to fetch')));
+    expect(await rows()).toEqual(['Launch']);
+
+    answers['/invitations/link/decline'] = () => Promise.resolve();
+    await press('Retry');
+    await waitFor(() => expect(keptInvitation()).toBeNull());
+    expect(screen.queryByRole('list', { name: 'Invitations' })).toBeNull();
+  });
+
+  it('forgets one that is over', async () => {
+    answers['/invitations/link'] = () =>
+      Promise.reject(new ApiError(400, undefined));
+    renderIntl(<BoardsPage />);
+    await waitFor(() => expect(keptInvitation()).toBeNull());
+    expect(screen.queryByRole('list', { name: 'Invitations' })).toBeNull();
+  });
+
+  it('says so when it was canceled just before joining', async () => {
+    answers['/invitations/link/accept'] = () =>
+      Promise.reject(new ApiError(400, undefined));
+    renderIntl(<BoardsPage />);
+    await press('Join “Launch”');
+    expect(
+      await screen.findByText('This invitation is no longer valid.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Invitations' })).toBeNull();
+  });
+
+  it('does not show it twice once the address is confirmed', async () => {
+    verified = true;
+    received = [invitation('i1', 'Launch')];
+    renderIntl(<BoardsPage />);
+    expect(await rows()).toEqual(['Launch']);
+  });
+
+  it('does not show it to another account', async () => {
+    email = 'other@example.com';
+    renderIntl(<BoardsPage />);
+    await screen.findByText('Create your first board');
+    expect(screen.queryByRole('list', { name: 'Invitations' })).toBeNull();
+    expect(api).not.toHaveBeenCalledWith(
+      '/invitations/link',
+      expect.anything(),
+    );
   });
 });

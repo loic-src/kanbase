@@ -197,7 +197,7 @@ The API writes its emails in the language of the `Accept-Language` header, which
 
 The front end never reads the session token. Before a signed-in page, the relay only checks that the cookie is there and otherwise sends the visitor to `/login`; the API decides whether it is still valid, and any "not signed in" answer clears the local data and goes to `/login` too. The `next` address is followed only when it stays on this site.
 
-**An invitation answered before signing in.** Its page sends the guest to sign in or sign up, then must find the invitation again. Neither the token nor the address invited may go in `?next=`, which servers log: they are kept in the tab's session storage, `next` says only `/invitation`, and they are erased once the invitation is answered or over. Another tab, such as the one opened to reset a password, starts again from the email.
+**An invitation answered before signing in.** Its page sends the guest to sign in or sign up, then must find the invitation again. Neither the token nor the address invited may go in `?next=`, which servers log: they are kept in the tab's session storage, `next` says only `/invitation`, and they are erased once the invitation is answered or over. Until then, "My boards" shows that invitation too, even though the address is not confirmed: holding the link proves that the email was read. Another tab, such as the one opened to reset a password, starts again from the email.
 
 ### Talking to the API
 

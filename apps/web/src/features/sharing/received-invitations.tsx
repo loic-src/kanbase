@@ -1,63 +1,135 @@
 'use client';
 
-import type { ReceivedInvitation } from '@kanbase/shared';
+import type { JoinedBoard, User } from '@kanbase/shared';
 import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/button';
+import { ApiError } from '../../lib/api';
 import { describeError, isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { useNotice } from '../../lib/use-notice';
+import { forgetInvitation, useKeptInvitation } from './invitation-store';
 import {
   useAcceptInvitation,
+  useAcceptLink,
   useDeclineInvitation,
+  useDeclineLink,
+  useInvitationLink,
   useReceivedInvitations,
 } from './queries';
 import { isGone } from './refusal';
+
+/** A link expired, canceled, or declined elsewhere. */
+const isLinkOver = (error: unknown) =>
+  error instanceof ApiError && error.status === 400;
+
+/**
+ * The invitation a new account came from, not answered yet. The API lists
+ * none until the address is confirmed, but the link, kept in this tab, proves
+ * that its email was read.
+ */
+function useKeptLink(user: User) {
+  const kept = useKeptInvitation();
+  const token =
+    kept && user.emailVerified === false && kept.email === user.email
+      ? kept.token
+      : null;
+  const link = useInvitationLink(token);
+  const over = isLinkOver(link.error);
+  useEffect(() => {
+    if (over) forgetInvitation();
+  }, [over]);
+  return token && link.data && !link.data.joined
+    ? { token, ...link.data }
+    : null;
+}
 
 /**
  * The invitations waiting for an answer, above the boards. Nothing shows
  * while they load, nor if they cannot be: the page is about the boards.
  * `onGone`: a row left with the focus.
  */
-export function ReceivedInvitations({ onGone }: { onGone: () => void }) {
+export function ReceivedInvitations({
+  user,
+  onGone,
+}: {
+  user: User;
+  onGone: () => void;
+}) {
   const t = useTranslations('Received');
-  const { data } = useReceivedInvitations();
+  const te = useTranslations();
+  const { data = [] } = useReceivedInvitations();
+  const kept = useKeptLink(user);
+  const accept = useAcceptInvitation();
+  const acceptLink = useAcceptLink();
   // Here, not in the row, which goes away before the answer.
   const decline = useDeclineInvitation();
+  const declineLink = useDeclineLink();
+  const [declining, setDeclining] = useState(false);
   const { fail, clear } = useFailureToast();
   const notify = useNotice();
-  const te = useTranslations();
 
-  const refuse = (id: string) => {
-    decline.mutateAsync(id).then(
+  const refuse = (send: () => Promise<unknown>) => {
+    send().then(
       () => clear('invitationDecline'),
       (reason: unknown) => {
         if (isTechnicalError(reason)) {
-          fail('invitationDecline', () => refuse(id));
+          fail('invitationDecline', () => refuse(send));
           return;
         }
         const { key, values } = describeError(reason);
         notify(te(key, values));
       },
     );
+    onGone();
+  };
+  /** Off the page at once, back if it fails. One already over is declined. */
+  const refuseLink = async (token: string) => {
+    setDeclining(true);
+    try {
+      await declineLink.mutateAsync(token);
+      forgetInvitation();
+    } catch (error) {
+      if (!isLinkOver(error)) throw error;
+      forgetInvitation();
+    } finally {
+      setDeclining(false);
+    }
   };
 
-  if (!data?.length) return null;
+  const link = declining ? null : kept;
+  if (!link && data.length === 0) return null;
   return (
     <ul
       aria-label={t('title')}
       className="m-0 mb-6 flex list-none flex-col gap-2 p-0"
     >
+      {link && (
+        <InvitationRow
+          invitation={link}
+          join={async () => {
+            try {
+              const joined = await acceptLink.mutateAsync(link.token);
+              forgetInvitation();
+              return joined;
+            } catch (error) {
+              if (isLinkOver(error)) forgetInvitation();
+              throw error;
+            }
+          }}
+          isOver={isLinkOver}
+          onDecline={() => refuse(() => refuseLink(link.token))}
+        />
+      )}
       {data.map((invitation) => (
         <InvitationRow
           key={invitation.id}
           invitation={invitation}
-          onDecline={() => {
-            refuse(invitation.id);
-            onGone();
-          }}
+          join={() => accept.mutateAsync(invitation.id)}
+          isOver={isGone}
+          onDecline={() => refuse(() => decline.mutateAsync(invitation.id))}
         />
       ))}
     </ul>
@@ -65,16 +137,20 @@ export function ReceivedInvitations({ onGone }: { onGone: () => void }) {
 }
 
 function InvitationRow({
-  invitation: { id, boardTitle, invitedBy },
+  invitation: { boardTitle, invitedBy },
+  join: send,
+  isOver,
   onDecline,
 }: {
-  invitation: ReceivedInvitation;
+  invitation: { boardTitle: string; invitedBy: string };
+  join: () => Promise<JoinedBoard>;
+  /** Whether a refusal means that it can no longer be answered. */
+  isOver: (error: unknown) => boolean;
   onDecline: () => void;
 }) {
   const t = useTranslations('Received');
   const te = useTranslations();
   const router = useRouter();
-  const accept = useAcceptInvitation();
   const { fail, clear } = useFailureToast();
   const notify = useNotice();
   // Kept busy until the board shows.
@@ -82,7 +158,7 @@ function InvitationRow({
 
   const join = () => {
     setJoining(true);
-    accept.mutateAsync(id).then(
+    send().then(
       ({ boardId }) => {
         clear('invitationAccept');
         router.push(`/boards/${boardId}`);
@@ -94,7 +170,7 @@ function InvitationRow({
           return;
         }
         clear('invitationAccept');
-        if (isGone(reason)) {
+        if (isOver(reason)) {
           notify(t('gone'));
           return;
         }
