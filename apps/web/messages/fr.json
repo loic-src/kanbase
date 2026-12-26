@@ -199,6 +199,8 @@
     "cardCount": "{count, plural, one {carte} other {cartes}}",
     "due": "Échéance :",
     "overdue": "En retard · {date}",
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
     "checklist": "Checklist :",
     "hasDescription": "Contient une description",
     "notFoundTitle": "Tableau introuvable",

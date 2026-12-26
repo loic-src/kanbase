@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueDateFromDay, dueDayOf, isOverdue } from './due-date';
+import { dueDateFromDay, dueDayOf, dueSoon, isOverdue } from './due-date';
 
 const PARIS = 'Europe/Paris';
 
@@ -43,6 +43,31 @@ describe('isOverdue', () => {
         PARIS,
       ),
     ).toBe(false);
+  });
+});
+
+describe('dueSoon', () => {
+  it.each([
+    ['2026-12-08', null],
+    ['2026-12-09', 'today'],
+    ['2026-12-10', 'tomorrow'],
+    ['2026-12-11', null],
+  ])('on December 9, a card due on %s: %s', (day, soon) => {
+    const now = new Date('2026-12-09T10:00:00Z');
+    expect(dueSoon(dueDateFromDay(day), now, PARIS)).toBe(soon);
+  });
+
+  it('counts days in the given time zone, across a new year', () => {
+    // 23:30 UTC on the 30th is 00:30 on the 31st in Paris.
+    const now = new Date('2026-12-30T23:30:00Z');
+    expect(dueSoon(dueDateFromDay('2026-12-31'), now, PARIS)).toBe('today');
+    expect(dueSoon(dueDateFromDay('2027-01-01'), now, PARIS)).toBe('tomorrow');
+  });
+
+  it('finds tomorrow on the night the clocks go back', () => {
+    // A 25-hour day in Paris: 24 hours later is still the 25th.
+    const now = new Date('2026-10-24T22:30:00Z');
+    expect(dueSoon(dueDateFromDay('2026-10-26'), now, PARIS)).toBe('tomorrow');
   });
 });
 

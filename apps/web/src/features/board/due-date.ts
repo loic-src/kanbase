@@ -24,3 +24,18 @@ export function isOverdue(
 ): boolean {
   return dueDayOf(dueDate, timeZone) < dueDayOf(now, timeZone);
 }
+
+/** Whether a card is due today or tomorrow, the two days named as such. */
+export function dueSoon(
+  dueDate: string,
+  now: Date,
+  timeZone: string,
+): 'today' | 'tomorrow' | null {
+  const due = dueDayOf(dueDate, timeZone);
+  const today = dueDayOf(now, timeZone);
+  if (due === today) return 'today';
+  // The day after on the calendar, not 24 hours later (the clocks change).
+  const next = new Date(dueDateFromDay(today));
+  next.setUTCDate(next.getUTCDate() + 1);
+  return due === dueDayOf(next, 'UTC') ? 'tomorrow' : null;
+}

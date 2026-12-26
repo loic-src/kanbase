@@ -33,7 +33,7 @@ Colors are design tokens: named values shared by the mockups and the app. This s
 
 Thin relief outlines are derived from `ink` (13 % and 22 %), and a card's neutral edge from `ink` mixed with `column`.
 
-**The logo's colors in the interface** are noticeably deeper than in the logo itself, so that white text stays readable on turquoise and orange stays visible on a light background. `brand`, `brand-hover`, `accent-orange` and `on-accent` keep the same value in both themes; `brand-text`, `danger` and the priority colors are adjusted per theme to keep their contrast.
+**The logo's colors in the interface** are noticeably deeper than in the logo itself, so that white text stays readable on turquoise and orange stays visible on a light background. `brand`, `brand-hover`, `accent-orange` and `on-accent` keep the same value in both themes; `brand-text`, `due-soon`, `danger` and the priority colors are adjusted per theme to keep their contrast.
 
 | Token | Role |
 | --- | --- |
@@ -41,6 +41,7 @@ Thin relief outlines are derived from `ink` (13 % and 22 %), and a card's neutra
 | `brand-text` | turquoise text (links, a completed checklist count): darker in light, the logo's turquoise in dark |
 | `accent-orange` | movement: the card or list being dragged and the place where it will land |
 | `on-accent` | text on orange, dark in both themes |
+| `due-soon` | the due date of a card due today or tomorrow: the same orange as the "Medium" badge's text, kept apart so that one can change without the other |
 
 Red is not an interface color: it appears only diluted, in the "High" priority badge.
 
@@ -161,7 +162,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 **Card.** A card in a list, which opens the card window. `card` background, thin outline, `radius-lg` corners, a neutral 3 px edge and a very light shadow; it lifts on hover and sinks when pressed.
 
 - **Title**: at most two lines, then cut.
-- **Details**, in this order and only when they exist: the priority badge; the due date with a calendar icon ("Dec 24"), or, once passed, in `danger` with a clock ("Overdue · Dec 2"); the checklist progress ("3/5", in `brand-text` when complete); an icon when the card has a description.
+- **Details**, in this order and only when they exist: the priority badge; the due date with a calendar icon ("Dec 24"), "Today" or "Tomorrow" in `due-soon` when it is that close, or, once passed, in `danger` with a clock ("Overdue · Dec 2"); the checklist progress ("3/5", in `brand-text` when complete); an icon when the card has a description.
 - **Filter match**: when the searched text is in the description, two lines of it show under the title, starting a few words before the match, highlighted in a light orange.
 - **Dragging**: the lifted card gets a 2 px orange outline, lifts by 5 px, tilts by 2° and casts a wider shadow; its landing place is a dashed orange outline the size of the card. From the keyboard: Space to pick up, arrows to move, Space to drop, Escape to cancel.
 - Archived cards are never in a list: they are in the board's Archives.

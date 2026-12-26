@@ -52,6 +52,7 @@
   --color-priority-medium-text: var(--priority-medium-text);
   --color-priority-low-bg: var(--priority-low-bg);
   --color-priority-low-text: var(--priority-low-text);
+  --color-due-soon: var(--due-soon);
   --color-danger: var(--danger);
   /* Board hues: the dark side of the palette, the board's stored color (lib/colors.ts). */
   --color-board-1: var(--board-1);
