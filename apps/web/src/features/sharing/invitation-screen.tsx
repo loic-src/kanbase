@@ -1,6 +1,7 @@
 'use client';
 
 import type { InvitationLink } from '@kanbase/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -88,6 +89,7 @@ function InvitationCard({
 }) {
   const t = useTranslations('Invitation');
   const router = useRouter();
+  const queryClient = useQueryClient();
   const link = useInvitationLink(token);
   const me = useMe({ enabled: hasSession });
   const accept = useAcceptLink();
@@ -137,6 +139,12 @@ function InvitationCard({
 
   const { email, boardTitle, invitedBy, joined }: InvitationLink = link.data;
   const keep = () => keepInvitation({ token, email });
+  const goSignIn = () => {
+    keep();
+    // A session ended while this page was open: forget its user, whom the
+    // sign-in page would send straight back here, and what they could see.
+    if (me.data) queryClient.clear();
+  };
   const send = () => {
     setJoining(true);
     accept.mutateAsync(token).then(
@@ -194,7 +202,7 @@ function InvitationCard({
         {!joined && (
           <Link
             href={withNext('/signup', INVITATION)}
-            onClick={keep}
+            onClick={goSignIn}
             className={buttonVariants({ variant: 'primary', size: 'lg' })}
           >
             {t('signUp')}
@@ -202,7 +210,7 @@ function InvitationCard({
         )}
         <Link
           href={withNext('/login', INVITATION)}
-          onClick={keep}
+          onClick={goSignIn}
           className={buttonVariants({
             variant: joined ? 'primary' : 'secondary',
             size: 'lg',

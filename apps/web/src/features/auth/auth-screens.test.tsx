@@ -87,6 +87,16 @@ describe('on the way to an invitation', () => {
       expect(link.getAttribute('href')).toBe('/login?next=%2Finvitation');
   });
 
+  // A new account could not open it: "not found" would be its first page.
+  it('does not lead a new account to the board asked for', () => {
+    renderIntl(<LoginScreen next="/boards/b1" hasSession={false} />);
+    expect(
+      screen
+        .getByRole('link', { name: 'Create an account' })
+        .getAttribute('href'),
+    ).toBe('/signup');
+  });
+
   it('fills nothing in when going elsewhere', () => {
     renderIntl(<LoginScreen next="/boards" hasSession={false} />);
     expect(email()).toBe('');

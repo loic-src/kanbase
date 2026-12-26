@@ -16,8 +16,8 @@ export function LeaveBoardDialog({
   userId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Where the focus goes once closed (default: the button that opened it). */
-  returnFocus?: () => HTMLElement | null;
+  /** Where the focus goes once closed: nowhere by itself. */
+  returnFocus: () => HTMLElement | null;
   /** Once left (e.g. to leave the board's page). */
   onLeft?: () => void;
 }) {

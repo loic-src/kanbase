@@ -316,6 +316,12 @@ describe('the members of someone else’s board', () => {
     expect(
       screen.getByRole('alertdialog', { name: 'Leave the board?' }),
     ).toBeTruthy();
+    await press('Cancel');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Leave the board' }),
+      ),
+    );
   });
 });
 

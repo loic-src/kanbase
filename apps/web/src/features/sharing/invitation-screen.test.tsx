@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { hardNavigate } from '../../lib/navigate';
 import { renderIntl } from '../../test/intl';
+import { ME_KEY } from '../auth/session';
 import { InvitationScreen } from './invitation-screen';
 import { keepInvitation, keptInvitation } from './invitation-store';
 
@@ -109,6 +110,25 @@ describe('InvitationScreen', () => {
     });
     renderIntl(<InvitationScreen hasSession />);
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeTruthy();
+  });
+
+  it('forgets the user once their session has ended, so that signing in is possible', async () => {
+    answer({
+      '/auth/me': user(GRACE),
+      '/invitations/link': link,
+      '/invitations/link/accept': new ApiError(401, undefined),
+    });
+    const { queryClient } = renderIntl(<InvitationScreen hasSession />);
+    fireEvent.click(await button('Join'));
+    const signIn = await screen.findByRole('link', { name: 'Sign in' });
+    answer({
+      '/auth/me': new ApiError(401, undefined),
+      '/invitations/link': link,
+    });
+    signIn.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(signIn);
+    // The sign-in page would send a user it knows straight back here.
+    expect(queryClient.getQueryData(ME_KEY)).toBeUndefined();
   });
 
   it('offers to switch account when signed in with another address', async () => {

@@ -38,7 +38,7 @@ export function ConfirmDialog({
   text: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Where the focus goes once closed (default: the button that opened it). */
+  /** Where the focus goes once closed: left out, it is lost. */
   returnFocus?: () => HTMLElement | null | undefined;
 }) {
   const openings = useOpenings(open);

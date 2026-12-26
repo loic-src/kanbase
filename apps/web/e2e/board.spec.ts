@@ -198,7 +198,7 @@ test('edits the title and description from the page menu', async ({ page }) => {
   await expect(page.getByText('Launch in late January.')).toBeVisible();
 });
 
-test('the filters sit beside the title, even under a long description', async ({
+test('the filters sit beside the description, below the title, however long it is', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -214,9 +214,12 @@ test('the filters sit beside the title, even under a long description', async ({
     .getByRole('searchbox', { name: 'Filter cards' })
     .boundingBox())!;
   const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
-  expect(
-    Math.abs(filter.y + filter.height / 2 - (title.y + title.height / 2)),
-  ).toBeLessThanOrEqual(4);
+  const description = (await page
+    .getByText('Gallery. Gallery.')
+    .boundingBox())!;
+  expect(filter.y).toBeGreaterThanOrEqual(title.y + title.height);
+  expect(Math.abs(filter.y - description.y)).toBeLessThanOrEqual(12);
+  expect(filter.x).toBeGreaterThanOrEqual(description.x + description.width);
 });
 
 test('deletes the board from its page', async ({ page }) => {

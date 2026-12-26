@@ -140,11 +140,16 @@ function OwnerView({ board, user }: ShareDialogProps) {
 function EditorView({ board, user, onLeft }: ShareDialogProps) {
   const t = useTranslations('Share');
   const [leaving, setLeaving] = useState(false);
+  const leaveButton = useRef<HTMLButtonElement>(null);
   return (
     <>
       <MemberList board={board} user={user} />
       <div className="mt-5 flex flex-wrap justify-between gap-2">
-        <Button variant="danger" onClick={() => setLeaving(true)}>
+        <Button
+          ref={leaveButton}
+          variant="danger"
+          onClick={() => setLeaving(true)}
+        >
           <LogOut aria-hidden strokeWidth={1.75} />
           {t('leave')}
         </Button>
@@ -157,6 +162,7 @@ function EditorView({ board, user, onLeft }: ShareDialogProps) {
         userId={user.id}
         open={leaving}
         onOpenChange={setLeaving}
+        returnFocus={() => leaveButton.current}
         onLeft={onLeft}
       />
     </>
