@@ -17,7 +17,12 @@ import {
 } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import { ME_KEY } from '../auth/session';
-import { BOARDS_KEY, boardKey, forgetBoard } from '../boards/queries';
+import {
+  BOARDS_KEY,
+  boardKey,
+  forgetBoard,
+  LIST_CHECK_MS,
+} from '../boards/queries';
 import { isGone, refusalOf } from './refusal';
 
 /** The invitations sent to the signed-in user's address. */
@@ -69,14 +74,19 @@ export function useDeclineLink() {
 
 /**
  * Those sent to the user's address, asked for again whenever the tab is
- * shown: the email may have just been read in another one.
+ * shown (the email may have just been read in another one), and regularly
+ * while it is visible. Not while one is being answered: the list would show
+ * it again, or lose it before its answer.
  */
 export function useReceivedInvitations() {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: RECEIVED_KEY,
     queryFn: ({ signal }) =>
       apiFetch<ReceivedInvitation[]>('/invitations', { signal }),
     refetchOnWindowFocus: 'always',
+    refetchInterval: () =>
+      queryClient.isMutating() > 0 ? false : LIST_CHECK_MS,
   });
 }
 

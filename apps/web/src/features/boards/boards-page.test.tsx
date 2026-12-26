@@ -1,5 +1,11 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { stubMatchMedia } from '../../test/match-media';
@@ -123,6 +129,37 @@ describe('BoardsPage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByRole('link', { name: 'Accounts' })).toBeTruthy();
     expect(document.activeElement).toBe(header);
+  });
+
+  describe('while it stays open', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const accounts = board('b1', 'Accounts', '2026-12-08T10:00:00.000Z');
+    const launch = board('b2', 'Launch', '2026-12-09T10:00:00.000Z');
+
+    it('drops a board lost meanwhile, within 30 seconds', async () => {
+      answer({ '/auth/me': user, '/boards': [accounts, launch] });
+      renderIntl(<BoardsPage />);
+      await wait(100);
+      expect(screen.getByRole('link', { name: 'Launch' })).toBeTruthy();
+      answer({ '/auth/me': user, '/boards': [accounts] });
+      await wait(30_000);
+      expect(screen.queryByRole('link', { name: 'Launch' })).toBeNull();
+      expect(screen.getByRole('link', { name: 'Accounts' })).toBeTruthy();
+    });
+
+    it('says nothing of a check that fails', async () => {
+      answer({ '/auth/me': user, '/boards': [accounts] });
+      renderIntl(<BoardsPage />);
+      await wait(100);
+      api.mockClear();
+      answer({ '/auth/me': user, '/boards': new ApiError(500, undefined) });
+      await wait(30_100);
+      expect(api).toHaveBeenCalledWith('/boards', expect.anything());
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Accounts' })).toBeTruthy();
+    });
   });
 
   it('explains a failure to load the boards', async () => {

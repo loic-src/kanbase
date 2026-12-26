@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { stubMatchMedia } from '../../test/match-media';
@@ -150,6 +150,33 @@ describe('invitations received', () => {
     received = [invitation('i3', 'New one')];
     act(() => void window.dispatchEvent(new Event('visibilitychange')));
     expect(await rows()).toEqual(['New one']);
+  });
+
+  describe('while the page stays open', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    it('shows one that arrives, within 30 seconds', async () => {
+      received = [];
+      renderIntl(<BoardsPage />);
+      await wait(100);
+      received = [invitation('i3', 'New one')];
+      await wait(30_000);
+      expect(screen.getByText('New one')).toBeTruthy();
+    });
+
+    it('does not bring back one being declined', async () => {
+      renderIntl(<BoardsPage />);
+      await wait(100);
+      reply = () => new Promise(() => {});
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Decline “Wedding”' }),
+      );
+      await wait(60_000);
+      expect(screen.queryByText('Wedding')).toBeNull();
+      expect(screen.getByText('Festival')).toBeTruthy();
+    });
   });
 });
 

@@ -22,12 +22,19 @@ export const boardKey = (id: string) => [...BOARDS_KEY, id] as const;
 const fetchBoards = ({ signal }: { signal: AbortSignal }) =>
   apiFetch<Board[]>('/boards', { signal });
 
-/** The user's boards, newest first. */
-export function useBoards() {
+/** How often "My boards" asks for what others change, while it is shown. */
+export const LIST_CHECK_MS = 30_000;
+
+/**
+ * The user's boards, newest first. `watched`: asked for again regularly while
+ * the tab is visible (a board joined, renamed, or lost).
+ */
+export function useBoards({ watched = false }: { watched?: boolean } = {}) {
   return useQuery({
     queryKey: BOARDS_KEY,
     queryFn: fetchBoards,
     select: newestFirst,
+    refetchInterval: watched && LIST_CHECK_MS,
   });
 }
 

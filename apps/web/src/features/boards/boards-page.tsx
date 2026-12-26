@@ -33,7 +33,7 @@ export function BoardsPage() {
   const t = useTranslations('Boards');
   const locale = useLocale();
   const { data: user, error: meError } = useMe();
-  const boards = useBoards();
+  const boards = useBoards({ watched: true });
   const [sort, setSort] = useBoardSort();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
@@ -125,7 +125,8 @@ export function BoardsPage() {
           user={user}
           onGone={() => headerButton.current?.focus()}
         />
-        {boards.error && <RequestAlert error={boards.error} />}
+        {/* Once the boards show, a check that fails says nothing. */}
+        {boards.error && !boards.data && <RequestAlert error={boards.error} />}
         {boards.data?.length === 0 && (
           <div className="mx-auto flex max-w-100 flex-col items-center gap-3 rounded-lg border border-line bg-card px-8 py-10 text-center">
             <BrandMark className="size-14" />
