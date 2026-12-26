@@ -119,6 +119,7 @@
     "sortName": "Name (A → Z)",
     "shared": "Shared",
     "leave": "Leave the board",
+    "noDescription": "No description",
     "sharedBy": "Shared by {name}",
     "sharedWith": "Shared with {names}"
   },

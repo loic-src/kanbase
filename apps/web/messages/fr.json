@@ -119,6 +119,7 @@
     "sortName": "Nom (A → Z)",
     "shared": "Partagé",
     "leave": "Quitter le tableau",
+    "noDescription": "Pas de description",
     "sharedBy": "Partagé par {name}",
     "sharedWith": "Partagé avec {names}"
   },
