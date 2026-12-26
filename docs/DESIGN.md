@@ -177,7 +177,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 Above the grid, the page title is followed by the number of boards in a small block ("1 of 24" while searching). From the first board on, a search field and a sort menu sit between the title and "New board". A search with no result replaces the grid with a message naming what was searched and a "Clear search" button.
 
-**Invitations received** sit above the grid, one `card` row each: an envelope, the board's title (700) and who invites, then "Decline" (plain) and "Join" (primary), which go under the text on a phone. They are the exception to the single primary button: each answers its own invitation. A declined row goes at once.
+**Invitations received** sit above the grid, one `card` row each: an envelope, the board's title (700) and who invites, then "Decline" (plain) and "Join" (primary), which go under the text on a phone. They are the exception to the single primary button: each answers its own invitation. A declined row goes at once. Three show at first, the latest ones, so the boards stay in view; under them, a small plain button shows the others ("Show 7 more"), then "Show less".
 
 **A board's header.** The title and its "…" menu, with the members' avatars and "Share" at the end of the same line; under them the description, with the filters and Archives on its right on a wide window, below it otherwise. An editor sees "Members", with another icon, since they cannot invite. The avatars show from two people on, and also open the window. On a phone they are hidden and the button keeps only its icon.
 

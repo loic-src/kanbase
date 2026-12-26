@@ -1,10 +1,10 @@
 'use client';
 
 import type { JoinedBoard, User } from '@kanbase/shared';
-import { Mail } from 'lucide-react';
+import { ChevronDown, Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { ApiError } from '../../lib/api';
 import { describeError, isTechnicalError } from '../../lib/api-errors';
@@ -20,6 +20,9 @@ import {
   useReceivedInvitations,
 } from './queries';
 import { isGone } from './refusal';
+
+/** Shown at first: more would push the boards down the page. */
+const SHOWN_FIRST = 3;
 
 /** A link expired, canceled, or declined elsewhere. */
 const isLinkOver = (error: unknown) =>
@@ -83,6 +86,8 @@ export function ReceivedInvitations({
   const decline = useDeclineInvitation();
   const declineLink = useDeclineLink();
   const [opening, setOpening] = useState<Row | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
   const [declining, setDeclining] = useState(false);
   const { fail, clear } = useFailureToast();
   const notify = useNotice();
@@ -134,20 +139,40 @@ export function ReceivedInvitations({
   if (opening && !rows.some(({ id }) => id === opening.id))
     rows.unshift(opening);
   if (rows.length === 0) return null;
+  const hidden = rows.length - SHOWN_FIRST;
   return (
-    <ul
-      aria-label={t('title')}
-      className="m-0 mb-6 flex list-none flex-col gap-2 p-0"
-    >
-      {rows.map((row) => (
-        <InvitationRow
-          key={row.id}
-          row={row}
-          onJoined={() => setOpening(row)}
-          onDecline={() => refuse(row.decline)}
-        />
-      ))}
-    </ul>
+    <div className="mb-6 flex flex-col items-start gap-2">
+      <ul
+        id={listId}
+        aria-label={t('title')}
+        className="m-0 flex w-full list-none flex-col gap-2 p-0"
+      >
+        {(expanded ? rows : rows.slice(0, SHOWN_FIRST)).map((row) => (
+          <InvitationRow
+            key={row.id}
+            row={row}
+            onJoined={() => setOpening(row)}
+            onDecline={() => refuse(row.decline)}
+          />
+        ))}
+      </ul>
+      {hidden > 0 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <ChevronDown
+            aria-hidden
+            strokeWidth={1.75}
+            className={expanded ? 'rotate-180' : undefined}
+          />
+          {expanded ? t('less') : t('more', { count: hidden })}
+        </Button>
+      )}
+    </div>
   );
 }
 

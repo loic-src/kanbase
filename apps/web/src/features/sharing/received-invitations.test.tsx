@@ -77,6 +77,29 @@ describe('invitations received', () => {
     expect(screen.getByText('Create your first board')).toBeTruthy();
   });
 
+  it('shows the first three, and the others on demand', async () => {
+    received = ['A', 'B', 'C', 'D', 'E'].map((title) =>
+      invitation(title, title),
+    );
+    reply = () => {
+      received = received.slice(1);
+      return Promise.resolve();
+    };
+    renderIntl(<BoardsPage />);
+    expect(await rows()).toEqual(['A', 'B', 'C']);
+    await press('Show 2 more');
+    expect(await rows()).toEqual(['A', 'B', 'C', 'D', 'E']);
+    await press('Show less');
+    expect(await rows()).toEqual(['A', 'B', 'C']);
+
+    // One answered makes room for the next.
+    await press('Decline “A”');
+    await waitFor(async () => expect(await rows()).toEqual(['B', 'C', 'D']));
+    await press('Decline “B”');
+    await waitFor(async () => expect(await rows()).toEqual(['C', 'D', 'E']));
+    expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
+  });
+
   it('joins the board and opens it', async () => {
     renderIntl(<BoardsPage />);
     reply = () => {

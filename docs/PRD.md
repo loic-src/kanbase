@@ -79,7 +79,7 @@ A board has a title, an optional short description in plain text, and a color fr
 **I can join a board I was invited to.**
 The link in the email opens a page that names the board and who invites, with "Join" and "Decline". It works with or without an account: the page offers to create one or to sign in, with the address already filled in, then comes back to the invitation. Joining confirms the address, since the link was read there. Signed in with another account, the page says which one the invitation is for and offers to switch. A second click on the link, later, leads to the board; a link expired, canceled or declined says so.
 
-Invitations also show at the top of "My boards", for an account whose address is confirmed: the email is not needed to answer. One that arrives while the page is open shows within 30 seconds, without reloading it. Someone who signed up from the link and goes to their boards before joining finds it there too, in the same tab, without confirming anything first.
+Invitations also show at the top of "My boards", for an account whose address is confirmed: the email is not needed to answer. One that arrives while the page is open shows within 30 seconds, without reloading it. Past three, the others show on demand. Someone who signed up from the link and goes to their boards before joining finds it there too, in the same tab, without confirming anything first.
 
 **I see who is on a board, and which boards are shared.**
 The initials of the members sit at the top of a shared board; the window lists them with their name and address, the owner first. On "My boards", they sit at the foot of a shared board's tile, which also says who shares it when it is someone else's; the sidebar marks shared boards with an icon. What others change shows within a few seconds, without disturbing what one is doing.
@@ -168,7 +168,7 @@ These rules apply everywhere: in the interface, which checks them as you type, a
 
 **Confirmation links**: three an hour for each account, changes of email included; past that, the app says how long to wait. Past ten sign-ups an hour from the same connection, accounts are still created but the welcome email is not sent: the user can ask for it from the app.
 
-**Sharing**: twenty people at most on a board, invitations not answered included. Twenty invitation emails a day for each account, three of them at most to the same address; past that, the form says how long to wait.
+**Sharing**: twenty people at most on a board, invitations not answered included. Twenty invitation emails a day for each account, ten of them at most to the same address (enough to share several boards with someone at once); past that, the form says how long to wait.
 
 **Colors**: boards and lists take one of eight colors, always in this order: turquoise, red, orange, violet, blue, green, pink, gray. Free colors are not offered: these eight go together and stay readable in both themes. The colors carry no meaning: not priority, not lateness. Without a choice, a new board takes the color after the last board created, and a new list the color after the last list of its board; after gray comes turquoise again. A new board's three lists are turquoise, red and orange.
 

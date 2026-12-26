@@ -430,7 +430,9 @@
     "joinNamed": "Rejoindre « {title} »",
     "decline": "Refuser",
     "declineNamed": "Refuser « {title} »",
-    "gone": "Cette invitation n’est plus valable."
+    "gone": "Cette invitation n’est plus valable.",
+    "more": "{count, plural, one {Voir l’autre} other {Voir les # autres}}",
+    "less": "Voir moins"
   },
   "LeaveBoard": {
     "title": "Quitter le tableau ?",

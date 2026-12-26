@@ -430,7 +430,9 @@
     "joinNamed": "Join “{title}”",
     "decline": "Decline",
     "declineNamed": "Decline “{title}”",
-    "gone": "This invitation is no longer valid."
+    "gone": "This invitation is no longer valid.",
+    "more": "Show {count} more",
+    "less": "Show less"
   },
   "LeaveBoard": {
     "title": "Leave the board?",
