@@ -169,7 +169,7 @@ export function useBoardInvitations({ id, version }: BoardDetail) {
 
 /**
  * After a change to a board's people: the board (its members), its
- * invitations, and the boards, which say whether each is shared. The change
+ * invitations, and the boards, which show who is on each. The change
  * is over once the first two show it.
  */
 function usePeopleReload(boardId: string) {

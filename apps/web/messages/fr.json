@@ -118,8 +118,9 @@
     "sortOldest": "Plus anciens",
     "sortName": "Nom (A → Z)",
     "shared": "Partagé",
-    "sharedWithYou": "Partagé avec vous",
-    "leave": "Quitter le tableau"
+    "leave": "Quitter le tableau",
+    "sharedBy": "Partagé par {name}",
+    "sharedWith": "Partagé avec {names}"
   },
   "Account": {
     "title": "Mon compte",

@@ -97,7 +97,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/auth/email/confirm` | public | confirms an address, given the link's token |
 | `POST` | `/auth/email/confirmation` | signed in, limited | sends a new link to confirm one's address, or the new one |
 | `DELETE` | `/auth/email/confirmation` | signed in | cancels a change of email under way |
-| `GET` | `/boards` | signed in | the boards I own or edit, with my role on each and whether it is shared, oldest first |
+| `GET` | `/boards` | signed in | the boards I own or edit, with my role on each and its members, oldest first |
 | `POST` | `/boards` | signed in | creates a board, with its three default lists |
 | `GET` | `/boards/:id` | member | the whole board: its members, and its lists, cards (archived included) and checklists, sorted by position |
 | `PATCH` | `/boards/:id` | member | changes the title, description or color |

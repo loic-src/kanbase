@@ -169,7 +169,8 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 **Board tile.** A board on "My boards", in a grid of columns at least 256 px wide, on the dot grid.
 
 - **Colored band**: the top of the tile is the board's color mixed with `card` (16 % in light, 26 % in dark), with fine diagonal hatching. **The title sits in it** (16 px / 700), at least 44 px high, growing if the title takes two lines.
-- **Below**: the creation date ("Created on Nov 12, 2026", 12 px, muted), followed on a shared board by a people icon and "Shared", or "Shared with you" (600); then the description if there is one (13 px, muted, two lines at most). Everything sticks to the top; when tiles in a row differ in height, the space goes to the bottom of the shorter one.
+- **Below**: the creation date ("Created on Nov 12, 2026", 12 px, muted), then the description if there is one (13 px, muted, two lines at most). Everything sticks to the top; when tiles in a row differ in height, the space goes to the bottom of the shorter one.
+- **At the foot of a shared board**: its members' avatars on the right (24 px, ringed in `card`), and on the left "Shared by Léa Bernard" (12 px, muted, one line) when it is someone else's.
 - **The whole tile** opens the board. A "…" button in the band's corner opens Edit… and Delete, or Leave the board on someone else's.
 - **Relief**: `radius-lg` corners and a 3 px edge in the board's color; the tile lifts on hover.
 - **No icon** ([why, in the PRD](PRD.md#boards)).

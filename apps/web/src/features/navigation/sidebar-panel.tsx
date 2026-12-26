@@ -14,7 +14,7 @@ import { SearchField } from '../../components/ui/search-field';
 import { colorHue } from '../../lib/colors';
 import { matches } from '../../lib/fold';
 import { AccountMenu } from '../account/account-menu';
-import { sortBoards } from '../boards/board-list';
+import { isShared, sortBoards } from '../boards/board-list';
 import { CreateBoardDialog } from '../boards/create-board-dialog';
 import { useBoards } from '../boards/queries';
 import { useBoardSort } from '../boards/use-board-sort';
@@ -185,7 +185,7 @@ export function SidebarPanel({
                 <span className="min-w-0 flex-1 truncate">
                   <Highlighted text={board.title} query={query} />
                 </span>
-                {board.shared && (
+                {isShared(board) && (
                   <>
                     <Users
                       aria-hidden

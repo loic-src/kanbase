@@ -118,8 +118,9 @@
     "sortOldest": "Oldest",
     "sortName": "Name (A → Z)",
     "shared": "Shared",
-    "sharedWithYou": "Shared with you",
-    "leave": "Leave the board"
+    "leave": "Leave the board",
+    "sharedBy": "Shared by {name}",
+    "sharedWith": "Shared with {names}"
   },
   "Account": {
     "title": "My account",

@@ -90,7 +90,7 @@ export function useBoardWatch(
   // What the sidebar and "My boards" show of it, whatever loaded the board: a
   // change made here may bring someone else's new title.
   const { title, description, color, members } = board ?? {};
-  const shared = members && members.length > 1;
+  const people = members && JSON.stringify(members);
   useEffect(() => {
     const listed = queryClient
       .getQueryData<Board[]>(BOARDS_KEY)
@@ -100,8 +100,8 @@ export function useBoardWatch(
       (listed.title !== title ||
         listed.description !== description ||
         listed.color !== color ||
-        (shared !== undefined && listed.shared !== shared))
+        (people && JSON.stringify(listed.members) !== people))
     )
       void queryClient.invalidateQueries({ queryKey: BOARDS_KEY, exact: true });
-  }, [queryClient, id, title, description, color, shared]);
+  }, [queryClient, id, title, description, color, people]);
 }

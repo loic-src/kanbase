@@ -27,26 +27,25 @@ const DEFAULT_LISTS: Record<Locale, string[]> = {
 /** What the API reads of a board, for asSeenBy(). */
 const boardFields = {
   id: true,
-  userId: true,
   title: true,
   description: true,
   color: true,
   createdAt: true,
-  _count: { select: { members: true } },
+  ...boardMembers,
 } as const;
 
 /**
- * The board as this user sees it: their role instead of the owner's id, and
- * whether it has editors.
+ * The board as this user sees it: their role on it, and its members, the
+ * owner among them.
  */
-function asSeenBy<T extends { userId: string; _count: { members: number } }>(
-  { userId: ownerId, _count: { members }, ...board }: T,
+function asSeenBy<T extends Parameters<typeof membersOf>[0]>(
+  { user, members, ...board }: T,
   userId: string,
 ) {
   return {
     ...board,
-    shared: members > 0,
-    role: ownerId === userId ? BoardRole.OWNER : BoardRole.EDITOR,
+    members: membersOf({ user, members }),
+    role: user.id === userId ? BoardRole.OWNER : BoardRole.EDITOR,
   };
 }
 
@@ -110,10 +109,8 @@ export class BoardsService {
         // Read before the lists: a change in between gives a version too old,
         // so one reload too many, never a change missed.
         version: true,
-        ...boardMembers,
         _count: {
           select: {
-            members: true,
             invitations: {
               where: { joinedId: null, expiresAt: { gt: new Date() } },
             },
@@ -131,11 +128,10 @@ export class BoardsService {
       },
     });
     if (!board) throw new NotFoundException('Board not found');
-    const { user, members, ...detail } = board;
+    const { _count, ...detail } = board;
     return {
       ...asSeenBy(detail, userId),
-      members: membersOf({ user, members }),
-      live: detail._count.members + detail._count.invitations > 0,
+      live: detail.members.length + _count.invitations > 0,
     };
   }
 

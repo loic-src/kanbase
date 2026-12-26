@@ -1,4 +1,4 @@
-import type { Board } from '@kanbase/shared';
+import type { Board, BoardRole } from '@kanbase/shared';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
@@ -89,10 +89,32 @@ describe('BoardTile', () => {
   });
 
   it('says whose board is shared', () => {
-    inList({ ...accounts, role: 'OWNER', shared: true });
-    expect(screen.getByText('Shared')).toBeTruthy();
-    inList({ ...accounts, role: 'EDITOR', shared: true });
-    expect(screen.getByText('Shared with you')).toBeTruthy();
+    const person = (id: string, firstName: string, role: BoardRole) => ({
+      id,
+      firstName,
+      lastName: 'Martin',
+      email: `${id}@example.com`,
+      role,
+    });
+    const members = [
+      person('u1', 'Lea', 'OWNER'),
+      person('u2', 'Hugo', 'EDITOR'),
+    ];
+    const { container, unmount } = inList({
+      ...accounts,
+      role: 'OWNER',
+      members,
+    });
+    expect(container.textContent).toContain('LMHM');
+    expect(screen.getByText('Shared with Hugo Martin')).toBeTruthy();
+    unmount();
+    inList({ ...accounts, role: 'EDITOR', members });
+    expect(screen.getByText('Shared by Lea Martin')).toBeTruthy();
+  });
+
+  it('shows nobody on a board of one’s own', () => {
+    inList({ ...accounts, role: 'OWNER', members: [] });
+    expect(screen.queryByText(/^Shared/)).toBeNull();
   });
 
   it('has a menu named after the board, outside its link', () => {

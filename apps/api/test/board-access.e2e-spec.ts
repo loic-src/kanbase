@@ -37,20 +37,22 @@ describe('Board access (e2e)', () => {
   });
 
   describe('boards', () => {
-    it('an editor finds the board among theirs, with their role', async () => {
+    it('an editor finds the board among theirs, with their role and its members', async () => {
       const own = await createBoard(grace, 'Own');
       const unshared = await createBoard(ada, 'Unshared');
 
       const forGrace = await grace.get('/boards').expect(200);
       const forAda = await ada.get('/boards').expect(200);
 
+      // The owner first.
+      const both = [{ role: 'OWNER' }, { role: 'EDITOR' }];
       expect(forGrace.body).toMatchObject([
-        { id: board.id, role: 'EDITOR', shared: true },
-        { id: own.id, role: 'OWNER', shared: false },
+        { id: board.id, role: 'EDITOR', members: both },
+        { id: own.id, role: 'OWNER', members: [{ role: 'OWNER' }] },
       ]);
       expect(forAda.body).toMatchObject([
-        { id: board.id, role: 'OWNER', shared: true },
-        { id: unshared.id, role: 'OWNER', shared: false },
+        { id: board.id, role: 'OWNER', members: both },
+        { id: unshared.id, role: 'OWNER', members: [{ role: 'OWNER' }] },
       ]);
     });
 

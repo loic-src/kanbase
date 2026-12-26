@@ -33,7 +33,6 @@ const shared = {
   color: 'TURQUOISE',
   createdAt: '2026-12-01T10:00:00.000Z',
   role: 'EDITOR',
-  shared: true,
 };
 
 let left: boolean;

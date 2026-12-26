@@ -82,7 +82,7 @@ The link in the email opens a page that names the board and who invites, with "J
 Invitations also show at the top of "My boards", for an account whose address is confirmed: the email is not needed to answer. Someone who signed up from the link and goes to their boards before joining finds it there too, in the same tab, without confirming anything first.
 
 **I see who is on a board, and which boards are shared.**
-The initials of the members sit at the top of a shared board; the window lists them with their name and address, the owner first. On "My boards", a shared board says "Shared", or "Shared with you" when it is someone else's; the sidebar marks both with the same icon. What others change shows within a few seconds, without disturbing what one is doing.
+The initials of the members sit at the top of a shared board; the window lists them with their name and address, the owner first. On "My boards", they sit at the foot of a shared board's tile, which also says who shares it when it is someone else's; the sidebar marks shared boards with an icon. What others change shows within a few seconds, without disturbing what one is doing.
 
 **I can remove someone, or leave a board.**
 The owner removes a member, after confirmation; an editor leaves from the window or from the board's "…" menu, where "Leave the board" takes the place of "Delete". What they created stays. They lose access at once, and need a new invitation to come back.
