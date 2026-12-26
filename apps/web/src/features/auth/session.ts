@@ -12,6 +12,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
 import { hardNavigate } from '../../lib/navigate';
+import { BOARDS_KEY } from '../boards/queries';
 
 export const ME_KEY = ['me'] as const;
 
@@ -76,7 +77,11 @@ export function useConfirmEmail() {
         method: 'POST',
         body: request,
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
+    onSuccess: () => {
+      // Shared boards show their members' addresses.
+      void queryClient.invalidateQueries({ queryKey: BOARDS_KEY });
+      return queryClient.invalidateQueries({ queryKey: ME_KEY });
+    },
   });
 }
 

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { ME_KEY } from '../auth/session';
+import { BOARDS_KEY } from '../boards/queries';
 import { ProfileForm } from './profile-form';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -61,6 +62,21 @@ describe('ProfileForm', () => {
       body: { firstName: 'Camille', lastName: 'Durand' },
     });
     expect(me(queryClient)).toEqual(saved);
+  });
+
+  // The tiles of shared boards show the members' names.
+  it('has the boards loaded again once the name is saved', async () => {
+    api.mockResolvedValue({ ...camille, lastName: 'Durand' });
+    const { queryClient } = renderIntl(
+      <ProfileForm user={camille} onClose={onClose} />,
+      'en',
+      {},
+      (client) => client.setQueryData(BOARDS_KEY, []),
+    );
+    type('Last name', 'Durand');
+    fireEvent.click(save());
+    await screen.findByText('Your name is saved.');
+    expect(queryClient.getQueryState(BOARDS_KEY)?.isInvalidated).toBe(true);
   });
 
   it('asks for a missing name, sending nothing', () => {
