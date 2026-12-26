@@ -148,7 +148,7 @@ describe('BoardPage', () => {
     // "My boards" is in the sidebar (AppShell), no more above the title.
     expect(screen.queryByRole('link', { name: 'My boards' })).toBeNull();
     // Plain text: it is edited with "Edit…" only.
-    expect(screen.getByText('Gallery, pricing, contact.').tagName).toBe('P');
+    expect(screen.getByText('Gallery, pricing, contact.')).toBeTruthy();
     expect(
       screen.queryByRole('button', { name: 'Gallery, pricing, contact.' }),
     ).toBeNull();
@@ -172,11 +172,11 @@ describe('BoardPage', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('shows nothing in place of a missing description', async () => {
+  it('says that a board has no description, as its tile does', async () => {
     answer({ '/auth/me': user, '/boards/b1': { ...board, description: null } });
     renderIntl(<BoardPage id="b1" />);
     await screen.findByRole('heading', { level: 1, name: 'Studio website' });
-    expect(screen.queryByText(/description/i)).toBeNull();
+    expect(screen.getByText('No description')).toBeTruthy();
   });
 
   it('hides archived cards and does not count them', async () => {

@@ -187,6 +187,8 @@
   },
   "Board": {
     "back": "Mes tableaux",
+    "showMore": "Voir plus",
+    "showLess": "Voir moins",
     "filter": "Filtrer les cartes",
     "clearFilter": "Effacer le filtre",
     "priority": "Priorité",

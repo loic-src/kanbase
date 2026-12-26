@@ -187,6 +187,8 @@
   },
   "Board": {
     "back": "My boards",
+    "showMore": "Show more",
+    "showLess": "Show less",
     "filter": "Filter cards",
     "clearFilter": "Clear filter",
     "priority": "Priority",
