@@ -85,7 +85,7 @@ Invitations also show at the top of "My boards", for an account whose address is
 The initials of the members sit at the top of a shared board; the window lists them with their name and address, the owner first. On "My boards", they sit at the foot of a shared board's tile, which also says who shares it when it is someone else's; the sidebar marks shared boards with an icon. What others change shows within a few seconds, without disturbing what one is doing.
 
 **I can remove someone, or leave a board.**
-The owner removes a member, after confirmation; an editor leaves from the window or from the board's "…" menu, where "Leave the board" takes the place of "Delete". What they created stays. They lose access at once, and need a new invitation to come back.
+The owner removes a member, after confirmation; an editor leaves from the window or from the board's "…" menu, where "Leave the board" takes the place of "Delete". What they created stays. They lose access at once (if the board is open, its page says that it is no longer available), and need a new invitation to come back.
 
 ### Navigation
 

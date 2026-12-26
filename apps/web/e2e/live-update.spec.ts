@@ -69,6 +69,8 @@ test('a removed editor sees “not found”, and the board leaves the sidebar', 
   );
   expect(answer.ok()).toBe(true);
 
-  await expect(grace.getByText('Board not found')).toBeVisible(SOON);
+  await expect(
+    grace.getByText('This board is no longer available'),
+  ).toBeVisible(SOON);
   await expect(link).toHaveCount(0);
 });

@@ -242,6 +242,7 @@ export function BoardPage({ id }: { id: string }) {
         {failure ? (
           <BoardError
             error={failure}
+            lostTitle={board.data?.title}
             onRetry={() => void board.refetch()}
             retrying={board.isFetching}
           />

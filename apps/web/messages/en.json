@@ -200,6 +200,8 @@
     "hasDescription": "Has a description",
     "notFoundTitle": "Board not found",
     "notFoundText": "It may have been deleted, or the link is wrong.",
+    "lostTitle": "This board is no longer available",
+    "lostText": "“{title}” was deleted, or you no longer have access to it.",
     "backToBoards": "Back to my boards",
     "loadFailedTitle": "Couldn't load the board",
     "loadFailedText": "Check your internet connection, then try again.",

@@ -82,7 +82,9 @@ test('a member removed loses the board', async ({ page, browser }) => {
   await expect(
     page.getByRole('list', { name: 'Members' }).getByRole('listitem'),
   ).toHaveCount(1);
-  await expect(grace.getByText('Board not found')).toBeVisible({
+  await expect(
+    grace.getByText('This board is no longer available'),
+  ).toBeVisible({
     timeout: 10_000,
   });
 });

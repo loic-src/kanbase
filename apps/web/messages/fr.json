@@ -200,6 +200,8 @@
     "hasDescription": "Contient une description",
     "notFoundTitle": "Tableau introuvable",
     "notFoundText": "Il a peut-être été supprimé, ou le lien est incorrect.",
+    "lostTitle": "Ce tableau n’est plus disponible",
+    "lostText": "« {title} » a été supprimé, ou vous n’y avez plus accès.",
     "backToBoards": "Retour à mes tableaux",
     "loadFailedTitle": "Impossible de charger le tableau",
     "loadFailedText": "Vérifiez votre connexion internet, puis réessayez.",

@@ -252,6 +252,7 @@ A click in a toast never closes the window or panel behind it.
 **Error page.** A page that cannot be shown, next to the sidebar inside the app, alone elsewhere.
 
 - **Not found** (404): a large "404" in `brand-text`, a title and a sentence ("This address leads to no page. The link may be wrong." or, for a board, "It may have been deleted, or the link is wrong."), and one button, back to my boards. Another user's board shows the same page: the app never says it exists.
+- **No longer available**: a board that was open and is gone (deleted, or the person was removed from it) says so instead of "404", since their link was right: an icon, "This board is no longer available", a sentence naming the board, and back to my boards. Opened again later, its address shows "Not found".
 - **Cannot load**: an icon instead of the code, a sentence by cause (no network: check your connection; server error: Kanbase isn't responding right now), Try again and My boards.
 
 No technical detail on screen.

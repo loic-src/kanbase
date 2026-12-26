@@ -243,14 +243,25 @@ describe('BoardPage', () => {
     ).toBe('/boards');
   });
 
-  it('shows "not found" when the board is lost while open, and lists the boards again', async () => {
+  // Removed from it, or the board deleted: the link was right.
+  it('says a board lost while open is no longer available, and lists the boards again', async () => {
     const { queryClient } = await showBoard();
     queryClient.setQueryData(['boards'], [board]);
     answer({ '/auth/me': user, '/boards/b1': new ApiError(404, undefined) });
     await act(() =>
       queryClient.invalidateQueries({ queryKey: ['boards', 'b1'] }),
     );
-    expect(await screen.findByText('Board not found')).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', {
+        name: 'This board is no longer available',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        '“Studio website” was deleted, or you no longer have access to it.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('404')).toBeNull();
     expect(screen.queryByText('Send the quote')).toBeNull();
     await waitFor(() =>
       expect(queryClient.getQueryState(['boards'])?.isInvalidated).toBe(true),

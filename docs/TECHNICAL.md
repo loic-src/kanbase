@@ -218,7 +218,7 @@ An open board asks the API for its version, and loads again only if the one show
 - *Regular checks rather than a permanent connection.* Changes show within about 5 seconds, which is enough for a board, without a connection to keep alive between the browser, Vercel and Railway.
 - *Nothing moves under the user's hands.* The board is not loaded again while a change is being saved or something is dragged, and an answer that arrives during one is dropped; the checks go on until the board has caught up. A text being typed stays as it is, and leaving a field without changing it sends nothing, even if someone else changed the text meanwhile. A card taken off the board while its description is being written stays open until the text is saved or given up.
 - *The share window follows too*: the members come with the board, and the owner's list of invitations is loaded again at each new version, which any answer raises.
-- *Losing access* (removed, or the board deleted) shows the "not found" page at the next check, and the board leaves the sidebar.
+- *Losing access* (removed, or the board deleted) replaces the board with "This board is no longer available" at the next check, and the board leaves the sidebar.
 - *A check that fails says nothing*: the "Connection lost" notice already does.
 
 The limit: when two people edit the same description at once, the last one saved wins.

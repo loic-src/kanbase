@@ -42,7 +42,9 @@ export function ErrorPage({
         <h1 id={titleId} className="m-0 mt-1 text-xl/[26px] font-bold">
           {title}
         </h1>
-        <p className="m-0 mb-2 text-sm/[22px] text-ink-muted">{text}</p>
+        <p className="m-0 mb-2 text-sm/[22px] wrap-anywhere text-ink-muted">
+          {text}
+        </p>
         <div className="flex flex-wrap justify-center gap-2">{children}</div>
       </div>
     </main>
