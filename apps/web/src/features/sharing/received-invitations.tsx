@@ -32,18 +32,33 @@ const isLinkOver = (error: unknown) =>
  */
 function useKeptLink(user: User) {
   const kept = useKeptInvitation();
-  const token =
-    kept && user.emailVerified === false && kept.email === user.email
-      ? kept.token
-      : null;
+  const mine = kept?.email === user.email;
+  const token = mine && user.emailVerified === false ? kept.token : null;
   const link = useInvitationLink(token);
-  const over = isLinkOver(link.error);
+  // Nothing left to answer, or listed by the API now that the address is
+  // confirmed.
+  const over =
+    isLinkOver(link.error) ||
+    (token !== null && link.data?.joined) ||
+    (mine && user.emailVerified === true);
   useEffect(() => {
     if (over) forgetInvitation();
   }, [over]);
   return token && link.data && !link.data.joined
     ? { token, ...link.data }
     : null;
+}
+
+interface Row {
+  id: string;
+  boardTitle: string;
+  invitedBy: string;
+  join: () => Promise<JoinedBoard>;
+  /** Whether a refusal means that it can no longer be answered. */
+  isOver: (error: unknown) => boolean;
+  /** Joined, or no longer valid. */
+  onOver?: () => void;
+  decline: () => Promise<unknown>;
 }
 
 /**
@@ -67,6 +82,7 @@ export function ReceivedInvitations({
   // Here, not in the row, which goes away before the answer.
   const decline = useDeclineInvitation();
   const declineLink = useDeclineLink();
+  const [opening, setOpening] = useState<Row | null>(null);
   const [declining, setDeclining] = useState(false);
   const { fail, clear } = useFailureToast();
   const notify = useNotice();
@@ -99,37 +115,36 @@ export function ReceivedInvitations({
     }
   };
 
-  const link = declining ? null : kept;
-  if (!link && data.length === 0) return null;
+  const rows: Row[] = data.map((invitation) => ({
+    ...invitation,
+    join: () => accept.mutateAsync(invitation.id),
+    isOver: isGone,
+    decline: () => decline.mutateAsync(invitation.id),
+  }));
+  if (kept && !declining)
+    rows.unshift({
+      ...kept,
+      id: 'link',
+      join: () => acceptLink.mutateAsync(kept.token),
+      isOver: isLinkOver,
+      onOver: forgetInvitation,
+      decline: () => refuseLink(kept.token),
+    });
+  // Answered, but still there, busy, until its board shows.
+  if (opening && !rows.some(({ id }) => id === opening.id))
+    rows.unshift(opening);
+  if (rows.length === 0) return null;
   return (
     <ul
       aria-label={t('title')}
       className="m-0 mb-6 flex list-none flex-col gap-2 p-0"
     >
-      {link && (
+      {rows.map((row) => (
         <InvitationRow
-          invitation={link}
-          join={async () => {
-            try {
-              const joined = await acceptLink.mutateAsync(link.token);
-              forgetInvitation();
-              return joined;
-            } catch (error) {
-              if (isLinkOver(error)) forgetInvitation();
-              throw error;
-            }
-          }}
-          isOver={isLinkOver}
-          onDecline={() => refuse(() => refuseLink(link.token))}
-        />
-      )}
-      {data.map((invitation) => (
-        <InvitationRow
-          key={invitation.id}
-          invitation={invitation}
-          join={() => accept.mutateAsync(invitation.id)}
-          isOver={isGone}
-          onDecline={() => refuse(() => decline.mutateAsync(invitation.id))}
+          key={row.id}
+          row={row}
+          onJoined={() => setOpening(row)}
+          onDecline={() => refuse(row.decline)}
         />
       ))}
     </ul>
@@ -137,15 +152,12 @@ export function ReceivedInvitations({
 }
 
 function InvitationRow({
-  invitation: { boardTitle, invitedBy },
-  join: send,
-  isOver,
+  row: { boardTitle, invitedBy, join: send, isOver, onOver },
+  onJoined,
   onDecline,
 }: {
-  invitation: { boardTitle: string; invitedBy: string };
-  join: () => Promise<JoinedBoard>;
-  /** Whether a refusal means that it can no longer be answered. */
-  isOver: (error: unknown) => boolean;
+  row: Row;
+  onJoined: () => void;
   onDecline: () => void;
 }) {
   const t = useTranslations('Received');
@@ -161,6 +173,8 @@ function InvitationRow({
     send().then(
       ({ boardId }) => {
         clear('invitationAccept');
+        onJoined();
+        onOver?.();
         router.push(`/boards/${boardId}`);
       },
       (reason: unknown) => {
@@ -171,6 +185,7 @@ function InvitationRow({
         }
         clear('invitationAccept');
         if (isOver(reason)) {
+          onOver?.();
           notify(t('gone'));
           return;
         }

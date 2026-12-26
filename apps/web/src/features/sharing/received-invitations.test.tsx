@@ -64,6 +64,8 @@ const rows = async () =>
   within(await list())
     .getAllByRole('listitem')
     .map((row) => row.querySelector('p')?.textContent);
+const busy = (name: string) =>
+  screen.queryByRole('button', { name })?.getAttribute('aria-busy');
 const press = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }));
 
@@ -77,8 +79,20 @@ describe('invitations received', () => {
 
   it('joins the board and opens it', async () => {
     renderIntl(<BoardsPage />);
+    reply = () => {
+      received = received.slice(1);
+      return Promise.resolve({ boardId: 'b9' });
+    };
     await press('Join “Wedding”');
     await waitFor(() => expect(push).toHaveBeenCalledWith('/boards/b9'));
+    // Still there, busy, until the board shows.
+    await waitFor(() =>
+      expect(
+        api.mock.calls.filter(([path]) => path === '/invitations'),
+      ).toHaveLength(2),
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(busy('Join “Wedding”')).toBe('true');
     expect(api).toHaveBeenCalledWith('/invitations/i1/accept', {
       method: 'POST',
     });
@@ -179,6 +193,7 @@ describe('the invitation a new account came from', () => {
       body: { token: 'abc_123' },
     });
     expect(keptInvitation()).toBeNull();
+    expect(busy('Join “Launch”')).toBe('true');
   });
 
   it('declines it at once; a failure puts it back', async () => {
@@ -223,6 +238,20 @@ describe('the invitation a new account came from', () => {
     received = [invitation('i1', 'Launch')];
     renderIntl(<BoardsPage />);
     expect(await rows()).toEqual(['Launch']);
+    // The API lists it from now on: nothing to keep in the tab.
+    expect(keptInvitation()).toBeNull();
+  });
+
+  it('forgets one already accepted', async () => {
+    answers['/invitations/link'] = () =>
+      Promise.resolve({
+        email,
+        boardTitle: 'Launch',
+        invitedBy: 'ada@example.com',
+        joined: true,
+      });
+    renderIntl(<BoardsPage />);
+    await waitFor(() => expect(keptInvitation()).toBeNull());
   });
 
   it('does not show it to another account', async () => {
