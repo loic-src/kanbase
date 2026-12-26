@@ -273,3 +273,38 @@ test('on a phone, only the lists scroll sideways', async ({ page }) => {
     .evaluate((main) => main.scrollWidth > main.clientWidth);
   expect(listsScroll).toBe(true);
 });
+
+test('cuts a long description at two lines, shown in full on request', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { id } = await call<{ id: string }>(page, 'post', '/boards', {
+    title: 'Studio website',
+    description: 'Gallery, pricing, contact.',
+    locale: 'en',
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/boards/${id}`);
+  const description = page.getByText('Gallery, pricing, contact.');
+  const more = page.getByRole('button', { name: 'Show more' });
+  const less = page.getByRole('button', { name: 'Show less' });
+  await expect(description).toBeVisible();
+  await expect(more).toBeHidden();
+
+  // Longer, the lists stay as near as with two lines, until it is opened.
+  await call(page, 'patch', `/boards/${id}`, {
+    description: `Gallery, pricing, contact. ${'A few more words. '.repeat(14)}`,
+  });
+  await page.reload();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  const filter = page.getByRole('searchbox', { name: 'Filter cards' });
+  const top = async () => (await filter.boundingBox())!.y;
+  const cut = await top();
+  // From the keyboard: the focus stays on the button.
+  await more.press('Enter');
+  await expect(less).toBeFocused();
+  expect(await top()).toBeGreaterThan(cut + 40);
+  await less.press('Enter');
+  await expect(more).toBeFocused();
+  expect(await top()).toBe(cut);
+});

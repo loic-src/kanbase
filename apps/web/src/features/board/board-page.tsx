@@ -18,6 +18,7 @@ import { useMe } from '../auth/session';
 import { BoardActionsMenu } from '../boards/board-actions-menu';
 import { DeleteBoardDialog } from '../boards/delete-board-dialog';
 import { EditBoardDialog } from '../boards/edit-board-dialog';
+import { BoardDescription, NoBoardDescription } from './board-description';
 import { BoardDnd } from './board-dnd';
 import { CardQuery } from './board-card-item';
 import { BoardError } from './board-error';
@@ -382,10 +383,10 @@ export function BoardPage({ id }: { id: string }) {
             onOpen={() => setSharing(true)}
           />
         </div>
-        {data.description && (
-          <p className="m-0 max-w-160 text-sm/5 text-ink-muted wrap-anywhere xl:col-start-1 xl:row-start-2">
-            {data.description}
-          </p>
+        {data.description ? (
+          <BoardDescription key={id} text={data.description} />
+        ) : (
+          <NoBoardDescription />
         )}
         <div className="mt-1.5 flex flex-wrap items-center gap-3 xl:col-start-2 xl:row-start-2 xl:self-start">
           <SearchField
