@@ -278,7 +278,11 @@
     "sendConfirmation": "Le lien n’a pas pu être envoyé.",
     "invitationAccept": "Vous n’avez pas pu rejoindre le tableau.",
     "invitationDecline": "L’invitation n’a pas pu être refusée.",
-    "boardLeave": "Vous n’avez pas pu quitter le tableau."
+    "boardLeave": "Vous n’avez pas pu quitter le tableau.",
+    "invite": "L’invitation n’a pas pu être envoyée.",
+    "invitationResend": "L’invitation n’a pas pu être renvoyée.",
+    "invitationCancel": "L’invitation n’a pas pu être annulée.",
+    "memberRemove": "Ce membre n’a pas pu être retiré."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -430,5 +434,44 @@
     "text": "Vous n’aurez plus accès à « {title} ». Ce que vous y avez créé reste. Pour revenir, il faudra une nouvelle invitation.",
     "cancel": "Annuler",
     "confirm": "Quitter"
+  },
+  "Share": {
+    "share": "Partager",
+    "title": "Partager « {title} »",
+    "text": "Les personnes invitées peuvent tout modifier, sauf supprimer le tableau.",
+    "members": "Membres",
+    "membersTitle": "Membres du tableau",
+    "membersText": "Tous les membres peuvent modifier le tableau.",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "leave": "Quitter le tableau",
+    "email": "Email",
+    "emailPlaceholder": "prenom@exemple.fr",
+    "invite": "Inviter",
+    "sent": "Invitation envoyée à {email}.",
+    "confirmFirst": "Pour inviter, confirmez d’abord votre adresse <strong>{email}</strong>.",
+    "sendLink": "Renvoyer le lien",
+    "you": "(vous)",
+    "owner": "Propriétaire",
+    "remove": "Retirer",
+    "removeNamed": "Retirer {name}",
+    "removeTitle": "Retirer {name} ?",
+    "removeText": "{name} n’aura plus accès au tableau. Ses cartes et ses listes restent.",
+    "invitations": "Invitations",
+    "invitationsFailed": "Les invitations n’ont pas pu être chargées.",
+    "pending": "En attente, jusqu’au {date}",
+    "expired": "Expirée",
+    "resend": "Renvoyer",
+    "resendNamed": "Renvoyer l’invitation à {email}",
+    "cancelNamed": "Annuler l’invitation de {email}",
+    "gone": "L’invitation de {email} n’est plus en attente.",
+    "refusals": {
+      "EMAIL_NOT_CONFIRMED": "Confirmez d’abord votre propre adresse.",
+      "OTHER_ADDRESS": "Cette invitation est pour une autre adresse.",
+      "ALREADY_MEMBER": "Cette personne est déjà membre du tableau.",
+      "ALREADY_INVITED": "Cette personne a déjà une invitation, plus bas.",
+      "BOARD_FULL": "Un tableau compte au plus {max} personnes, invitations comprises."
+    }
   }
 }

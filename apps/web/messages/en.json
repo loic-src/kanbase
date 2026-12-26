@@ -278,7 +278,11 @@
     "sendConfirmation": "The link couldn’t be sent.",
     "invitationAccept": "You couldn’t join the board.",
     "invitationDecline": "The invitation couldn’t be declined.",
-    "boardLeave": "You couldn’t leave the board."
+    "boardLeave": "You couldn’t leave the board.",
+    "invite": "The invitation couldn’t be sent.",
+    "invitationResend": "The invitation couldn’t be sent again.",
+    "invitationCancel": "The invitation couldn’t be canceled.",
+    "memberRemove": "The member couldn’t be removed."
   },
   "Colors": {
     "TURQUOISE": "Turquoise",
@@ -430,5 +434,44 @@
     "text": "You won’t have access to “{title}” anymore. What you created there stays. To come back, you’ll need a new invitation.",
     "cancel": "Cancel",
     "confirm": "Leave"
+  },
+  "Share": {
+    "share": "Share",
+    "title": "Share “{title}”",
+    "text": "The people you invite can change everything, but not delete the board.",
+    "members": "Members",
+    "membersTitle": "Board members",
+    "membersText": "All members can change the board.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "leave": "Leave the board",
+    "email": "Email",
+    "emailPlaceholder": "name@example.com",
+    "invite": "Invite",
+    "sent": "Invitation sent to {email}.",
+    "confirmFirst": "To invite people, confirm your address first: <strong>{email}</strong>.",
+    "sendLink": "Resend link",
+    "you": "(you)",
+    "owner": "Owner",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}",
+    "removeTitle": "Remove {name}?",
+    "removeText": "{name} won’t have access to the board anymore. Their cards and lists stay.",
+    "invitations": "Invitations",
+    "invitationsFailed": "The invitations couldn’t be loaded.",
+    "pending": "Pending until {date}",
+    "expired": "Expired",
+    "resend": "Resend",
+    "resendNamed": "Resend the invitation to {email}",
+    "cancelNamed": "Cancel the invitation to {email}",
+    "gone": "The invitation to {email} is no longer waiting.",
+    "refusals": {
+      "EMAIL_NOT_CONFIRMED": "First confirm your own address.",
+      "OTHER_ADDRESS": "This invitation is for another address.",
+      "ALREADY_MEMBER": "This person is already a member of the board.",
+      "ALREADY_INVITED": "This person is already invited: see below.",
+      "BOARD_FULL": "A board has at most {max} people, invitations included."
+    }
   }
 }

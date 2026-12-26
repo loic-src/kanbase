@@ -30,3 +30,27 @@ export function Avatar({
     </span>
   );
 }
+
+/** Several people, one over the other; past `max`, "+N". Decorative. */
+export function AvatarStack({
+  people,
+  max = 4,
+}: {
+  people: Array<{ id: string; initials: string }>;
+  max?: number;
+}) {
+  const over = 'text-xs ring-2 ring-paper not-first:-ml-1';
+  return (
+    <span aria-hidden className="flex">
+      {people.slice(0, max).map(({ id, initials }) => (
+        <Avatar key={id} initials={initials} className={over} />
+      ))}
+      {people.length > max && (
+        <Avatar
+          initials={`+${people.length - max}`}
+          className={cn(over, 'bg-column text-ink-muted shadow-none')}
+        />
+      )}
+    </span>
+  );
+}

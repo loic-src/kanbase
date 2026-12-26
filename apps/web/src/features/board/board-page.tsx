@@ -48,6 +48,7 @@ import { archivedCards } from '../archives/archived-cards';
 import { CardModal } from '../card/card-modal';
 import { findCard } from '../card/find-card';
 import { LeaveBoardDialog } from '../sharing/leave-board-dialog';
+import { ShareButton, ShareDialog } from '../sharing/share-dialog';
 import { useOpenCard } from '../card/use-open-card';
 import { useNotice } from '../../lib/use-notice';
 
@@ -138,6 +139,8 @@ export function BoardPage({ id }: { id: string }) {
     setToggled({ listId });
   };
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const shareButton = useRef<HTMLButtonElement>(null);
   const [archivesOpen, setArchivesOpen] = useState(false);
   const archivesButton = useRef<HTMLButtonElement>(null);
   const [deleting, setDeleting] = useState(false);
@@ -351,10 +354,11 @@ export function BoardPage({ id }: { id: string }) {
     // The header follows the window (xl: 1280 px, a 1024 px page beside the
     // open sidebar), not the page: collapsing the sidebar leaves it as it is.
     <div className="flex flex-1 flex-col">
-      {/* From a 1280 px window the filters sit beside the title line, however
-          long the description below; narrower, they come under it. */}
+      {/* The title has its line, with the people on the board at its end. From
+          a 1280 px window the filters sit beside the description; narrower,
+          they come under it. */}
       <div className="grid gap-y-1.5 border-b border-line bg-paper px-6 py-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:gap-x-4">
-        <div className="flex min-w-0 items-center gap-1 xl:col-start-1">
+        <div className="flex min-w-0 items-center gap-1 xl:col-span-2">
           <h1 className="m-0 min-w-0 text-2xl/[30px] font-extrabold tracking-tight wrap-anywhere">
             {data.title}
           </h1>
@@ -371,13 +375,18 @@ export function BoardPage({ id }: { id: string }) {
               setDeleting(true);
             }}
           />
+          <ShareButton
+            ref={shareButton}
+            board={data}
+            onOpen={() => setSharing(true)}
+          />
         </div>
         {data.description && (
           <p className="m-0 max-w-160 text-sm/5 text-ink-muted wrap-anywhere xl:col-start-1 xl:row-start-2">
             {data.description}
           </p>
         )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 xl:col-start-2 xl:row-start-1 xl:mt-0 xl:self-center">
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 xl:col-start-2 xl:row-start-2 xl:self-start">
           <SearchField
             label={t('filter')}
             clearLabel={t('clearFilter')}
@@ -544,6 +553,14 @@ export function BoardPage({ id }: { id: string }) {
           }}
         />
       )}
+      <ShareDialog
+        board={data}
+        user={user}
+        open={sharing}
+        onOpenChange={setSharing}
+        returnFocus={() => shareButton.current}
+        onLeft={goToBoards}
+      />
       {data.role === 'EDITOR' ? (
         <LeaveBoardDialog
           board={data}

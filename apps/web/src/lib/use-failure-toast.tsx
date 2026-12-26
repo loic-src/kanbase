@@ -41,7 +41,11 @@ export type FailureId =
   | 'resetPassword'
   | 'sendConfirmation'
   | 'invitationAccept'
-  | 'invitationDecline';
+  | 'invitationDecline'
+  | 'invite'
+  | 'invitationResend'
+  | 'invitationCancel'
+  | 'memberRemove';
 
 /**
  * Reports an action that failed for a technical reason: a toast that names
