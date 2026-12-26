@@ -431,8 +431,14 @@
     "decline": "Decline",
     "declineNamed": "Decline “{title}”",
     "gone": "This invitation is no longer valid.",
-    "more": "Show {count} more",
-    "less": "Show less"
+    "waiting": "{count, plural, one {# invitation waiting} other {# invitations waiting}}",
+    "others": "{count} more",
+    "view": "View",
+    "close": "Close",
+    "invitedBy": "Invited by {email}",
+    "joined": "Joined",
+    "open": "Open",
+    "openNamed": "Open “{title}”"
   },
   "LeaveBoard": {
     "title": "Leave the board?",

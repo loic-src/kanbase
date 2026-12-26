@@ -1,12 +1,26 @@
 'use client';
 
 import type { JoinedBoard, User } from '@kanbase/shared';
-import { ChevronDown, Mail } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { Check, Mail } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useState } from 'react';
-import { Button } from '../../components/ui/button';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react';
+import { Button, buttonVariants } from '../../components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from '../../components/ui/dialog';
 import { ApiError } from '../../lib/api';
+import { cn } from '../../lib/utils';
 import { describeError, isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { useNotice } from '../../lib/use-notice';
@@ -19,10 +33,11 @@ import {
   useInvitationLink,
   useReceivedInvitations,
 } from './queries';
+import { PersonRow, sectionList } from './person-row';
 import { isGone } from './refusal';
 
-/** Shown at first: more would push the boards down the page. */
-const SHOWN_FIRST = 3;
+/** The boards named in the line that sums them up. */
+const NAMED = 2;
 
 /** A link expired, canceled, or declined elsewhere. */
 const isLinkOver = (error: unknown) =>
@@ -66,7 +81,9 @@ interface Row {
 
 /**
  * The invitations waiting for an answer, above the boards. Nothing shows
- * while they load, nor if they cannot be: the page is about the boards.
+ * while they load, nor if they cannot be: the page is about the boards. One is
+ * answered in place, and joining opens its board; more are summed up in a line
+ * of the same height, and answered in a dialog that stays open meanwhile.
  * `onGone`: a row left with the focus.
  */
 export function ReceivedInvitations({
@@ -86,8 +103,12 @@ export function ReceivedInvitations({
   const decline = useDeclineInvitation();
   const declineLink = useDeclineLink();
   const [opening, setOpening] = useState<Row | null>(null);
-  const [expanded, setExpanded] = useState(false);
-  const listId = useId();
+  const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  // Joined since the dialog opened: they stay in it, each at its place.
+  const [joined, setJoined] = useState<Joined[]>([]);
+  const close = useRef<HTMLButtonElement>(null);
+  const view = useRef<HTMLButtonElement>(null);
   const [declining, setDeclining] = useState(false);
   const { fail, clear } = useFailureToast();
   const notify = useNotice();
@@ -104,7 +125,9 @@ export function ReceivedInvitations({
         notify(te(key, values));
       },
     );
-    onGone();
+    // Closing, the dialog gives the focus back itself.
+    if (open) close.current?.focus();
+    else onGone();
   };
   /** Off the page at once, back if it fails. One already over is declined. */
   const refuseLink = async (token: string) => {
@@ -120,14 +143,14 @@ export function ReceivedInvitations({
     }
   };
 
-  const rows: Row[] = data.map((invitation) => ({
+  const all: Row[] = data.map((invitation) => ({
     ...invitation,
     join: () => accept.mutateAsync(invitation.id),
     isOver: isGone,
     decline: () => decline.mutateAsync(invitation.id),
   }));
   if (kept && !declining)
-    rows.unshift({
+    all.unshift({
       ...kept,
       id: 'link',
       join: () => acceptLink.mutateAsync(kept.token),
@@ -135,62 +158,141 @@ export function ReceivedInvitations({
       onOver: forgetInvitation,
       decline: () => refuseLink(kept.token),
     });
-  // Answered, but still there, busy, until its board shows.
-  if (opening && !rows.some(({ id }) => id === opening.id))
-    rows.unshift(opening);
-  if (rows.length === 0) return null;
-  const hidden = rows.length - SHOWN_FIRST;
+  const rows = all.filter(({ id }) => !joined.some(({ row }) => row.id === id));
+  // Nothing left in the dialog: closed for good, not until the next one comes.
+  if (open && rows.length === 0 && joined.length === 0) setOpen(false);
+
+  // Joined, but still there, busy, until its board shows.
+  const alone = opening ?? (rows.length === 1 && !open ? rows[0] : undefined);
+  const named = rows.slice(0, NAMED).map(({ boardTitle }) => boardTitle);
+  if (rows.length > NAMED)
+    named.push(t('others', { count: rows.length - NAMED }));
+  const lines: ReactElement[] = rows.map((row, index) => (
+    <InvitationLine
+      key={row.id}
+      row={row}
+      onJoined={(boardId) =>
+        setJoined((now) => [
+          ...now,
+          {
+            row,
+            boardId,
+            index: index + now.filter((other) => other.index <= index).length,
+          },
+        ])
+      }
+      onDecline={() => refuse(row.decline)}
+    />
+  ));
+  for (const line of joined.toSorted((a, b) => a.index - b.index))
+    lines.splice(line.index, 0, <JoinedLine key={line.row.id} {...line} />);
+
   return (
-    <div className="mb-6 flex flex-col items-start gap-2">
-      <ul
-        id={listId}
-        aria-label={t('title')}
-        className="m-0 flex w-full list-none flex-col gap-2 p-0"
-      >
-        {(expanded ? rows : rows.slice(0, SHOWN_FIRST)).map((row) => (
-          <InvitationRow
-            key={row.id}
-            row={row}
-            onJoined={() => setOpening(row)}
-            onDecline={() => refuse(row.decline)}
+    <>
+      {alone ? (
+        <ul aria-label={t('title')} className="m-0 mb-6 list-none p-0">
+          <InvitationCard
+            key={alone.id}
+            row={alone}
+            onJoined={() => setOpening(alone)}
+            onDecline={() => refuse(alone.decline)}
           />
-        ))}
-      </ul>
-      {hidden > 0 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-expanded={expanded}
-          aria-controls={listId}
-          onClick={() => setExpanded(!expanded)}
-        >
-          <ChevronDown
-            aria-hidden
-            strokeWidth={1.75}
-            className={expanded ? 'rotate-180' : undefined}
-          />
-          {expanded ? t('less') : t('more', { count: hidden })}
-        </Button>
+        </ul>
+      ) : (
+        rows.length > 0 && (
+          <section
+            aria-label={t('title')}
+            className={cn(card, 'mb-6 flex items-center gap-3')}
+          >
+            <Envelope />
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-sm/5 font-bold">
+                {t('waiting', { count: rows.length })}
+              </p>
+              <p className="m-0 truncate text-[13px]/5 text-ink-muted">
+                {new Intl.ListFormat(locale).format(named)}
+              </p>
+            </div>
+            <Button
+              ref={view}
+              variant="primary"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setJoined([]);
+                setOpen(true);
+              }}
+            >
+              {t('view')}
+            </Button>
+          </section>
+        )
       )}
-    </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          className="flex max-w-120 flex-col"
+          aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (view.current) view.current.focus();
+            else onGone();
+          }}
+        >
+          <DialogTitle>
+            {rows.length > 0
+              ? t('waiting', { count: rows.length })
+              : t('title')}
+          </DialogTitle>
+          {/* The list scrolls, not the dialog: "Close" stays in view. */}
+          <ul
+            aria-label={t('title')}
+            className={cn(
+              sectionList,
+              'relative -mx-6 min-h-0 divide-y divide-line overflow-y-auto px-6',
+            )}
+          >
+            {lines}
+          </ul>
+          <div className="mt-5 flex justify-end">
+            <DialogClose asChild>
+              <Button ref={close}>{t('close')}</Button>
+            </DialogClose>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
-function InvitationRow({
-  row: { boardTitle, invitedBy, join: send, isOver, onOver },
-  onJoined,
-  onDecline,
-}: {
+interface Joined {
   row: Row;
-  onJoined: () => void;
+  boardId: string;
+  /** Its place in the dialog. */
+  index: number;
+}
+
+interface RowProps {
+  row: Row;
+  onJoined: (boardId: string) => void;
   onDecline: () => void;
-}) {
+}
+
+const card = 'rounded-lg border border-line bg-card px-4 py-3';
+
+const Envelope = () => (
+  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-column text-ink-muted">
+    <Mail aria-hidden strokeWidth={1.75} className="size-4" />
+  </span>
+);
+
+/** Sends "Join"; `joining` until it fails, for good once joined. */
+function useJoin(
+  { join: send, isOver, onOver }: Row,
+  onJoined: (boardId: string) => void,
+) {
   const t = useTranslations('Received');
   const te = useTranslations();
-  const router = useRouter();
   const { fail, clear } = useFailureToast();
   const notify = useNotice();
-  // Kept busy until the board shows.
   const [joining, setJoining] = useState(false);
 
   const join = () => {
@@ -198,9 +300,8 @@ function InvitationRow({
     send().then(
       ({ boardId }) => {
         clear('invitationAccept');
-        onJoined();
+        onJoined(boardId);
         onOver?.();
-        router.push(`/boards/${boardId}`);
       },
       (reason: unknown) => {
         setJoining(false);
@@ -219,36 +320,110 @@ function InvitationRow({
       },
     );
   };
+  return { join, joining };
+}
 
+function Answers({
+  row,
+  onJoined,
+  onDecline,
+  size,
+}: RowProps & { size?: 'sm' }) {
+  const t = useTranslations('Received');
+  const { join, joining } = useJoin(row, onJoined);
+  const title = row.boardTitle;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-card px-4 py-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-column text-ink-muted">
-        <Mail aria-hidden strokeWidth={1.75} className="size-4" />
-      </span>
+    <div className="ml-auto flex shrink-0 gap-2">
+      <Button
+        variant="ghost"
+        size={size}
+        aria-label={t('declineNamed', { title })}
+        disabled={joining}
+        onClick={onDecline}
+      >
+        {t('decline')}
+      </Button>
+      <Button
+        variant="primary"
+        size={size}
+        aria-label={t('joinNamed', { title })}
+        busy={joining}
+        onClick={join}
+      >
+        {t('join')}
+      </Button>
+    </div>
+  );
+}
+
+/** The only invitation, on the page: joining opens the board. */
+function InvitationCard({ row, onJoined, onDecline }: RowProps) {
+  const t = useTranslations('Received');
+  const router = useRouter();
+  return (
+    <li className={cn(card, 'flex flex-wrap items-center gap-x-3 gap-y-2')}>
+      <Envelope />
       <div className="min-w-0 flex-1 basis-50">
-        <p className="m-0 text-sm/5 font-bold wrap-anywhere">{boardTitle}</p>
+        <p className="m-0 text-sm/5 font-bold wrap-anywhere">
+          {row.boardTitle}
+        </p>
         <p className="m-0 text-[13px]/5 text-ink-muted wrap-anywhere">
-          {t('invited', { email: invitedBy })}
+          {t('invited', { email: row.invitedBy })}
         </p>
       </div>
-      <div className="ml-auto flex gap-2">
-        <Button
-          variant="ghost"
-          aria-label={t('declineNamed', { title: boardTitle })}
-          disabled={joining}
-          onClick={onDecline}
-        >
-          {t('decline')}
-        </Button>
-        <Button
-          variant="primary"
-          aria-label={t('joinNamed', { title: boardTitle })}
-          busy={joining}
-          onClick={join}
-        >
-          {t('join')}
-        </Button>
-      </div>
+      <Answers
+        row={row}
+        onJoined={(boardId) => {
+          onJoined(boardId);
+          router.push(`/boards/${boardId}`);
+        }}
+        onDecline={onDecline}
+      />
     </li>
+  );
+}
+
+/** One of several, in the dialog. */
+function InvitationLine(props: RowProps) {
+  const t = useTranslations('Received');
+  const { boardTitle, invitedBy } = props.row;
+  return (
+    <PersonRow
+      picture={null}
+      name={boardTitle}
+      detail={t('invitedBy', { email: invitedBy })}
+    >
+      <Answers {...props} size="sm" />
+    </PersonRow>
+  );
+}
+
+function JoinedLine({ row: { boardTitle }, boardId }: Joined) {
+  const t = useTranslations('Received');
+  const link = useRef<HTMLAnchorElement>(null);
+  // It takes the place of "Join", which had the focus, unless it has moved on.
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body) link.current?.focus();
+  }, []);
+  return (
+    <PersonRow
+      picture={null}
+      name={boardTitle}
+      detail={
+        <span className="flex items-center gap-1">
+          <Check aria-hidden strokeWidth={2} className="size-3.5" />
+          {t('joined')}
+        </span>
+      }
+    >
+      <Link
+        ref={link}
+        href={`/boards/${boardId}`}
+        aria-label={t('openNamed', { title: boardTitle })}
+        className={buttonVariants({ size: 'sm' })}
+      >
+        {t('open')}
+      </Link>
+    </PersonRow>
   );
 }

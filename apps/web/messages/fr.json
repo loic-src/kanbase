@@ -431,8 +431,14 @@
     "decline": "Refuser",
     "declineNamed": "Refuser « {title} »",
     "gone": "Cette invitation n’est plus valable.",
-    "more": "{count, plural, one {Voir l’autre} other {Voir les # autres}}",
-    "less": "Voir moins"
+    "waiting": "{count, plural, one {# invitation en attente} other {# invitations en attente}}",
+    "others": "{count, plural, one {# autre} other {# autres}}",
+    "view": "Voir",
+    "close": "Fermer",
+    "invitedBy": "Invité par {email}",
+    "joined": "Rejoint",
+    "open": "Ouvrir",
+    "openNamed": "Ouvrir « {title} »"
   },
   "LeaveBoard": {
     "title": "Quitter le tableau ?",

@@ -63,47 +63,27 @@ const list = () => screen.findByRole('list', { name: 'Invitations' });
 const rows = async () =>
   within(await list())
     .getAllByRole('listitem')
-    .map((row) => row.querySelector('p')?.textContent);
+    .map((row) => row.querySelector('p, div > div')?.textContent);
 const busy = (name: string) =>
   screen.queryByRole('button', { name })?.getAttribute('aria-busy');
 const press = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }));
 
 describe('invitations received', () => {
-  it('lists them, even without any board', async () => {
+  it('shows a lone one with its answers, even without any board', async () => {
+    received = [invitation('i1', 'Wedding')];
     renderIntl(<BoardsPage />);
-    expect(await rows()).toEqual(['Wedding', 'Festival']);
-    expect(screen.getAllByText(/zoe@example.com invites you/)).toHaveLength(2);
+    expect(await rows()).toEqual(['Wedding']);
+    expect(screen.getByText(/zoe@example.com invites you/)).toBeTruthy();
     expect(screen.getByText('Create your first board')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'View' })).toBeNull();
   });
 
-  it('shows the first three, and the others on demand', async () => {
-    received = ['A', 'B', 'C', 'D', 'E'].map((title) =>
-      invitation(title, title),
-    );
-    reply = () => {
-      received = received.slice(1);
-      return Promise.resolve();
-    };
-    renderIntl(<BoardsPage />);
-    expect(await rows()).toEqual(['A', 'B', 'C']);
-    await press('Show 2 more');
-    expect(await rows()).toEqual(['A', 'B', 'C', 'D', 'E']);
-    await press('Show less');
-    expect(await rows()).toEqual(['A', 'B', 'C']);
-
-    // One answered makes room for the next.
-    await press('Decline “A”');
-    await waitFor(async () => expect(await rows()).toEqual(['B', 'C', 'D']));
-    await press('Decline “B”');
-    await waitFor(async () => expect(await rows()).toEqual(['C', 'D', 'E']));
-    expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
-  });
-
-  it('joins the board and opens it', async () => {
+  it('joins the board of a lone one and opens it', async () => {
+    received = [invitation('i1', 'Wedding')];
     renderIntl(<BoardsPage />);
     reply = () => {
-      received = received.slice(1);
+      received = [];
       return Promise.resolve({ boardId: 'b9' });
     };
     await press('Join “Wedding”');
@@ -121,46 +101,15 @@ describe('invitations received', () => {
     });
   });
 
-  it('removes a declined one at once', async () => {
+  it('removes a lone one at once when declined', async () => {
+    received = [invitation('i1', 'Wedding')];
     reply = () => new Promise(() => {});
     renderIntl(<BoardsPage />);
     await press('Decline “Wedding”');
-    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
+    await waitFor(() => expect(screen.queryByText('Wedding')).toBeNull());
     expect(api).toHaveBeenCalledWith('/invitations/i1/decline', {
       method: 'POST',
     });
-  });
-
-  it('puts it back when declining fails, and offers to retry', async () => {
-    reply = () => Promise.reject(new TypeError('Failed to fetch'));
-    renderIntl(<BoardsPage />);
-    await press('Decline “Wedding”');
-    expect(
-      await screen.findByText('The invitation couldn’t be declined.'),
-    ).toBeTruthy();
-    expect(await rows()).toEqual(['Wedding', 'Festival']);
-
-    reply = () => {
-      received = received.slice(1);
-      return Promise.resolve();
-    };
-    await press('Retry');
-    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
-  });
-
-  it('drops one canceled meanwhile', async () => {
-    renderIntl(<BoardsPage />);
-    await list();
-    reply = () => {
-      received = received.slice(1);
-      return Promise.reject(new ApiError(404, undefined));
-    };
-    await press('Join “Wedding”');
-    expect(
-      await screen.findByText('This invitation is no longer valid.'),
-    ).toBeTruthy();
-    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
-    expect(push).not.toHaveBeenCalled();
   });
 
   it('asks for them again when the tab is shown again', async () => {
@@ -190,6 +139,7 @@ describe('invitations received', () => {
     });
 
     it('does not bring back one being declined', async () => {
+      received = [invitation('i1', 'Wedding')];
       renderIntl(<BoardsPage />);
       await wait(100);
       reply = () => new Promise(() => {});
@@ -198,8 +148,103 @@ describe('invitations received', () => {
       );
       await wait(60_000);
       expect(screen.queryByText('Wedding')).toBeNull();
-      expect(screen.getByText('Festival')).toBeTruthy();
     });
+  });
+});
+
+describe('several invitations', () => {
+  const open = async () => {
+    renderIntl(<BoardsPage />);
+    await press('View');
+    return screen.getByRole('dialog');
+  };
+
+  it('sums them up in a line', async () => {
+    received = ['Wedding', 'Festival', 'Accounts', 'Website'].map((title) =>
+      invitation(title, title),
+    );
+    renderIntl(<BoardsPage />);
+    expect(await screen.findByText('4 invitations waiting')).toBeTruthy();
+    expect(screen.getByText('Wedding, Festival, and 2 more')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Join/ })).toBeNull();
+    await press('View');
+    expect(await rows()).toEqual([
+      'Wedding',
+      'Festival',
+      'Accounts',
+      'Website',
+    ]);
+  });
+
+  it('joins one without leaving, so the next can be answered', async () => {
+    await open();
+    reply = () => {
+      received = received.slice(1);
+      return Promise.resolve({ boardId: 'b9' });
+    };
+    await press('Join “Wedding”');
+    const link = await screen.findByRole('link', { name: 'Open “Wedding”' });
+    expect(link.getAttribute('href')).toBe('/boards/b9');
+    expect(document.activeElement).toBe(link);
+    expect(await rows()).toEqual(['Wedding', 'Festival']);
+    await screen.findByRole('heading', { name: '1 invitation waiting' });
+
+    // The last one too: the dialog stays, with the boards to open.
+    await press('Join “Festival”');
+    await screen.findByRole('link', { name: 'Open “Festival”' });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('closes once all are declined, and stays closed', async () => {
+    await open();
+    reply = () => {
+      received = received.slice(1);
+      return Promise.resolve();
+    };
+    await press('Decline “Wedding”');
+    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Close' }),
+    );
+    await press('Decline “Festival”');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement?.textContent).toBe('New board');
+
+    received = [invitation('i3', 'New one'), invitation('i4', 'Another')];
+    act(() => void window.dispatchEvent(new Event('visibilitychange')));
+    await screen.findByText('2 invitations waiting');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('puts one back when declining fails, and offers to retry', async () => {
+    reply = () => Promise.reject(new TypeError('Failed to fetch'));
+    await open();
+    await press('Decline “Wedding”');
+    expect(
+      await screen.findByText('The invitation couldn’t be declined.'),
+    ).toBeTruthy();
+    expect(await rows()).toEqual(['Wedding', 'Festival']);
+
+    reply = () => {
+      received = received.slice(1);
+      return Promise.resolve();
+    };
+    await press('Retry');
+    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
+  });
+
+  it('drops one canceled meanwhile', async () => {
+    await open();
+    reply = () => {
+      received = received.slice(1);
+      return Promise.reject(new ApiError(404, undefined));
+    };
+    await press('Join “Wedding”');
+    expect(
+      await screen.findByText('This invitation is no longer valid.'),
+    ).toBeTruthy();
+    await waitFor(async () => expect(await rows()).toEqual(['Festival']));
   });
 });
 
