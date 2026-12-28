@@ -455,6 +455,7 @@ describe('changes shown at once', () => {
     title: id,
     position,
     color: 'TURQUOISE',
+    done: false,
     cards,
   });
   const board = {
@@ -778,6 +779,36 @@ describe('changes shown at once', () => {
       await change.catch(() => undefined);
     });
     expect(cached().lists[1]!.color).toBe('TURQUOISE');
+  });
+
+  it('changes a list status at once; a failure puts it back, not a color changed meanwhile', async () => {
+    const later = failLater();
+    const { client, result, cached } = moving(
+      () => useChangeList('b1'),
+      later.answer,
+    );
+    await loaded(client);
+    let change: Promise<unknown> = Promise.resolve();
+    act(() => {
+      change = result.current.mutateAsync({ id: 'l2', done: true });
+    });
+    await waitFor(() => expect(cached().lists[1]!.done).toBe(true));
+    expect(api).toHaveBeenCalledWith('/lists/l2', {
+      method: 'PATCH',
+      body: { done: true },
+    });
+    act(() => {
+      client.setQueryData<Board>(['boards', 'b1'], (now) => ({
+        ...now!,
+        lists: now!.lists.map((l) => ({ ...l, color: 'PINK' })),
+      }));
+    });
+    await act(async () => {
+      later.fail();
+      await change.catch(() => undefined);
+    });
+    expect(cached().lists[1]!.done).toBe(false);
+    expect(cached().lists[1]!.color).toBe('PINK');
   });
 
   it('deletes a checklist item at once, and puts it back when the API fails', async () => {

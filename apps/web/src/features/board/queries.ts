@@ -478,27 +478,36 @@ export function useChangeCard(boardId: string) {
   );
 }
 
-type ListChange = { id: string; color: List['color'] };
+/** What a list change shown at once can touch. */
+type ListChange = { id: string } & Pick<UpdateListRequest, 'color' | 'done'>;
 
-const withListColor = (board: BoardDetail, { id, color }: ListChange) => ({
+/** The board with some of a list's fields changed. */
+const withList = (board: BoardDetail, { id, ...fields }: ListChange) => ({
   ...board,
   lists: board.lists.map((list) =>
-    list.id === id ? { ...list, color } : list,
+    list.id === id ? { ...list, ...fields } : list,
   ),
 });
 
-/** Changes a list's color, shown at once. */
+/**
+ * Changes a list's color or status, shown at once; a failure puts back only
+ * that field.
+ */
 export function useChangeList(boardId: string) {
   return useOptimisticChange<ListChange, List, ListChange>(
     boardId,
-    ({ id, color }) =>
-      apiFetch<List>(`/lists/${id}`, { method: 'PATCH', body: { color } }),
-    withListColor,
-    (board, { id }) => {
-      const list = board.lists.find((list) => list.id === id);
-      return list && { id, color: list.color };
+    ({ id, ...body }) =>
+      apiFetch<List>(`/lists/${id}`, { method: 'PATCH', body }),
+    withList,
+    (board, change) => {
+      const list = board.lists.find((list) => list.id === change.id);
+      if (!list) return undefined;
+      const old: ListChange = { id: list.id };
+      if ('color' in change) old.color = list.color;
+      if ('done' in change) old.done = list.done;
+      return old;
     },
-    withListColor,
+    withList,
   );
 }
 

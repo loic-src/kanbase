@@ -99,6 +99,8 @@ A dashed column after the last list adds a list in place. A list is renamed in a
 
 **I can give a list a color.** Each list shows a small slab in its color (taken from the logo). The color is chosen in the list's menu and stays with the list when it moves.
 
+**I can say that a list holds finished cards.** "Status" in the list's menu is "Not done" or "Done". A card dropped in a done list is finished, and open again once taken out: there is nothing to check on the card itself. The due dates of finished cards are no longer flagged as close or overdue. Several lists of a board can be done; a new board's last list is from the start, and any other new list is not. Renaming a list does not change its status.
+
 **I can collapse a list** into a narrow vertical strip showing its color, its number of cards and its title, and open it again with a click. This is remembered in the browser, per board, rather than on the server: on a shared board, each person keeps their own view. A collapsed list can still be moved and still receives cards dropped on it.
 
 ### Cards
@@ -112,7 +114,7 @@ A card opens in a window over the board (a modal) with its own web address: the 
 - the **title**;
 - on a shared board, **who it is assigned to**: one or several of the people on it, whom anyone on the board can choose. Their initials show on the card. Someone who leaves the board is taken off its cards;
 - the **priority**: high, medium, low, or none (the default);
-- the **due date**, picked in a calendar; the card says "Today" or "Tomorrow" when it is that close, and shows it as overdue once the day has passed;
+- the **due date**, picked in a calendar; the card says "Today" or "Tomorrow" when it is that close, and shows it as overdue once the day has passed, unless its list is done;
 - the **list**, including a list on another board;
 - the **description**, as rich text (bold, italic, strikethrough, headings, lists, quotes, code, links). What you see while writing is what is saved;
 - the **checklist**: add items, check them off, rename them, reorder them, delete them. Its progress shows as "2/4";
@@ -137,7 +139,7 @@ The text is searched in card titles and descriptions, ignoring case and accents,
 
 - **A problem with what I typed** (a field left empty, an email already used, a wrong password, too many attempts) is shown in the form.
 - **A technical problem** (no network, server down) is never blamed on the form: a message names the action that failed and offers Retry, and what I typed is kept. Where each kind of message appears is set in the [design system](DESIGN.md#interaction-rules).
-- **Changes made in one click** (moving, checking a box, priority, due date, archive, restore, list color, deleting a checklist item) show immediately. If the server refuses them, only that change is undone and a message offers Retry.
+- **Changes made in one click** (moving, checking a box, priority, due date, archive, restore, list color and status, deleting a checklist item) show immediately. If the server refuses them, only that change is undone and a message offers Retry.
 - **Offline**, changes fail at once rather than waiting silently, and a notice at the top says the connection is lost, then "Back online" when it returns.
 - An address that leads nowhere shows a "Page not found" page; a page that cannot load offers to try again.
 
@@ -208,7 +210,7 @@ Kanbase is available in **French and English**.
   - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed;
   - sharing boards: access for several people (#89), invitations by email (#90), boards kept up to date (#91), then the screens.
   - assigning a card to people on its board: the API (#98), then the screens;
-  - saying that a list holds finished cards: the API, the screens to follow.
+  - saying that a list holds finished cards: the API (#103), then the screens.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.

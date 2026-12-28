@@ -142,9 +142,16 @@ const HALF_A_YEAR = 183 * 24 * 60 * 60 * 1000;
 
 /**
  * A card's details (no line without a date nor a checklist): due date,
- * checklist progress, a sign of a description, then its people.
+ * checklist progress, a sign of a description, then its people. In a `done`
+ * list, the date is a plain one: nothing is late anymore.
  */
-function CardMeta({ card }: { card: BoardCard }) {
+function CardMeta({
+  card,
+  done: finished,
+}: {
+  card: BoardCard;
+  done: boolean;
+}) {
   const t = useTranslations('Board');
   const format = useFormatter();
   // Every minute: a date turns overdue at midnight on a page left open.
@@ -165,8 +172,8 @@ function CardMeta({ card }: { card: BoardCard }) {
       month: 'short',
       ...(near ? {} : { year: 'numeric' }),
     });
-    const soon = dueSoon(card.dueDate, now, timeZone);
-    const overdue = isOverdue(card.dueDate, now, timeZone);
+    const soon = finished ? null : dueSoon(card.dueDate, now, timeZone);
+    const overdue = !finished && isOverdue(card.dueDate, now, timeZone);
     const Icon = overdue ? Clock : CalendarDays;
     due = (
       <span
@@ -219,10 +226,13 @@ const thick = 'px-[11px] py-[9px]';
  */
 export function BoardCardItem({
   card,
+  done = false,
   href,
   onOpen,
 }: {
   card: BoardCard;
+  /** Whether its list holds finished cards. */
+  done?: boolean;
   href: string;
   onOpen: () => void;
 }) {
@@ -288,7 +298,7 @@ export function BoardCardItem({
         {!hasDetails(card) && <CardSigns card={card} />}
       </span>
       <DescriptionMatch description={card.description} query={use(CardQuery)} />
-      <CardMeta card={card} />
+      <CardMeta card={card} done={done} />
       <CardPriority priority={card.priority} />
     </li>
   );
@@ -300,9 +310,11 @@ export function BoardCardItem({
  */
 export function CardPreview({
   card,
+  done = false,
   flat = false,
 }: {
   card: BoardCard;
+  done?: boolean;
   flat?: boolean;
 }) {
   return (
@@ -315,7 +327,7 @@ export function CardPreview({
         </span>
         {!hasDetails(card) && <CardSigns card={card} />}
       </span>
-      <CardMeta card={card} />
+      <CardMeta card={card} done={done} />
       <CardPriority priority={card.priority} />
     </div>
   );

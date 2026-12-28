@@ -232,6 +232,7 @@ export function ListColumn({
               <BoardCardItem
                 key={card.id}
                 card={card}
+                done={list.done}
                 href={cardHref(card.id)}
                 onOpen={() => onOpenCard(card.id)}
               />

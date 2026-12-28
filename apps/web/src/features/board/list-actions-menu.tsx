@@ -31,6 +31,8 @@ import {
 import { colorHue } from '../../lib/colors';
 import { motion } from './drag-motion';
 
+type Step = 'main' | 'color' | 'status';
+
 /** The list's slab in one color of the palette. */
 function Slab({ color }: { color: Color }) {
   return (
@@ -46,30 +48,35 @@ function Slab({ color }: { color: Color }) {
 
 /**
  * The "…" menu of a list: Rename…, Color (a step of its own that
- * replaces the menu, the 8 colors of the palette), Move left
- * / right (grayed at the ends and while a move is on its way; the menu
- * stays open to move again), Delete list. Rename and delete get the
- * menu button, where the focus returns once their dialog closes.
+ * replaces the menu, the 8 colors of the palette), Status (another step:
+ * whether its cards are finished), Move left / right (grayed at the ends
+ * and while a move is on its way; the menu stays open to move again),
+ * Delete list. Rename and delete get the menu button, where the focus
+ * returns once their dialog closes.
  */
 export function ListActionsMenu({
   title,
   color,
+  done,
   first,
   last,
   moving,
   onRename,
   onColor,
+  onDone,
   index,
   onMove,
   onDelete,
 }: {
   title: string;
   color: Color;
+  done: boolean;
   first: boolean;
   last: boolean;
   moving: boolean;
   onRename: (opener: HTMLButtonElement) => void;
   onColor: (color: Color) => void;
+  onDone: (done: boolean) => void;
   /** The list's place on the board: the menu follows it as it moves. */
   index: number;
   onMove: (direction: -1 | 1) => void;
@@ -78,20 +85,23 @@ export function ListActionsMenu({
 }) {
   const t = useTranslations('Board');
   const colorName = useTranslations('Colors');
-  const [step, setStep] = useState<'main' | 'color'>('main');
-  // Keyboard focus follows the step: the current color, then back on Couleur.
+  const [step, setStep] = useState<Step>('main');
+  // Keyboard focus follows the step: the current choice, then back on the
+  // line that opened it.
   const colorLine = useRef<HTMLDivElement>(null);
-  const currentColor = useRef<HTMLDivElement>(null);
-  const stepped = useRef(false);
-  const go = (next: 'main' | 'color') => (event: Event) => {
+  const statusLine = useRef<HTMLDivElement>(null);
+  const currentChoice = useRef<HTMLDivElement>(null);
+  const stepped = useRef<Step>(null);
+  const go = (next: Step) => (event: Event) => {
     event.preventDefault();
-    stepped.current = true;
+    stepped.current = step;
     setStep(next);
   };
   useEffect(() => {
     if (!stepped.current) return;
-    stepped.current = false;
-    (step === 'main' ? colorLine : currentColor).current?.focus();
+    const line = stepped.current === 'status' ? statusLine : colorLine;
+    stepped.current = null;
+    (step === 'main' ? line : currentChoice).current?.focus();
   }, [step]);
   const trigger = useRef<HTMLButtonElement>(null);
   // An action may open a dialog, which takes the focus: the menu must not
@@ -119,6 +129,8 @@ export function ListActionsMenu({
     });
   }, [index]);
   const icon = 'text-ink-muted';
+  const statusName = (done: boolean) =>
+    t(done ? 'statusDone' : 'statusNotDone');
 
   return (
     <DropdownMenu onOpenChange={(open) => open || setStep('main')}>
@@ -155,6 +167,11 @@ export function ListActionsMenu({
               </span>
               <ChevronRight aria-hidden strokeWidth={1.75} className={icon} />
             </DropdownMenuItem>
+            <DropdownMenuItem ref={statusLine} onSelect={go('status')}>
+              <span className="flex-1">{t('status')}</span>
+              <span className="text-ink-muted">{statusName(done)}</span>
+              <ChevronRight aria-hidden strokeWidth={1.75} className={icon} />
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={first || moving} onSelect={move(-1)}>
               <span className="flex-1">{t('moveLeft')}</span>
@@ -174,27 +191,45 @@ export function ListActionsMenu({
           <>
             <DropdownMenuItem onSelect={go('main')} className="font-semibold">
               <ChevronLeft aria-hidden strokeWidth={1.75} />
-              <span className="sr-only">{t('colorBack')}</span>
-              <span aria-hidden>{t('color')}</span>
+              <span className="sr-only">{t('stepBack')}</span>
+              <span aria-hidden>{t(step)}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator className="mt-0" />
-            <DropdownMenuRadioGroup value={color}>
-              {COLORS.map((option) => (
-                <DropdownMenuRadioItem
-                  key={option}
-                  value={option}
-                  ref={option === color ? currentColor : undefined}
-                  // Stays open, back on the main step.
-                  onSelect={(event) => {
-                    onColor(option);
-                    go('main')(event);
-                  }}
-                >
-                  <Slab color={option} />
-                  {colorName(option)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
+            {step === 'color' ? (
+              <DropdownMenuRadioGroup value={color}>
+                {COLORS.map((option) => (
+                  <DropdownMenuRadioItem
+                    key={option}
+                    value={option}
+                    ref={option === color ? currentChoice : undefined}
+                    // Stays open, back on the main step.
+                    onSelect={(event) => {
+                      onColor(option);
+                      go('main')(event);
+                    }}
+                  >
+                    <Slab color={option} />
+                    {colorName(option)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            ) : (
+              <DropdownMenuRadioGroup value={String(done)}>
+                {[false, true].map((option) => (
+                  <DropdownMenuRadioItem
+                    key={String(option)}
+                    value={String(option)}
+                    ref={option === done ? currentChoice : undefined}
+                    onSelect={(event) => {
+                      onDone(option);
+                      go('main')(event);
+                    }}
+                  >
+                    {statusName(option)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            )}
           </>
         )}
       </DropdownMenuContent>
