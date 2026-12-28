@@ -109,6 +109,26 @@ function DropdownMenuRadioItem({
   );
 }
 
+/** The same, of which several can be checked. */
+function DropdownMenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem>) {
+  return (
+    <DropdownMenuPrimitive.CheckboxItem
+      data-slot="dropdown-menu-checkbox-item"
+      className={cn(itemClass, className)}
+      {...props}
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
+      <DropdownMenuPrimitive.ItemIndicator>
+        <CheckIcon aria-hidden strokeWidth={1.75} className="text-brand-text" />
+      </DropdownMenuPrimitive.ItemIndicator>
+    </DropdownMenuPrimitive.CheckboxItem>
+  );
+}
+
 /** A group heading (kb-menu__group). */
 function DropdownMenuLabel({
   className,
@@ -141,6 +161,7 @@ function DropdownMenuSeparator({
 
 export {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,

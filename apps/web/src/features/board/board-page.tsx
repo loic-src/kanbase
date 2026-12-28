@@ -20,7 +20,7 @@ import { DeleteBoardDialog } from '../boards/delete-board-dialog';
 import { EditBoardDialog } from '../boards/edit-board-dialog';
 import { BoardDescription, NoBoardDescription } from './board-description';
 import { BoardDnd } from './board-dnd';
-import { CardQuery } from './board-card-item';
+import { BoardPeople, CardQuery } from './board-card-item';
 import { BoardError } from './board-error';
 import {
   PRIORITY_FILTERS,
@@ -39,6 +39,7 @@ import {
   useDeleteList,
   useMoveList,
 } from './queries';
+import { isShared } from '../boards/board-list';
 import { BOARDS_KEY, boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
@@ -433,63 +434,65 @@ export function BoardPage({ id }: { id: string }) {
         <output aria-live="polite" className="sr-only">
           {movedTo}
         </output>
-        <CardQuery value={query}>
-          <BoardDnd
-            boardId={id}
-            lists={lists}
-            // A collapsed list shows no card: one dropped on it goes last.
-            shown={(list) =>
-              collapsedLists.isCollapsed(list.id)
-                ? []
-                : visibleCards(list.cards, filter, added)
-            }
-            collapsedCount={(list) =>
-              collapsedLists.isCollapsed(list.id)
-                ? visibleCards(list.cards, filter, added).length
-                : null
-            }
-          >
-            {(columns) =>
-              columns.map(({ list, cards }, index) => (
-                <ListColumn
-                  key={list.id}
-                  boardId={id}
-                  list={list}
-                  cards={cards}
-                  collapsed={collapsedLists.isCollapsed(list.id)}
-                  count={visibleCards(list.cards, filter, added).length}
-                  onToggleCollapsed={() => toggleCollapsed(list.id)}
-                  composing={composing === list.id}
-                  onCompose={() => setComposing(list.id)}
-                  onCloseComposer={() => setComposing(null)}
-                  onCardAdded={(card) =>
-                    setAdded((current) => new Set(current).add(card.id))
-                  }
-                  cardHref={(card) => `/boards/${id}?card=${card}`}
-                  onOpenCard={openCard}
-                  actions={
-                    <ListActionsMenu
-                      title={list.title}
-                      color={list.color}
-                      index={index}
-                      first={index === 0}
-                      last={index === lists.length - 1}
-                      moving={moving}
-                      onColor={(color) => recolor(list.id, color)}
-                      onRename={(button) => {
-                        opener.current = button;
-                        setRenaming(list);
-                        setRenameOpen(true);
-                      }}
-                      onMove={(direction) => move(list.id, direction)}
-                      onDelete={(button) => remove(list, button)}
-                    />
-                  }
-                />
-              ))
-            }
-          </BoardDnd>
-        </CardQuery>
+        <BoardPeople value={isShared(data) ? (data.members ?? []) : []}>
+          <CardQuery value={query}>
+            <BoardDnd
+              boardId={id}
+              lists={lists}
+              // A collapsed list shows no card: one dropped on it goes last.
+              shown={(list) =>
+                collapsedLists.isCollapsed(list.id)
+                  ? []
+                  : visibleCards(list.cards, filter, added)
+              }
+              collapsedCount={(list) =>
+                collapsedLists.isCollapsed(list.id)
+                  ? visibleCards(list.cards, filter, added).length
+                  : null
+              }
+            >
+              {(columns) =>
+                columns.map(({ list, cards }, index) => (
+                  <ListColumn
+                    key={list.id}
+                    boardId={id}
+                    list={list}
+                    cards={cards}
+                    collapsed={collapsedLists.isCollapsed(list.id)}
+                    count={visibleCards(list.cards, filter, added).length}
+                    onToggleCollapsed={() => toggleCollapsed(list.id)}
+                    composing={composing === list.id}
+                    onCompose={() => setComposing(list.id)}
+                    onCloseComposer={() => setComposing(null)}
+                    onCardAdded={(card) =>
+                      setAdded((current) => new Set(current).add(card.id))
+                    }
+                    cardHref={(card) => `/boards/${id}?card=${card}`}
+                    onOpenCard={openCard}
+                    actions={
+                      <ListActionsMenu
+                        title={list.title}
+                        color={list.color}
+                        index={index}
+                        first={index === 0}
+                        last={index === lists.length - 1}
+                        moving={moving}
+                        onColor={(color) => recolor(list.id, color)}
+                        onRename={(button) => {
+                          opener.current = button;
+                          setRenaming(list);
+                          setRenameOpen(true);
+                        }}
+                        onMove={(direction) => move(list.id, direction)}
+                        onDelete={(button) => remove(list, button)}
+                      />
+                    }
+                  />
+                ))
+              }
+            </BoardDnd>
+          </CardQuery>
+        </BoardPeople>
         <NewListColumn
           buttonRef={addListButton}
           boardId={id}

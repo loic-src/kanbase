@@ -1,4 +1,5 @@
 import { COLORS } from '@kanbase/shared';
+import { personHue } from '../src/lib/colors';
 import {
   expect,
   test,
@@ -311,6 +312,29 @@ async function shareBoard(
   }
 }
 
+/** The people of the first cards of each list, by their place on the board. */
+const ASSIGNED = [[[0], [0, 1], [2]], [[1, 2], [0]], [[0]]];
+
+async function assignCards(request: APIRequestContext, id: string) {
+  const { members, lists } = (await (
+    await request.get(`/api/boards/${id}`)
+  ).json()) as {
+    members: { id: string }[];
+    lists: { cards: { id: string }[] }[];
+  };
+  // Colors come from ids, drawn at random: again until all three differ.
+  expect(new Set(members.map((m) => personHue(m.id))).size).toBe(3);
+  for (const [list, cards] of ASSIGNED.entries())
+    for (const [card, people] of cards.entries())
+      await ok(
+        request.patch(`/api/cards/${lists[list]!.cards[card]!.id}`, {
+          data: { assigneeIds: people.map((person) => members[person]!.id) },
+        }),
+      );
+}
+
+test.describe.configure({ retries: 15 });
+
 for (const locale of ['fr', 'en'] as const) {
   test(`the landing page's board, ${locale}`, async ({ browser }) => {
     const context = await browser.newContext({
@@ -331,6 +355,7 @@ for (const locale of ['fr', 'en'] as const) {
     await expect(page.getByRole('status')).toBeVisible();
     const id = await makeBoard(page.request, locale);
     await shareBoard(browser, page.request, id);
+    await assignCards(page.request, id);
     for (const [title, hue] of OTHER_BOARDS[locale])
       await ok(
         page.request.post('/api/boards', {

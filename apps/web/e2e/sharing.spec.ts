@@ -108,3 +108,30 @@ test('a declined invitation is over', async ({ page, browser }) => {
   await grace.reload();
   await expect(grace.getByText('Invitation no longer valid')).toBeVisible();
 });
+
+test('a card assigned to someone shows it to everyone', async ({
+  page,
+  browser,
+}) => {
+  const { boardId, cardId, grace } = await shareBoard(browser, page);
+  await grace.goto(`/boards/${boardId}`);
+  await page.goto(`/boards/${boardId}?card=${cardId}`);
+  const dialog = page.getByRole('dialog');
+  // Radix listens for clicks outside a moment after the modal has the focus.
+  await expect(dialog).toBeFocused();
+  await dialog.getByRole('button', { name: 'Assigned to' }).click();
+  // Both at once: the menu stays open.
+  const people = page.getByRole('menuitemcheckbox');
+  await expect(people).toHaveCount(2);
+  await people.nth(0).click();
+  await people.nth(1).click();
+  await expect(people.nth(1)).toBeChecked();
+
+  const card = (of: typeof page) =>
+    of.getByRole('listitem').filter({ hasText: 'Send the quote' }).last();
+  await expect(card(grace)).toContainText(/Assigned to .+ and .+/, {
+    timeout: 10_000,
+  });
+  await page.goto(`/boards/${boardId}`);
+  await expect(card(page)).toContainText(/Assigned to .+ and .+/);
+});

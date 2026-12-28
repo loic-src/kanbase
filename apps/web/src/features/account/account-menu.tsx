@@ -146,7 +146,11 @@ export function AccountMenu({
             aria-label={label}
             className="flex cursor-pointer rounded-full border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
-            <Avatar initials={initials(user)} className="size-9" />
+            <Avatar
+              personId={user.id}
+              initials={initials(user)}
+              className="size-9"
+            />
           </DropdownMenuTrigger>
         </WithTooltip>
       ) : (
@@ -154,7 +158,7 @@ export function AccountMenu({
           aria-label={label}
           className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent pr-1.5 pl-2 text-left text-sm/5 font-semibold text-ink hover:bg-column focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand data-[state=open]:bg-column"
         >
-          <Avatar initials={initials(user)} />
+          <Avatar personId={user.id} initials={initials(user)} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate">{name}</span>
             {name !== user.email && (

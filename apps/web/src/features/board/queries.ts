@@ -438,7 +438,7 @@ const allCards = (board: BoardDetail) => board.lists.flatMap((l) => l.cards);
 /** What a card change shown at once can touch: one click, nothing typed. */
 type CardChange = { id: string } & Pick<
   UpdateCardRequest,
-  'priority' | 'dueDate' | 'archived'
+  'assigneeIds' | 'priority' | 'dueDate' | 'archived'
 >;
 
 /** The board with some of a card's fields changed. */
@@ -455,8 +455,8 @@ function withCard(board: BoardDetail, { id, ...fields }: CardChange) {
 }
 
 /**
- * Changes a card's priority, due date or archived state, shown at once; a
- * failure puts back only those fields.
+ * Changes who a card is assigned to, its priority, due date or archived
+ * state, shown at once; a failure puts back only those fields.
  */
 export function useChangeCard(boardId: string) {
   return useOptimisticChange<CardChange, Card, CardChange>(
@@ -468,6 +468,7 @@ export function useChangeCard(boardId: string) {
       const card = allCards(board).find((card) => card.id === change.id);
       if (!card) return undefined;
       const old: CardChange = { id: card.id };
+      if ('assigneeIds' in change) old.assigneeIds = card.assigneeIds;
       if ('priority' in change) old.priority = card.priority;
       if ('dueDate' in change) old.dueDate = card.dueDate;
       if ('archived' in change) old.archived = card.archived;

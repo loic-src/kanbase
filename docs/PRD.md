@@ -110,6 +110,7 @@ A field opens in place; Enter adds the card and keeps the field open for the nex
 A card opens in a window over the board (a modal) with its own web address: the browser's Back button closes it, reloading the page opens it again, and the link can be shared. A link to a card that no longer exists opens the board and says so. In the modal you can change:
 
 - the **title**;
+- on a shared board, **who it is assigned to**: one or several of the people on it, whom anyone on the board can choose. Their initials show on the card. Someone who leaves the board is taken off its cards;
 - the **priority**: high, medium, low, or none (the default);
 - the **due date**, picked in a calendar; the card says "Today" or "Tomorrow" when it is that close, and shows it as overdue once the day has passed;
 - the **list**, including a list on another board;
@@ -206,7 +207,7 @@ Kanbase is available in **French and English**.
   - forgotten passwords: a link by email to choose a new one (#80), and the other devices signed out when the password changes (#81);
   - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed;
   - sharing boards: access for several people (#89), invitations by email (#90), boards kept up to date (#91), then the screens.
-  - assigning a card to people on its board: the API only, the screens come next.
+  - assigning a card to people on its board: the API (#98), then the screens.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.

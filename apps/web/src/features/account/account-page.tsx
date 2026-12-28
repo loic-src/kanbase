@@ -68,7 +68,7 @@ export function AccountPage() {
       <main className="flex-1 bg-dots px-6 pt-6 pb-10">
         <div className="max-w-160 rounded-lg border border-line bg-card text-ink">
           <div className="flex items-center gap-3 px-6 py-5 max-[480px]:px-4">
-            <Avatar initials={initials(user)} size="lg" />
+            <Avatar personId={user.id} initials={initials(user)} size="lg" />
             <div className="flex min-w-0 flex-col">
               {hasName && (
                 <strong className="truncate text-base/6 font-bold">
