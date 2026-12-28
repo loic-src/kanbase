@@ -2,10 +2,8 @@ import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
 /**
- * Design system kb-list__count: a small raised block holding a count, next
- * to a title (lists, My boards). Corners on the 4 px radius (the design
- * system draws 6 px, outside the radius scale). 1 px of top padding centers
- * the digits, which sit high in their line box.
+ * A count next to a title (lists, My boards, archives): a plain muted number,
+ * without a block around it, which looked like a button.
  */
 export function Count({
   children,
@@ -17,7 +15,7 @@ export function Count({
   return (
     <span
       className={cn(
-        'inline-flex h-5 min-w-[22px] shrink-0 items-center justify-center rounded-sm border border-edge bg-card px-1.5 pt-px text-xs/4 font-bold text-ink tabular-nums shadow-[0_1.5px_0_var(--edge)]',
+        'shrink-0 text-sm/5 font-semibold tracking-normal text-ink-muted tabular-nums',
         className,
       )}
     >

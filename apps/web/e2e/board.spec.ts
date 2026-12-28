@@ -91,7 +91,7 @@ test('opens a board from its tile and shows its lists and cards', async ({
     .getByRole('listitem')
     .filter({ hasText: 'Send the quote' });
   await expect(quote).toContainText('High');
-  await expect(quote).toContainText('Overdue · Jan 2, 2020');
+  await expect(quote).toContainText('Overdue: Jan 2, 2020');
   await expect(quote).toContainText('1/2');
   await expect(quote).toContainText('Has a description');
   await expect(todo).not.toContainText('Old idea');

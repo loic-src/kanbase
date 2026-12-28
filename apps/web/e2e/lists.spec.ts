@@ -52,6 +52,34 @@ test('adds cards one after the other, and a list', async ({ page }) => {
   await expect(name).toBeFocused();
 });
 
+test('a long list scrolls on its own, its last card in sight', async ({
+  page,
+}) => {
+  await signUp(page);
+  await openNewBoard(page);
+
+  const todo = list(page, 'To do');
+  await todo.getByRole('button', { name: 'Add a card' }).click();
+  const field = todo.getByRole('textbox', { name: 'Card title' });
+  for (let i = 1; i <= 14; i++) {
+    await field.fill(`Card ${i}`);
+    await field.press('Enter');
+    await expect(todo.getByRole('listitem')).toHaveCount(i);
+  }
+  await expect(todo.getByRole('link', { name: 'Card 14' })).toBeInViewport();
+  await expect(
+    todo.getByRole('link', { name: 'Card 1', exact: true }),
+  ).not.toBeInViewport();
+  await field.press('Escape');
+
+  await todo.getByRole('list').evaluate((cards) => cards.scrollTo(0, 0));
+  await expect(
+    todo.getByRole('button', { name: 'Add a card' }),
+  ).toBeInViewport();
+  await expect(todo.getByRole('heading', { name: 'To do' })).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('renames, moves and deletes lists', async ({ page }) => {
   await signUp(page);
   await openNewBoard(page);

@@ -96,8 +96,9 @@ describe('BoardCardItem', () => {
 
   it('flags a past due date as overdue', () => {
     show({ dueDate: '2026-12-02T10:00:00.000Z' });
-    const overdue = screen.getByText('Overdue · Dec 2');
-    expect(overdue.closest('.text-danger')).not.toBeNull();
+    expect(text()).toContain('Overdue: Dec 2');
+    expect(screen.getByText('Overdue:').className).toContain('sr-only');
+    expect(screen.getByText('Dec 2').closest('.text-danger')).not.toBeNull();
   });
 
   it('turns overdue at midnight on a page left open', () => {
@@ -109,12 +110,16 @@ describe('BoardCardItem', () => {
     act(() => {
       vi.advanceTimersByTime(3 * 60_000);
     });
-    expect(text()).toContain('Overdue · Dec 9');
+    expect(text()).toContain('Overdue: Dec 9');
   });
 
-  it('adds the year when it is not this one', () => {
-    show({ dueDate: '2027-01-03T10:00:00.000Z' });
-    expect(text()).toContain('Jan 3, 2027');
+  it.each([
+    ['2027-02-19', 'Feb 19'],
+    ['2027-08-19', 'Aug 19, 2027'],
+    ['2025-12-20', 'Dec 20, 2025'],
+  ])('adds the year only to a date far away: %s', (day, shown) => {
+    show({ dueDate: `${day}T12:00:00.000Z` });
+    expect(screen.getByText(shown)).toBeTruthy();
   });
 
   it('counts the checklist items done', () => {
@@ -149,7 +154,7 @@ describe('BoardCardItem', () => {
   it('speaks French too', () => {
     show({ priority: 'HIGH', dueDate: '2026-12-02T10:00:00.000Z' }, 'fr');
     expect(screen.getByText('Haute')).toBeTruthy();
-    expect(text()).toContain('En retard · 2 déc.');
+    expect(text()).toContain('En retard : 2 déc.');
   });
 });
 

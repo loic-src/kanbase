@@ -66,6 +66,13 @@ describe('ListColumn', () => {
     expect(region.style.getPropertyValue('--list-color')).toBe('var(--list-5)');
   });
 
+  it('says where to drop a card while it has none', () => {
+    const { rerender } = renderIntl(column([]));
+    expect(screen.getByText('Drop a card here')).toBeTruthy();
+    rerender(column());
+    expect(screen.queryByText('Drop a card here')).toBeNull();
+  });
+
   describe('collapsing', () => {
     const collapsible = (collapsed: boolean, onToggle = vi.fn()) => {
       renderIntl(
