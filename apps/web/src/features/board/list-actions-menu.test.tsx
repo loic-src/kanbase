@@ -15,11 +15,13 @@ function setup(
     onMove: vi.fn(),
     onDelete: vi.fn(),
     onColor: vi.fn(),
+    onDone: vi.fn(),
   };
   renderIntl(
     <ListActionsMenu
       title="In progress"
       color="RED"
+      done={false}
       index={1}
       first={props.first ?? false}
       last={props.last ?? false}
@@ -39,11 +41,12 @@ const disabled = (name: string | RegExp) =>
   item(name).getAttribute('aria-disabled');
 
 describe('ListActionsMenu', () => {
-  it('offers rename, color, move left or right, delete', () => {
+  it('offers rename, color, status, move left or right, delete', () => {
     setup();
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Rename…',
       'ColorRed',
+      'StatusNot done',
       'Move left',
       'Move right',
       'Delete list',
@@ -132,6 +135,31 @@ describe('ListActionsMenu', () => {
       fireEvent.click(color('Blue'));
       expect(onColor).toHaveBeenCalledWith('BLUE');
       expect(line()).toBeTruthy();
+    });
+  });
+  describe('status', () => {
+    const line = () => item(/^Status/);
+    const status = (name: string) =>
+      screen.getByRole('menuitemradio', { name });
+
+    it('opens its own step: back, then the two choices, the current one checked and focused', () => {
+      setup();
+      fireEvent.click(line());
+      expect(
+        screen.getAllByRole('menuitemradio').map((c) => c.textContent),
+      ).toEqual(['Not done', 'Done']);
+      expect(status('Not done').getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(status('Not done'));
+      fireEvent.click(item('Back'));
+      expect(document.activeElement).toBe(line());
+    });
+
+    it('chooses a status and stays open, back on the main step', () => {
+      const { onDone } = setup();
+      fireEvent.click(line());
+      fireEvent.click(status('Done'));
+      expect(onDone).toHaveBeenCalledWith(true);
+      expect(document.activeElement).toBe(line());
     });
   });
 });

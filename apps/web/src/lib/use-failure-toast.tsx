@@ -26,6 +26,7 @@ export type FailureId =
   | 'listRename'
   | 'listMove'
   | 'listColor'
+  | 'listStatus'
   | 'listDelete'
   | 'boardCreate'
   | 'boardEdit'
