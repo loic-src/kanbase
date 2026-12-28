@@ -9,9 +9,9 @@ import { useMe } from '../auth/session';
 import { useSendLink } from './use-send-link';
 
 /**
- * Above the signed-in pages until the user's address is confirmed. Nothing
- * waits for it. Asks again when the tab comes back: the link is often opened
- * in another one.
+ * A thin line above the signed-in pages until the user's address is
+ * confirmed. Nothing waits for it. Asks again when the tab comes back: the
+ * link is often opened in another one.
  */
 export function ConfirmEmailBanner() {
   const t = useTranslations();
@@ -26,9 +26,9 @@ export function ConfirmEmailBanner() {
   return (
     <section
       aria-label={t('ConfirmEmail.title')}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-brand-text/35 bg-brand-text/10 px-6 py-1.5 text-sm/5 text-ink max-[480px]:px-4"
+      className="flex flex-wrap items-center gap-x-4 border-b border-line bg-card px-6 py-1 text-[13px]/5 text-ink-muted max-[480px]:px-4 xl:justify-center"
     >
-      <p className="flex min-w-0 flex-1 basis-64 items-start gap-2 py-1">
+      <p className="flex min-w-0 items-start gap-2 py-1">
         <Mail
           aria-hidden
           strokeWidth={1.75}
@@ -38,26 +38,25 @@ export function ConfirmEmailBanner() {
           {t.rich('ConfirmEmail.text', {
             address: email,
             email: (chunks) => (
-              <strong className="font-semibold">{chunks}</strong>
+              <strong className="font-semibold text-ink">{chunks}</strong>
             ),
           })}
         </span>
       </p>
-      <div className="flex items-center gap-1.5 max-[480px]:ml-6">
-        <Button size="sm" busy={sending} onClick={() => send(email)}>
+      <div className="flex items-center gap-2 max-xl:ml-6">
+        <Button variant="link" busy={sending} onClick={() => send(email)}>
           {t('ConfirmEmail.send')}
         </Button>
         {pathname !== '/account' && (
-          <Link
-            href="/account"
-            className={buttonVariants({
-              variant: 'ghost',
-              size: 'sm',
-              className: 'not-disabled:hover:bg-brand-text/15',
-            })}
-          >
-            {t('ConfirmEmail.change')}
-          </Link>
+          <>
+            <span aria-hidden>·</span>
+            <Link
+              href="/account"
+              className={buttonVariants({ variant: 'link' })}
+            >
+              {t('ConfirmEmail.change')}
+            </Link>
+          </>
         )}
       </div>
     </section>

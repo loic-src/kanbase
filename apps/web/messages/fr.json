@@ -157,9 +157,9 @@
   },
   "ConfirmEmail": {
     "title": "Confirmez votre email",
-    "text": "Confirmez votre adresse : <email>{address}</email>",
+    "text": "Ouvrez le lien envoyé à <email>{address}</email> pour confirmer votre adresse",
     "send": "Renvoyer le lien",
-    "change": "Modifier l’adresse",
+    "change": "Modifier",
     "sent": "Un lien a été envoyé à {email}.",
     "gone": "{email} n’attend plus de confirmation : aucun lien n’a été envoyé.",
     "taken": "Un compte existe déjà avec {email} : le changement est annulé."

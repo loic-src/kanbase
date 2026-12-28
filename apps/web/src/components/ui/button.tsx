@@ -25,6 +25,8 @@ const variants = cva(
           'border-edge-strong bg-card shadow-raised transition-[translate,box-shadow] duration-120 not-disabled:hover:bg-column not-disabled:active:translate-y-0.5 not-disabled:active:shadow-pressed',
         ghost:
           'text-ink-muted not-disabled:hover:bg-column not-disabled:hover:text-ink',
+        // A side action after a sentence: reads as a link, still 28 px high.
+        link: 'text-brand-text underline decoration-brand-text/40 underline-offset-3 not-disabled:hover:decoration-current',
         danger: 'border-danger text-danger',
         'danger-solid':
           'bg-danger text-card not-disabled:hover:brightness-[0.94]',
@@ -36,7 +38,10 @@ const variants = cva(
       },
       icon: { true: 'w-9 px-0', false: '' },
     },
-    compoundVariants: [{ size: 'sm', icon: true, className: 'w-7' }],
+    compoundVariants: [
+      { size: 'sm', icon: true, className: 'w-7' },
+      { variant: 'link', className: 'h-7 px-0 text-[13px]' },
+    ],
     defaultVariants: { variant: 'secondary', size: 'md', icon: false },
   },
 );

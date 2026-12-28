@@ -157,7 +157,7 @@
   },
   "ConfirmEmail": {
     "title": "Confirm your email",
-    "text": "Confirm your address: <email>{address}</email>",
+    "text": "Open the link sent to <email>{address}</email> to confirm your address",
     "send": "Send the link again",
     "change": "Change it",
     "sent": "A link was sent to {email}.",
