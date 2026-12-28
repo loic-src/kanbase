@@ -113,6 +113,28 @@ describe('Board members (e2e)', () => {
     ]);
   });
 
+  it('someone removed is no longer assigned to its cards, only to those elsewhere', async () => {
+    const other = await createBoard(ada, 'Other');
+    await shareBoard(app, other.id, 'grace@example.com');
+    for (const { lists } of [board, other]) {
+      const card = await ada
+        .post('/cards')
+        .send({ listId: lists[0].id, title: 'Card' })
+        .expect(201);
+      await ada
+        .patch(`/cards/${card.body.id}`)
+        .send({ assigneeIds: [id.ada, id.grace], archived: true })
+        .expect(200);
+    }
+
+    await ada.delete(path(id.grace)).expect(204);
+
+    const assigned = async (boardId: string) =>
+      (await getBoard(ada, boardId)).lists[0].cards[0].assigneeIds;
+    expect(await assigned(board.id)).toEqual([id.ada]);
+    expect(await assigned(other.id)).toEqual([id.ada, id.grace].sort());
+  });
+
   it('an editor leaves; leaving again answers 404', async () => {
     await grace.delete(path(id.grace)).expect(204);
     await grace.delete(path(id.grace)).expect(404);

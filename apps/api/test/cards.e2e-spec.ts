@@ -10,6 +10,7 @@ import {
   BoardDetailBody,
   createBoard,
   getBoard,
+  shareBoard,
   UNKNOWN_ID,
 } from './support/fixtures.js';
 
@@ -105,6 +106,7 @@ describe('Cards (e2e)', () => {
         dueDate: null,
         position: 2,
         archived: false,
+        assigneeIds: [],
       });
       expect(await cardTitles(0)).toEqual(['First', 'Second']);
     });
@@ -275,6 +277,76 @@ describe('Cards (e2e)', () => {
         .send({ archived: false })
         .expect(200);
       expect(restored.body.archived).toBe(false);
+    });
+
+    describe('assignees', () => {
+      let adaId: string;
+      let graceId: string;
+      let cardId: string;
+
+      const assign = (assigneeIds: unknown, agent = ada) =>
+        agent.patch(`/cards/${cardId}`).send({ assigneeIds });
+      const assigned = async (id = board.id) =>
+        (await getBoard(ada, id)).lists[0].cards[0].assigneeIds;
+
+      beforeEach(async () => {
+        adaId = (await ada.get('/auth/me').expect(200)).body.id;
+        graceId = await shareBoard(app, board.id, 'grace@example.com');
+        cardId = (await createCard(todoId, 'Card')).id;
+      });
+
+      it('an editor assigns people, the owner included, then changes and clears them', async () => {
+        const both = [adaId, graceId].sort();
+        const res = await assign([graceId, adaId], grace).expect(200);
+        expect(res.body.assigneeIds).toEqual(both);
+        expect(await assigned()).toEqual(both);
+
+        // Another change leaves them alone.
+        await ada.patch(`/cards/${cardId}`).send({ title: 'New' }).expect(200);
+        expect(await assigned()).toEqual(both);
+
+        await assign([graceId]).expect(200);
+        expect(await assigned()).toEqual([graceId]);
+        await assign([]).expect(200);
+        expect(await assigned()).toEqual([]);
+      });
+
+      it('refuses someone who is not on the board, and changes nothing', async () => {
+        await signUp(app, 'eve@example.com');
+        const elsewhere = await createBoard(ada, 'Elsewhere');
+        const eveId = await shareBoard(app, elsewhere.id, 'eve@example.com');
+        await assign([graceId]).expect(200);
+
+        for (const id of [eveId, UNKNOWN_ID])
+          await ada
+            .patch(`/cards/${cardId}`)
+            .send({ title: 'New', assigneeIds: [adaId, id] })
+            .expect(400);
+
+        expect(await assigned()).toEqual([graceId]);
+        expect(await cardTitles(0)).toEqual(['Card']);
+      });
+
+      it.each([
+        ['null', () => null],
+        ['an id that is not one', () => ['x']],
+        ['the same person twice', () => [graceId, graceId]],
+      ])('refuses %s', async (_label, ids) => {
+        await assign(ids()).expect(400);
+      });
+
+      it('a card moved to another board keeps only the people who are on it', async () => {
+        const other = await createBoard(ada, 'Other');
+        await assign([adaId, graceId]).expect(200);
+
+        const moved = await ada
+          .patch(`/cards/${cardId}`)
+          .send({ listId: other.lists[0].id })
+          .expect(200);
+
+        expect(moved.body.assigneeIds).toEqual([adaId]);
+        expect(await assigned(other.id)).toEqual([adaId]);
+      });
     });
 
     it("cannot move a card to another user's list", async () => {

@@ -40,7 +40,7 @@ Everything is TypeScript, from the database schema to the interface.
 
 ## Data model
 
-Five PostgreSQL tables, each a level of the hierarchy, two for the people who share a board or are invited to it, and two for the other links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
+Five PostgreSQL tables, each a level of the hierarchy, two for the people who share a board or are invited to it, one for those a card is assigned to, and two for the other links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
 
 | Table | Main fields | Contains |
 | --- | --- | --- |
@@ -51,10 +51,13 @@ Five PostgreSQL tables, each a level of the hierarchy, two for the people who sh
 | List | title, position, color | cards |
 | Card | title, description (rich text, optional), priority (optional), due date, position, archived | checklist items |
 | ChecklistItem | text, done, position | — |
+| CardAssignee | card, person it is assigned to; one row per person | — |
 | PasswordResetToken | hash of the token, expiry date; at most one per user | — |
 | EmailConfirmation | address to confirm, hash of the token, expiry date; at most one per user | — |
 
 **Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. They join through an invitation (see [Security](#security)).
+
+**Who a card is assigned to.** Any number of the people on its board, the owner included. The client sends the whole list, which replaces the previous one; someone who is not on the board is refused. Leaving a board, or being removed from it, takes a person off its cards, and a card moved to another board keeps only the people who are on that one too.
 
 **Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Adding or placing an item first locks what holds it (a card's list, for instance), so two items added at the same moment never share a position. Moving a card to another list changes its list and its position in the same request.
 
@@ -104,7 +107,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `GET` | `/boards/:id/version` | member | the board's version alone, to know whether the one shown is up to date |
 | `DELETE` | `/boards/:id` | owner | deletes the board and everything in it |
 | `GET` | `/boards/:id/members` | member | the owner, then the editors as they joined: name, email, role |
-| `DELETE` | `/boards/:id/members/:userId` | member | the owner removes an editor, or an editor leaves; what they created stays |
+| `DELETE` | `/boards/:id/members/:userId` | member | the owner removes an editor, or an editor leaves; what they created stays, but its cards are no longer assigned to them |
 | `GET` | `/boards/:id/invitations` | owner | invitations not accepted yet, expired ones included |
 | `POST` | `/boards/:id/invitations` | owner, limited | emails an invitation; the owner must have confirmed their own address |
 | `POST` | `/boards/:id/invitations/:invitationId/resend` | owner, limited | sends a new link, valid for 7 more days, which replaces the previous one |
@@ -118,7 +121,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `PATCH` | `/lists/:id` | member | renames, moves or recolors a list |
 | `DELETE` | `/lists/:id` | member | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
 | `POST` | `/cards` | member | creates a card in a list |
-| `PATCH` | `/cards/:id` | member | edits, moves (list and position) or archives a card |
+| `PATCH` | `/cards/:id` | member | edits, moves (list and position), assigns or archives a card |
 | `DELETE` | `/cards/:id` | member | deletes the card |
 | `POST` | `/cards/:cardId/checklist` | member | adds a checklist item, unchecked, at the end |
 | `PATCH` | `/checklist/:id` | member | checks, renames or moves an item |

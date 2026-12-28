@@ -28,7 +28,7 @@ export class MembersService {
 
   /**
    * The owner removes an editor, or an editor leaves. What they created stays
-   * on the board.
+   * on the board; the cards they were assigned to no longer are.
    */
   async remove(
     userId: string,
@@ -53,6 +53,9 @@ export class MembersService {
         where: { id: memberId },
       });
       await tx.boardInvitation.deleteMany({ where: { boardId, email } });
+      await tx.cardAssignee.deleteMany({
+        where: { userId: memberId, card: { list: { boardId } } },
+      });
     });
   }
 }

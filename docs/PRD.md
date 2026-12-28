@@ -206,6 +206,7 @@ Kanbase is available in **French and English**.
   - forgotten passwords: a link by email to choose a new one (#80), and the other devices signed out when the password changes (#81);
   - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed;
   - sharing boards: access for several people (#89), invitations by email (#90), boards kept up to date (#91), then the screens.
+  - assigning a card to people on its board: the API only, the screens come next.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.

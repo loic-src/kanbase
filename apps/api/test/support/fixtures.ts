@@ -16,6 +16,7 @@ export interface BoardDetailBody {
       id: string;
       title: string;
       position: number;
+      assigneeIds: string[];
       checklist: Array<{ id: string; text: string; position: number }>;
     }>;
   }>;

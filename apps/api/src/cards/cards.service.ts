@@ -1,10 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { accessibleBy, changeInBoards } from '../boards/board-access.js';
 import { positionAfter } from '../common/position.js';
 import { makeRoom } from '../common/siblings.js';
-import { type Card, Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { ListsService } from '../lists/lists.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { cardAssignees, withAssigneeIds } from './card-assignees.js';
 import { CreateCardDto, UpdateCardDto } from './dto/card.dto.js';
 
 @Injectable()
@@ -14,10 +19,7 @@ export class CardsService {
     private readonly lists: ListsService,
   ) {}
 
-  create(
-    userId: string,
-    { listId, title, position }: CreateCardDto,
-  ): Promise<Card> {
+  create(userId: string, { listId, title, position }: CreateCardDto) {
     return changeInBoards(
       this.prisma,
       async (db) => [await this.lists.boardOf(userId, listId, db)],
@@ -31,13 +33,13 @@ export class CardsService {
         });
         if (position !== undefined)
           await makeRoom(tx, 'card', listId, position);
-        return tx.card.findUniqueOrThrow({ where: { id } });
+        return this.read(tx, id);
       },
     );
   }
 
-  update(userId: string, id: string, request: UpdateCardDto): Promise<Card> {
-    const { dueDate, description, ...data } = request;
+  update(userId: string, id: string, request: UpdateCardDto) {
+    const { dueDate, description, assigneeIds, ...data } = request;
     const target = data.listId;
     return changeInBoards(
       this.prisma,
@@ -70,9 +72,11 @@ export class CardsService {
             }),
           },
         });
+        if (assigneeIds || target)
+          await this.assign(tx, id, listId, assigneeIds);
         if (position !== undefined)
           await makeRoom(tx, 'card', listId, position);
-        return tx.card.findUniqueOrThrow({ where: { id } });
+        return this.read(tx, id);
       },
     );
   }
@@ -100,6 +104,50 @@ export class CardsService {
     });
     if (!card) throw new NotFoundException('Card not found');
     return card.list.boardId;
+  }
+
+  private async read(tx: Prisma.TransactionClient, id: string) {
+    return withAssigneeIds(
+      await tx.card.findUniqueOrThrow({
+        where: { id },
+        include: cardAssignees,
+      }),
+    );
+  }
+
+  /**
+   * Replaces the people a card is assigned to, 400 if one is not on the board
+   * of this list; without new ones, takes off those who are not on it.
+   */
+  private async assign(
+    tx: Prisma.TransactionClient,
+    cardId: string,
+    listId: string,
+    ids?: string[],
+  ): Promise<void> {
+    const onBoard = {
+      OR: [
+        { boards: { some: { lists: { some: { id: listId } } } } },
+        {
+          memberships: { some: { board: { lists: { some: { id: listId } } } } },
+        },
+      ],
+    } satisfies Prisma.UserWhereInput;
+    if (!ids) {
+      await tx.cardAssignee.deleteMany({
+        where: { cardId, user: { NOT: onBoard } },
+      });
+      return;
+    }
+    const known = await tx.user.count({
+      where: { id: { in: ids }, ...onBoard },
+    });
+    if (known < ids.length)
+      throw new BadRequestException('assigneeIds must all be on the board');
+    await tx.cardAssignee.deleteMany({ where: { cardId } });
+    await tx.cardAssignee.createMany({
+      data: ids.map((userId) => ({ cardId, userId })),
+    });
   }
 
   private async positionAtEnd(

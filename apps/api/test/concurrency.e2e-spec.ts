@@ -1,11 +1,18 @@
 import { INestApplication } from '@nestjs/common';
 import TestAgent from 'supertest/lib/agent.js';
 import { App } from 'supertest/types.js';
+import { lockUser } from '../src/auth/lock-user.js';
 import { CardsService } from '../src/cards/cards.service.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './support/app.js';
 import { signUp } from './support/auth.js';
 import { resetDb } from './support/db.js';
-import { BoardDetailBody, createBoard, getBoard } from './support/fixtures.js';
+import {
+  BoardDetailBody,
+  createBoard,
+  getBoard,
+  shareBoard,
+} from './support/fixtures.js';
 
 /** Two tabs, or a phone and a computer, on the same board. */
 describe('Requests crossing each other (e2e)', () => {
@@ -58,6 +65,23 @@ describe('Requests crossing each other (e2e)', () => {
       expect(statuses.filter((s) => s !== 204 && s !== 404)).toEqual([]);
     },
   );
+
+  it('a card is assigned to someone whose account is locked meanwhile', async () => {
+    await signUp(app, 'grace@example.com');
+    const graceId = await shareBoard(app, board.id, 'grace@example.com');
+    const { id } = await addCard('a');
+
+    // As when Grace opens her invitation: her account, then the board. Waiting
+    // for her account with the board locked would block both requests.
+    await app.get(PrismaService).$transaction(async (tx) => {
+      await lockUser(tx, graceId);
+      await ada
+        .patch(`/cards/${id}`)
+        .send({ assigneeIds: [graceId] })
+        .timeout(3000)
+        .expect(200);
+    });
+  });
 
   it('adding to a list being deleted works or answers 404', async () => {
     const answers = await Promise.all([

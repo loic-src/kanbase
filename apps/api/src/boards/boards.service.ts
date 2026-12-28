@@ -13,6 +13,7 @@ import {
   type Locale,
 } from '@kanbase/shared';
 import type { Prisma } from '../generated/prisma/client.js';
+import { cardAssignees, withAssigneeIds } from '../cards/card-assignees.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { accessibleBy, changeInBoards } from './board-access.js';
 import { boardMembers, membersOf } from './board-members.js';
@@ -121,7 +122,10 @@ export class BoardsService {
           include: {
             cards: {
               orderBy: byPosition,
-              include: { checklist: { orderBy: byPosition } },
+              include: {
+                checklist: { orderBy: byPosition },
+                ...cardAssignees,
+              },
             },
           },
         },
@@ -131,6 +135,10 @@ export class BoardsService {
     const { _count, ...detail } = board;
     return {
       ...asSeenBy(detail, userId),
+      lists: detail.lists.map((list) => ({
+        ...list,
+        cards: list.cards.map(withAssigneeIds),
+      })),
       live: detail.members.length + _count.invitations > 0,
     };
   }
