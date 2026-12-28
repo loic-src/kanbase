@@ -310,6 +310,20 @@ export function BoardPage({ id }: { id: string }) {
       },
     );
   };
+  const setDone = (listId: string, done: boolean) => {
+    const current = queryClient
+      .getQueryData<BoardDetail>(boardKey(id))
+      ?.lists.find((list) => list.id === listId);
+    if (!current || (current.done ?? false) === done) return;
+    changeList.mutateAsync({ id: listId, done }).then(
+      () => clear('listStatus'),
+      (reason: unknown) => {
+        if (isTechnicalError(reason))
+          fail('listStatus', () => setDone(listId, done));
+        else clear('listStatus');
+      },
+    );
+  };
   // An empty list goes at once; one with cards asks first. Returns
   // whether a dialog opened (it takes the focus from the menu).
   const remove = (list: DeletedList, button: HTMLButtonElement) => {
@@ -484,11 +498,13 @@ export function BoardPage({ id }: { id: string }) {
                       <ListActionsMenu
                         title={list.title}
                         color={list.color}
+                        done={list.done ?? false}
                         index={index}
                         first={index === 0}
                         last={index === lists.length - 1}
                         moving={moving}
                         onColor={(color) => recolor(list.id, color)}
+                        onDone={(done) => setDone(list.id, done)}
                         onRename={(button) => {
                           opener.current = button;
                           setRenaming(list);

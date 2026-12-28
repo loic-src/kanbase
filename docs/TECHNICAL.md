@@ -48,7 +48,7 @@ Five PostgreSQL tables, each a level of the hierarchy, two for the people who sh
 | Board | title, description (optional plain text), color, creation date, version (raised by every change) | lists |
 | BoardMember | board, user, date they joined; one row per editor | — |
 | BoardInvitation | board, address invited, hash of the token, expiry date, editor who joined with it (empty until then); at most one per board and address | — |
-| List | title, position, color | cards |
+| List | title, position, color, whether it is done | cards |
 | Card | title, description (rich text, optional), priority (optional), due date, position, archived | checklist items |
 | ChecklistItem | text, done, position | — |
 | CardAssignee | card, person it is assigned to; one row per person | — |
@@ -58,6 +58,8 @@ Five PostgreSQL tables, each a level of the hierarchy, two for the people who sh
 **Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. They join through an invitation (see [Security](#security)).
 
 **Who a card is assigned to.** Any number of the people on its board, the owner included. The client sends the whole list, which replaces the previous one; someone who is not on the board is refused. Leaving a board, or being removed from it, takes a person off its cards, and a card moved to another board keeps only the people who are on that one too.
+
+**Which cards are finished.** The list says it, not the card: every card in a list marked as done is finished, and taking it out reopens it. Several lists of a board can be done. A new board's last list ("Done") is; any other list starts as not done, and renaming a list changes nothing.
 
 **Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Adding or placing an item first locks what holds it (a card's list, for instance), so two items added at the same moment never share a position. Moving a card to another list changes its list and its position in the same request.
 
@@ -118,7 +120,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/invitations/link/accept` | signed in | joins the board, and confirms one's address |
 | `POST` | `/invitations/link/decline` | public | declines, given the link's token |
 | `POST` | `/lists` | member | creates a list in a board |
-| `PATCH` | `/lists/:id` | member | renames, moves or recolors a list |
+| `PATCH` | `/lists/:id` | member | renames, moves or recolors a list, or says whether it is done |
 | `DELETE` | `/lists/:id` | member | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
 | `POST` | `/cards` | member | creates a card in a list |
 | `PATCH` | `/cards/:id` | member | edits, moves (list and position), assigns or archives a card |

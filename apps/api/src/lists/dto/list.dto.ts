@@ -1,10 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type {
   Color,
   CreateListRequest,
   UpdateListRequest,
 } from '@kanbase/shared';
-import { IsUUID } from 'class-validator';
+import { IsBoolean, IsUUID } from 'class-validator';
 import { ColorField } from '../../common/color-field.decorator.js';
 import { Omittable } from '../../common/omittable.decorator.js';
 import { PositionField } from '../../common/position-field.decorator.js';
@@ -35,4 +35,9 @@ export class UpdateListDto implements UpdateListRequest {
 
   @ColorField()
   color?: Color;
+
+  @ApiPropertyOptional({ description: 'Whether its cards are finished.' })
+  @Omittable()
+  @IsBoolean()
+  done?: boolean;
 }

@@ -745,6 +745,21 @@ describe('BoardPage', () => {
       ).toEqual(['To do', 'In progress', 'Done']);
     });
 
+    it('reports a failed status change in a toast', async () => {
+      await showBoard();
+      answer({
+        '/auth/me': user,
+        '/boards/b1': board,
+        'PATCH /lists/l2': new TypeError('Failed to fetch'),
+      });
+      listMenu('In progress');
+      fireEvent.click(screen.getByRole('menuitem', { name: /^Status/ }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'Done' }));
+      expect(
+        await screen.findByText('The list’s status couldn’t be changed.'),
+      ).toBeTruthy();
+    });
+
     describe('color', () => {
       const pick = (name: string) => {
         fireEvent.click(screen.getByRole('menuitem', { name: /^Color/ }));

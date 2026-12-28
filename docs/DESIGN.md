@@ -41,11 +41,11 @@ Thin relief outlines are derived from `ink` (13 % and 22 %), and a card's neutra
 | `brand-text` | turquoise text (links, a completed checklist count): darker in light, the logo's turquoise in dark |
 | `accent-orange` | movement: the card or list being dragged and the place where it will land |
 | `on-accent` | text on orange, dark in both themes |
-| `due-soon` | the due date of a card due today or tomorrow: the same orange as the "Medium" badge's text, kept apart so that one can change without the other |
+| `due-soon` | the due date of a card due today or tomorrow, unless its list is done: the same orange as the "Medium" badge's text, kept apart so that one can change without the other |
 
 Red is not an interface color: it appears only diluted, in the "High" priority badge.
 
-**`danger`**: an overdue date, deletion, errors. Never decoration, and not to be confused with the pale "High" priority badge.
+**`danger`**: an overdue date (unless the card's list is done), deletion, errors. Never decoration, and not to be confused with the pale "High" priority badge.
 
 **Board and list palette**: eight hues (turquoise, red, orange, violet, blue, green, pink, gray; their order and default rules are in the [PRD](PRD.md#product-rules)). Each exists in two strengths:
 
@@ -153,8 +153,9 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 **List.** A column of the board: `column` background, thin outline, 288 px wide, `radius-lg` corners, on the dot grid.
 
-- **Header**: a band in the list's color, from edge to edge, the same as on the board tiles (mixed with `card`, fine diagonal hatching); below it the background stays neutral, so the cards stand out. It holds a chevron that collapses the list, a slab in the list's color (16 × 12 px, the middle slab of the logo seen in perspective, its thick edge the same color darkened by about a quarter), the title (800), the number of cards shown as a plain muted number, and a "…" menu: Rename…, Color, Move left, Move right, Delete list.
+- **Header**: a band in the list's color, from edge to edge, the same as on the board tiles (mixed with `card`, fine diagonal hatching); below it the background stays neutral, so the cards stand out. It holds a chevron that collapses the list, a slab in the list's color (16 × 12 px, the middle slab of the logo seen in perspective, its thick edge the same color darkened by about a quarter), the title (800), the number of cards shown as a plain muted number, and a "…" menu: Rename…, Color, Status, Move left, Move right, Delete list.
 - **Cards** stacked 8 px apart. A long list scrolls on its own; its header and "Add a card" stay visible, and a card just added is scrolled into view.
+- **Status**, in the "…" menu, says whether the list's cards are finished: "Not done" or "Done". Like Color, the line shows the current value and opens a step of the menu with the two choices, the current one checked; choosing applies it at once and returns to the menu. Nothing marks a done list on the board; only its cards' dates change.
 - **Empty**, a list shows a dashed area, tinted with its color: "Drop a card here".
 - **Add a card** at the bottom; on hover, a `card` background whatever the list's color.
 - **New list**: after the last list, a dashed column holding "Add a list".
@@ -169,7 +170,7 @@ Everything has its place, the same on every card, so that a list can be scanned:
 
 - **Priority**: its badge, above the title. Screen readers hear the title first.
 - **Title**: at most two lines, then cut; whole while searching, since the match may be in what was cut.
-- **Details**, in this order and only when they exist: the due date with a calendar icon ("Dec 24"), "Today" or "Tomorrow" in `due-soon` when it is that close, or, once passed, in `danger` with a clock (screen readers also hear "Overdue"); the year only on a date of another year more than six months away; the checklist progress, a small ring that fills, then a check on `brand` once complete, with its count ("3/5"); an icon when the card has a description.
+- **Details**, in this order and only when they exist: the due date with a calendar icon ("Dec 24"), "Today" or "Tomorrow" in `due-soon` when it is that close, or, once passed, in `danger` with a clock (screen readers also hear "Overdue"); in a list that is done, always the plain date with the calendar icon, in muted gray; the year only on a date of another year more than six months away; the checklist progress, a small ring that fills, then a check on `brand` once complete, with its count ("3/5"); an icon when the card has a description.
 - **Who it is assigned to**, on a shared board only: their avatars (24 px, ringed in `card`) at the right end of the details. Without a date or a checklist there is no details line: they go at the end of the title, with the description's icon. Two at most, then "+2"; screen readers get every name. When the details already fill the line, the avatars go below it.
 - **Filter match**: when the searched text is in the description, two lines of it show under the title, starting a few words before the match, highlighted in a light orange.
 - **Dragging**: the lifted card gets a 2 px orange outline, lifts by 5 px, tilts by 2° and casts a wider shadow; its landing place is a dashed orange outline the size of the card. From the keyboard: Space to pick up, arrows to move, Space to drop, Escape to cancel.

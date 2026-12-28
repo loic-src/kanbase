@@ -12,6 +12,7 @@ export interface BoardDetailBody {
     title: string;
     position: number;
     color: string;
+    done: boolean;
     cards: Array<{
       id: string;
       title: string;

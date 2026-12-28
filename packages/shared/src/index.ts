@@ -148,6 +148,8 @@ export interface List {
   title: string;
   position: number;
   color: Color;
+  /** Its cards are finished; missing from an API not updated yet. */
+  done?: boolean;
 }
 
 export interface Card {
@@ -294,7 +296,7 @@ export interface CreateListRequest {
   color?: Color;
 }
 export type UpdateListRequest = Partial<
-  Pick<List, 'title' | 'position' | 'color'>
+  Pick<List, 'title' | 'position' | 'color' | 'done'>
 >;
 
 export interface CreateCardRequest {

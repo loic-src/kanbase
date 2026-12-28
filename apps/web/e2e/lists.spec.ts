@@ -171,6 +171,47 @@ test('a list keeps the color chosen in its menu when it moves', async ({
   await expect(list(page, 'Done')).toHaveAttribute('style', /--list-3/);
 });
 
+test('a list marked as done no longer flags its overdue cards', async ({
+  page,
+}) => {
+  await signUp(page);
+  await openNewBoard(page);
+  const todo = list(page, 'To do');
+  await todo.getByRole('button', { name: 'Add a card' }).click();
+  const field = todo.getByRole('textbox', { name: 'Card title' });
+  await field.fill('Quote');
+  await field.press('Enter');
+  const card = todo.getByRole('listitem');
+  await expect(card).toHaveText(/Quote/);
+  const id = await card.getByRole('link').getAttribute('data-card-id');
+  const response = await page.request.patch(`/api/cards/${id}`, {
+    data: { dueDate: '2026-01-05T12:00:00.000Z' },
+  });
+  expect(response.ok()).toBe(true);
+  await page.reload();
+  await expect(card).toContainText('Overdue:');
+
+  const choose = async (status: string) => {
+    await listMenu(page, 'To do');
+    await page.getByRole('menuitem', { name: /^Status/ }).click();
+    const saved = page.waitForResponse(
+      (answer) => answer.request().method() === 'PATCH',
+    );
+    await page
+      .getByRole('menuitemradio', { name: status, exact: true })
+      .click();
+    expect((await saved).ok()).toBe(true);
+    await page.keyboard.press('Escape');
+  };
+  await choose('Done');
+  await expect(card).toContainText('Due:');
+  await page.reload();
+  await expect(card).toContainText('Due:');
+
+  await choose('Not done');
+  await expect(card).toContainText('Overdue:');
+});
+
 test('on a phone, the menu and the board follow a list moved from its menu', async ({
   page,
 }) => {

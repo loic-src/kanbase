@@ -29,11 +29,16 @@ const items = (done: number, total: number) =>
 
 const onOpen = vi.fn();
 
-function show(overrides: Partial<BoardCard> = {}, locale: 'fr' | 'en' = 'en') {
+function show(
+  overrides: Partial<BoardCard> = {},
+  locale: 'fr' | 'en' = 'en',
+  done = false,
+) {
   return renderIntl(
     <ul>
       <BoardCardItem
         card={card(overrides)}
+        done={done}
         href="/boards/b1?card=c1"
         onOpen={onOpen}
       />
@@ -99,6 +104,17 @@ describe('BoardCardItem', () => {
     expect(text()).toContain('Overdue: Dec 2');
     expect(screen.getByText('Overdue:').className).toContain('sr-only');
     expect(screen.getByText('Dec 2').closest('.text-danger')).not.toBeNull();
+  });
+
+  it.each([
+    ['overdue', '2026-12-02', 'Dec 2'],
+    ['due today', '2026-12-09', 'Dec 9'],
+  ])('shows a plain date in a done list: %s', (_, day, shown) => {
+    show({ dueDate: `${day}T12:00:00.000Z` }, 'en', true);
+    expect(text()).toContain(`Due: ${shown}`);
+    expect(
+      screen.getByText(shown).closest('.text-danger, .text-due-soon'),
+    ).toBeNull();
   });
 
   it('turns overdue at midnight on a page left open', () => {

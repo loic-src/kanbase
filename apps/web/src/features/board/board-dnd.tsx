@@ -426,7 +426,13 @@ export function BoardDnd({
               collapsedCount={collapsedCount(dragged.list)}
             />
           ) : (
-            <CardPreview card={dragged} />
+            <CardPreview
+              card={dragged}
+              // Of the list it is over: its date changes as it enters.
+              done={
+                columns.find(({ cards }) => cards.includes(dragged))?.list.done
+              }
+            />
           ))}
       </DragOverlay>
     </DndContext>
@@ -482,7 +488,7 @@ function ListPreview({
         <Count>{cards.length}</Count>
       </div>
       {cards.map((card) => (
-        <CardPreview key={card.id} card={card} flat />
+        <CardPreview key={card.id} card={card} done={list.done} flat />
       ))}
     </div>
   );
