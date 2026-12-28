@@ -130,26 +130,23 @@ test('filters the cards by text and priority', async ({ page }) => {
   const id = await seedBoard(page);
   await page.goto(`/boards/${id}`);
 
-  const filter = page.getByRole('searchbox', { name: 'Filter cards' });
+  const filter = page.getByRole('searchbox', { name: 'Search cards' });
   await filter.fill('gallery');
   await expect(list(page, 'To do').getByRole('listitem')).toHaveCount(0);
   await expect(list(page, 'In progress').getByRole('listitem')).toHaveCount(1);
   await filter.press('Escape');
 
-  await page
-    .getByRole('group', { name: 'Priority' })
-    .getByRole('button', { name: 'Low' })
-    .click();
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  const priority = page.getByRole('group', { name: 'Priority' });
+  await priority.getByRole('button', { name: 'Low' }).click();
   await expect(list(page, 'To do').getByRole('listitem')).toHaveText([
     /Choose the web host/,
   ]);
   await expect(list(page, 'In progress').getByRole('listitem')).toHaveCount(0);
 
-  // The card without priority shows under none of them, Moyenne included.
-  await page
-    .getByRole('group', { name: 'Priority' })
-    .getByRole('button', { name: 'Medium' })
-    .click();
+  // Both: the card without priority shows under none of them.
+  await priority.getByRole('button', { name: 'Medium' }).click();
+  await expect(list(page, 'To do').getByRole('listitem')).toHaveCount(1);
   await expect(list(page, 'In progress').getByRole('listitem')).toHaveText([
     /Gallery mockup/,
   ]);
@@ -165,7 +162,7 @@ test('shows why a card found by its description was found', async ({
   const cards = list(page, 'To do').getByRole('listitem');
   const card = cards.filter({ hasText: 'Send the quote' });
   await expect(card).not.toContainText('With the pricing.');
-  await page.getByRole('searchbox', { name: 'Filter cards' }).fill('PRICING');
+  await page.getByRole('searchbox', { name: 'Search cards' }).fill('PRICING');
   await expect(cards).toHaveCount(1);
   await expect(card).toContainText('With the pricing.');
   await expect(card.locator('mark')).toHaveText('pricing');
@@ -211,7 +208,7 @@ test('the filters sit beside the description, below the title, however long it i
   await page.goto(`/boards/${id}`);
 
   const filter = (await page
-    .getByRole('searchbox', { name: 'Filter cards' })
+    .getByRole('searchbox', { name: 'Search cards' })
     .boundingBox())!;
   const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
   const description = (await page
@@ -297,7 +294,7 @@ test('cuts a long description at two lines, shown in full on request', async ({
   });
   await page.reload();
   await expect(more).toHaveAttribute('aria-expanded', 'false');
-  const filter = page.getByRole('searchbox', { name: 'Filter cards' });
+  const filter = page.getByRole('searchbox', { name: 'Search cards' });
   const top = async () => (await filter.boundingBox())!.y;
   const cut = await top();
   // From the keyboard: the focus stays on the button.

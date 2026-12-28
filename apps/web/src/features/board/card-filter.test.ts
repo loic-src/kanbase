@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { richDoc } from '../../test/rich-text';
-import { visibleCards, type BoardCard } from './card-filter';
+import {
+  NOBODY,
+  visibleCards,
+  type BoardCard,
+  type CardFilter,
+} from './card-filter';
 
 const card = (overrides: Partial<BoardCard>): BoardCard => ({
   id: 'c',
@@ -15,7 +20,11 @@ const card = (overrides: Partial<BoardCard>): BoardCard => ({
   ...overrides,
 });
 
-const all = { query: '', priority: 'ALL' } as const;
+const all: CardFilter = {
+  query: '',
+  priorities: new Set(),
+  people: new Set(),
+};
 const ids = (cards: BoardCard[]) => cards.map((c) => c.id);
 
 describe('visibleCards', () => {
@@ -47,22 +56,40 @@ describe('visibleCards', () => {
       card({ id: 'a', priority: 'HIGH' }),
       card({ id: 'b', priority: null }),
     ];
-    expect(ids(visibleCards(cards, { ...all, priority: 'HIGH' }))).toEqual([
-      'a',
-    ]);
+    expect(
+      ids(visibleCards(cards, { ...all, priorities: new Set(['HIGH']) })),
+    ).toEqual(['a']);
     expect(ids(visibleCards(cards, all))).toEqual(['a', 'b']);
   });
 
-  it('keeps only the chosen priority', () => {
+  it('keeps the chosen priorities only', () => {
     const cards = [
       card({ id: 'a', priority: 'HIGH' }),
       card({ id: 'b', priority: 'LOW' }),
-      card({ id: 'c', priority: 'HIGH' }),
+      card({ id: 'c', priority: 'MEDIUM' }),
     ];
-    expect(ids(visibleCards(cards, { ...all, priority: 'HIGH' }))).toEqual([
+    const priorities = new Set(['HIGH', 'MEDIUM'] as const);
+    expect(ids(visibleCards(cards, { ...all, priorities }))).toEqual([
       'a',
       'c',
     ]);
+  });
+
+  it('keeps the cards of any of the people chosen, nobody included', () => {
+    const cards = [
+      card({ id: 'a', assigneeIds: ['ada'] }),
+      card({ id: 'b', assigneeIds: ['ada', 'grace'], priority: 'HIGH' }),
+      card({ id: 'c', assigneeIds: ['linus'] }),
+      card({ id: 'd', assigneeIds: [] }),
+    ];
+    const of = (...people: string[]) => ({ ...all, people: new Set(people) });
+    expect(ids(visibleCards(cards, of('grace', 'linus')))).toEqual(['b', 'c']);
+    expect(ids(visibleCards(cards, of(NOBODY)))).toEqual(['d']);
+    expect(ids(visibleCards(cards, of(NOBODY, 'linus')))).toEqual(['c', 'd']);
+    // And of the chosen priority.
+    expect(
+      ids(visibleCards(cards, { ...of('ada'), priorities: new Set(['HIGH']) })),
+    ).toEqual(['b']);
   });
 
   it('keeps the order of the list', () => {
@@ -76,7 +103,11 @@ describe('visibleCards', () => {
       card({ id: 'b', title: 'Quote', priority: 'HIGH' }),
       card({ id: 'c', title: 'Old', archived: true }),
     ];
-    const filter = { query: 'quote', priority: 'HIGH' as const };
+    const filter: CardFilter = {
+      ...all,
+      query: 'quote',
+      priorities: new Set(['HIGH']),
+    };
     expect(ids(visibleCards(cards, filter, new Set(['a', 'c'])))).toEqual([
       'a',
       'b',

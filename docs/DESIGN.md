@@ -131,7 +131,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 **Field.** A text input with an optional icon on the left: `card` background, `line-strong` outline, 36 px high (40 px in account forms), focus ring around the whole field. It always has a label, visible or, for a search field whose icon and placeholder are enough, given to screen readers. A help message under the field (12 px, muted) can be replaced by an error message (600, `danger`, with an icon), and the field's outline turns `danger`. A clear button can sit on the right, as for removing a due date.
 
-**Segmented choice.** A row of buttons on a `column` background, the active one on `card`. Used for the priority filter (All, High, Medium, Low).
+**Filter menu.** One "Filter" button on the board holds every filter but the search, so that a new one never widens the header. With filters on, its outline turns `brand-text`, it shows their number on `brand`, and a cross beside it clears them. It opens a 300 px panel that stays open while one chooses, several at once: the three priorities on one line, in their badge's colors, with an outline and a check once chosen; then, on a shared board, the people, four to a row, each an avatar over a first name ("Léa B." when two share it, the full name on hover), ringed in `brand-text` once chosen. "Me" comes first, then "Nobody", a dashed circle. Past two rows the people scroll, the third row cut to show it.
 
 **Priority badge.** 20 px high, 12 px / 600, always with its label: High, Medium, Low. It comes first in a card's details. A card without priority has no badge, and nothing replaces it.
 
@@ -187,7 +187,7 @@ Above the grid, the page title is followed by the number of boards in a small bl
 
 These buttons are the exception to the single primary button: each answers its own invitation. A declined one goes at once, and the dialog closes after the last.
 
-**A board's header.** The title and its "…" menu, with the members' avatars and "Share" at the end of the same line; under them the description, with the filters and Archives on its right on a wide window, below it otherwise. The description takes two lines at most, so that a long one does not push the lists down: its second line then fades into "Show more" (600, `ink`), which shows it in full, ended by "Show less". Without one, "No description", as on the board's tile, but the size of a description (14 px, muted, in italics). An editor sees "Members", with another icon, since they cannot invite. The avatars show from two people on, and also open the window. On a phone they are hidden and the button keeps only its icon.
+**A board's header.** The title and its "…" menu, with the members' avatars and "Share" at the end of the same line; under them the description, with the search, the filter menu and Archives on its right on a wide window, below it otherwise. The description takes two lines at most, so that a long one does not push the lists down: its second line then fades into "Show more" (600, `ink`), which shows it in full, ended by "Show less". Without one, "No description", as on the board's tile, but the size of a description (14 px, muted, in italics). An editor sees "Members", with another icon, since they cannot invite. The avatars show from two people on, and also open the window. On a phone they are hidden and the button keeps only its icon.
 
 **Sidebar.** The app's navigation, left of every signed-in page: 256 px wide, the window's height, `card` background, a line on its right.
 

@@ -128,8 +128,8 @@ Archiving takes a card off the board without deleting it. Each board has an Arch
 
 ### Filtering cards
 
-**I can filter a board's cards by text or by priority.**
-The text is searched in card titles and descriptions, ignoring case and accents, and highlighted in the results; when the match is in the description, the relevant part of the description is shown under the title. The priority filter offers All, High, Medium and Low; a card without priority only appears under All. Each list's count then shows the cards displayed. The filter is not kept when the page reloads. Archived cards are never shown on the board nor counted.
+**I can filter a board's cards by text, by priority, or by who they are assigned to.**
+The text is searched in card titles and descriptions, ignoring case and accents, and highlighted in the results; when the match is in the description, the relevant part of the description is shown under the title. Several priorities can be chosen; a card without one only appears when none is. On a shared board, several people can be chosen too, oneself first: the cards of any of them show, or those assigned to nobody. Text, priorities and people add up: a card must match all three. Each list's count then shows the cards displayed. The filters are cleared together, and are not kept when the page reloads. Archived cards are never shown on the board nor counted.
 
 ### Errors and network
 
