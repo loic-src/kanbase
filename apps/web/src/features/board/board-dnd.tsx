@@ -451,13 +451,15 @@ function ListPreview({
     return (
       <div
         style={color}
-        className="list-dragging flex w-11 flex-col items-center gap-2.5 rounded-lg bg-column pt-[11px] pb-[13px] text-ink"
+        className="list-dragging flex w-11 flex-col items-center gap-2.5 overflow-clip rounded-lg bg-column pb-[13px] text-ink"
       >
-        <span className="flex size-7 items-center justify-center text-ink-muted">
-          <ChevronRight aria-hidden strokeWidth={1.75} className="size-4" />
+        <span className="list-band flex w-full flex-col items-center gap-2.5 py-3">
+          <span className="flex size-7 items-center justify-center text-ink-muted">
+            <ChevronRight aria-hidden strokeWidth={1.75} className="size-4" />
+          </span>
+          <span aria-hidden className="list-slab" />
+          <Count>{collapsedCount}</Count>
         </span>
-        <span aria-hidden className="list-slab" />
-        <Count>{collapsedCount}</Count>
         <span className="max-h-72 overflow-hidden text-[15px]/5 font-extrabold tracking-[-0.01em] text-ellipsis whitespace-nowrap [writing-mode:vertical-rl]">
           {list.title}
         </span>
@@ -468,11 +470,11 @@ function ListPreview({
     <div
       style={color}
       className={cn(
-        'flex w-72 flex-col gap-2.5 rounded-lg bg-column px-[11px] pt-[11px] pb-[13px] text-ink',
+        'flex max-h-full w-72 flex-col gap-2.5 overflow-clip rounded-lg bg-column px-[11px] pb-[13px] text-ink',
         'list-dragging',
       )}
     >
-      <div className="flex items-center gap-2.5 pt-0.5 pb-1 pl-0.5">
+      <div className="list-band -mx-[11px] flex shrink-0 items-center gap-2.5 py-3 pr-3 pl-3.5">
         <span aria-hidden className="list-slab" />
         <span className="flex-1 text-[15px]/5 font-extrabold tracking-[-0.01em] wrap-anywhere">
           {list.title}

@@ -439,7 +439,9 @@ export function BoardPage({ id }: { id: string }) {
       </div>
       {/* relative: the screen-reader texts (absolute) scroll with the lists
           instead of widening the page. */}
-      <main className="relative flex flex-1 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
+      {/* basis-0: as tall as the window leaves, not as the longest list, whose
+          cards scroll. */}
+      <main className="relative flex min-h-96 grow basis-0 items-start gap-4 overflow-x-auto bg-dots px-6 pt-6 pb-8">
         <output aria-live="polite" className="sr-only">
           {movedTo}
         </output>

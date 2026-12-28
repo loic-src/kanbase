@@ -227,6 +227,12 @@
   }
 }
 
+/* A list's header: the same band as a board's tile, in the list's color. */
+@utility list-band {
+  --board-color: var(--list-color);
+  @apply board-cover;
+}
+
 /*
  * Color swatch (design system ColorPicker, kb-swatch), right after its
  * radio button: --swatch-color is one of the board-N tokens. Raised by a

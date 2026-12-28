@@ -67,7 +67,7 @@ The user picks the color of every board and list. These hues carry no meaning ([
 
 ## Relief and shadows
 
-- **Relief.** Cards, board tiles, the primary and secondary buttons, the avatar and a list's card count have a solid **edge** underneath: 3 px, or 1.5 to 2 px for small elements. A card's edge is neutral on purpose: a card changes lists, and while it is dragged (orange outline) or focused (turquoise ring) no other color mixes in. A board tile's edge takes the board's color.
+- **Relief.** Cards, board tiles, the primary and secondary buttons, and the avatar have a solid **edge** underneath: 3 px, or 1.5 to 2 px for small elements. A card's edge is neutral on purpose: a card changes lists, and while it is dragged (orange outline) or focused (turquoise ring) no other color mixes in. A board tile's edge takes the board's color.
 - **Movement.** A block lifts by 2 px on hover (its edge grows) and sinks by 2 px when pressed. Transitions take about 180 ms, and are removed when the system asks for reduced motion.
 - **Blurred shadows** only for what floats: the card window, dialogs, menus, panels, toasts; and a very light one under blocks in relief. Never a shadow or an edge on text, a field or a content block such as the sign-in card.
 
@@ -131,9 +131,11 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 **Field.** A text input with an optional icon on the left: `card` background, `line-strong` outline, 36 px high (40 px in account forms), focus ring around the whole field. It always has a label, visible or, for a search field whose icon and placeholder are enough, given to screen readers. A help message under the field (12 px, muted) can be replaced by an error message (600, `danger`, with an icon), and the field's outline turns `danger`. A clear button can sit on the right, as for removing a due date.
 
+**Count.** How many things there are (a list's cards, the boards, the archived cards) is always a plain number next to its title or label: 14 px / 600, muted, with no block around it, which would look like a button. The one exception is the number of filters on, white on `brand`: it is a signal, not a count.
+
 **Filter menu.** One "Filter" button on the board holds every filter but the search, so that a new one never widens the header. With filters on, its outline turns `brand-text`, it shows their number on `brand`, and a cross beside it clears them. It opens a 300 px panel that stays open while one chooses, several at once: the three priorities on one line, in their badge's colors, with an outline and a check once chosen; then, on a shared board, the people, four to a row, each an avatar over a first name ("Léa B." when two share it, the full name on hover), ringed in `brand-text` once chosen. "Me" comes first, then "Nobody", a dashed circle. Past two rows the people scroll, the third row cut to show it.
 
-**Priority badge.** 20 px high, 12 px / 600, always with its label: High, Medium, Low. It comes first in a card's details. A card without priority has no badge, and nothing replaces it.
+**Priority badge.** 20 px high, 12 px / 600, always with its label: High, Medium, Low. It sits above the card's title. A card without priority has no badge, and nothing replaces it.
 
 **Avatar.** A person's initials in white on a circle of their color, one of the eight board colors. That color is drawn from the person's id: they have the same one everywhere, for everyone, and do not choose it. Two people may share a color; the initials tell them apart. The letters: first letter of the first name and of the last name ("Camille Martin" → "CM"; "Jean-Pierre" → "J"); without a name, the first letter of the email. 32 px (24 and 40 px variants). It is decorative: the button that carries it is named after the user. **Several people** overlap slightly, each ringed in `paper`: four at most, then "+2" on a `column` circle.
 
@@ -150,20 +152,24 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 **List.** A column of the board: `column` background, thin outline, 288 px wide, `radius-lg` corners, on the dot grid.
 
-- **Header**: a slab in the list's color (16 × 12 px, the middle slab of the logo seen in perspective, its thick edge the same color darkened by about a quarter), the title (800), the number of cards shown in a small block, and a "…" menu: Rename…, Color, Move left, Move right, Delete list.
-- **Cards** stacked 8 px apart. A long list scrolls on its own; its header and "Add a card" stay visible.
+- **Header**: a band in the list's color, from edge to edge, the same as on the board tiles (mixed with `card`, fine diagonal hatching); below it the background stays neutral, so the cards stand out. It holds a chevron that collapses the list, a slab in the list's color (16 × 12 px, the middle slab of the logo seen in perspective, its thick edge the same color darkened by about a quarter), the title (800), the number of cards shown as a plain muted number, and a "…" menu: Rename…, Color, Move left, Move right, Delete list.
+- **Cards** stacked 8 px apart. A long list scrolls on its own; its header and "Add a card" stay visible, and a card just added is scrolled into view.
+- **Empty**, a list shows a dashed area, tinted with its color: "Drop a card here".
 - **Add a card** at the bottom; on hover, a `card` background whatever the list's color.
 - **New list**: after the last list, a dashed column holding "Add a list".
-- **Collapsed**, a list becomes a 44 px strip as tall as the board: chevron, slab, count, and the title written down the strip. The whole strip opens it again.
+- **Collapsed**, a list becomes a 44 px strip as tall as the board: chevron, slab and count on the colored band, then the title written down the strip. The whole strip opens it again.
 - **Dragging a list** (by its header): the lifted list gets a 2 px orange outline, lifts by 6 px and tilts by 1.5°; its place is a dashed orange column, and the other lists make room. Escape cancels. "Move left / right" in the menu does the same from the keyboard, keeps the menu open to move again, and is grayed out at the ends.
 
 **Adding in place.** "Add a card" turns into a card-shaped text area with "Add card" and a close button; "Add a list" turns the dashed column into a field "List name". Enter adds and keeps the field open for the next one; Escape or the close button closes it, and a click elsewhere closes it only if it is empty. The button is disabled while the field is empty. While sending, the button shows a spinner and the field is read-only; on a technical failure, a toast, and the text stays. Only one such field is open on a board.
 
 **Card.** A card in a list, which opens the card window. `card` background, thin outline, `radius-lg` corners, a neutral 3 px edge and a very light shadow; it lifts on hover and sinks when pressed.
 
-- **Title**: at most two lines, then cut.
-- **Details**, in this order and only when they exist: the priority badge; the due date with a calendar icon ("Dec 24"), "Today" or "Tomorrow" in `due-soon` when it is that close, or, once passed, in `danger` with a clock ("Overdue · Dec 2"); the checklist progress ("3/5", in `brand-text` when complete); an icon when the card has a description.
-- **Who it is assigned to**, on a shared board only: their avatars (24 px, ringed in `card`) at the right end of the details, or of the title when there are no details. Two at most, then "+2"; screen readers get every name. When the details already fill the line, the avatars go below it.
+Everything has its place, the same on every card, so that a list can be scanned: the priority, the title, then one line of details.
+
+- **Priority**: its badge, above the title. Screen readers hear the title first.
+- **Title**: at most two lines, then cut; whole while searching, since the match may be in what was cut.
+- **Details**, in this order and only when they exist: the due date with a calendar icon ("Dec 24"), "Today" or "Tomorrow" in `due-soon` when it is that close, or, once passed, in `danger` with a clock (screen readers also hear "Overdue"); the year only on a date of another year more than six months away; the checklist progress, a small ring that fills, then a check on `brand` once complete, with its count ("3/5"); an icon when the card has a description.
+- **Who it is assigned to**, on a shared board only: their avatars (24 px, ringed in `card`) at the right end of the details. Without a date or a checklist there is no details line: they go at the end of the title, with the description's icon. Two at most, then "+2"; screen readers get every name. When the details already fill the line, the avatars go below it.
 - **Filter match**: when the searched text is in the description, two lines of it show under the title, starting a few words before the match, highlighted in a light orange.
 - **Dragging**: the lifted card gets a 2 px orange outline, lifts by 5 px, tilts by 2° and casts a wider shadow; its landing place is a dashed orange outline the size of the card. From the keyboard: Space to pick up, arrows to move, Space to drop, Escape to cancel.
 - Archived cards are never in a list: they are in the board's Archives.
@@ -178,7 +184,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 - **Relief**: `radius-lg` corners and a 3 px edge in the board's color; the tile lifts on hover.
 - **No icon** ([why, in the PRD](PRD.md#boards)).
 
-Above the grid, the page title is followed by the number of boards in a small block ("1 of 24" while searching). From the first board on, a search field and a sort menu sit between the title and "New board". A search with no result replaces the grid with a message naming what was searched and a "Clear search" button.
+Above the grid, the page title is followed by the number of boards, a plain muted number ("1 of 24" while searching). From the first board on, a search field and a sort menu sit between the title and "New board". A search with no result replaces the grid with a message naming what was searched and a "Clear search" button.
 
 **Invitations received** sit above the grid, in one `card` row whose height does not change with their number, so the boards stay in view.
 

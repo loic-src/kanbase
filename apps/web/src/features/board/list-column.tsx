@@ -111,6 +111,13 @@ export function ListColumn({
     }
   }, [composing]);
 
+  // The card just added, last, stays in sight above its field.
+  const scroller = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (composing && scroller.current)
+      scroller.current.scrollTop = scroller.current.scrollHeight;
+  }, [composing, cards.length]);
+
   const style = {
     ...color,
     transform: CSS.Translate.toString(transform),
@@ -127,18 +134,20 @@ export function ListColumn({
         className={cn(
           'relative flex w-11 shrink-0 flex-col items-center gap-2.5 self-stretch rounded-lg text-ink',
           isDragging
-            ? 'drag-drop pt-[11px] pb-[13px]'
-            : 'border border-edge bg-column pt-3 pb-3.5 has-[button:hover]:bg-card',
+            ? 'drag-drop pb-[13px]'
+            : 'overflow-clip border border-edge bg-column pb-3.5 has-[button:hover]:bg-card',
         )}
       >
-        <span className="flex size-7 items-center justify-center rounded-md text-ink-muted [&_svg]:size-4">
-          <Chevron collapsed />
+        <span className="list-band flex w-full flex-col items-center gap-2.5 py-3">
+          <span className="flex size-7 items-center justify-center text-ink-muted [&_svg]:size-4">
+            <Chevron collapsed />
+          </span>
+          <span aria-hidden className="list-slab" />
+          <Count>
+            {shown}
+            <span className="sr-only"> {t('cardCount', { count: shown })}</span>
+          </Count>
         </span>
-        <span aria-hidden className="list-slab" />
-        <Count>
-          {shown}
-          <span className="sr-only"> {t('cardCount', { count: shown })}</span>
-        </Count>
         <h2
           id={titleId}
           className="m-0 max-h-72 overflow-hidden text-[15px]/5 font-extrabold tracking-[-0.01em] text-ellipsis whitespace-nowrap [writing-mode:vertical-rl]"
@@ -166,17 +175,17 @@ export function ListColumn({
       aria-labelledby={titleId}
       style={style}
       className={cn(
-        'flex w-72 shrink-0 flex-col gap-2.5 rounded-lg text-ink',
+        'flex max-h-full w-72 shrink-0 flex-col gap-2.5 rounded-lg text-ink',
         // Its place while dragged: a 2 px border, the padding 1 px less.
         isDragging
           ? 'drag-drop px-[11px] pt-[11px] pb-[13px]'
-          : 'border border-edge bg-column px-3 pt-3 pb-3.5',
+          : 'overflow-clip border border-edge bg-column px-3 pt-3 pb-3.5',
       )}
     >
       <div
         ref={setActivatorNodeRef}
         {...pointer}
-        className="flex cursor-grab touch-manipulation items-center gap-2.5 pt-0.5 pb-1 pl-0.5"
+        className="list-band -mx-3 -mt-3 flex shrink-0 cursor-grab touch-manipulation items-center gap-2.5 py-2.5 pr-3 pl-3.5"
       >
         {onToggleCollapsed && (
           <Button
@@ -212,8 +221,13 @@ export function ListColumn({
         items={cards.map((card) => card.id)}
         strategy={verticalListSortingStrategy}
       >
-        {cards.length > 0 && (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {cards.length > 0 ? (
+          // The cards alone scroll. As wide as the list, so that it cuts
+          // neither their shadows nor their focus ring.
+          <ul
+            ref={scroller}
+            className="-mx-3 -my-1 flex min-h-0 list-none flex-col gap-2 overflow-y-auto px-3 py-1"
+          >
             {cards.map((card) => (
               <BoardCardItem
                 key={card.id}
@@ -223,6 +237,15 @@ export function ListColumn({
               />
             ))}
           </ul>
+        ) : (
+          !composing && (
+            <p
+              aria-hidden
+              className="m-0 flex h-16 items-center justify-center rounded-lg border-[1.5px] border-dashed border-[color-mix(in_srgb,var(--list-color)_45%,var(--line-strong))] text-[13px]/5 font-medium text-ink-muted"
+            >
+              {t('dropHere')}
+            </p>
+          )
         )}
       </SortableContext>
       {composing ? (
@@ -241,7 +264,7 @@ export function ListColumn({
           data-add-card={list.id}
           variant="ghost"
           onClick={onCompose}
-          className="w-full justify-start rounded-lg px-2 not-disabled:hover:bg-card not-disabled:hover:text-ink"
+          className="w-full shrink-0 justify-start rounded-lg px-2 not-disabled:hover:bg-card not-disabled:hover:text-ink"
         >
           <Plus aria-hidden strokeWidth={1.75} />
           {t('addCard')}

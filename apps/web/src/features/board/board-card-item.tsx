@@ -5,7 +5,7 @@ import {
   type BoardMember,
   type Priority,
 } from '@kanbase/shared';
-import { AlignLeft, CalendarDays, Clock, SquareCheck } from 'lucide-react';
+import { AlignLeft, CalendarDays, Check, Clock } from 'lucide-react';
 import { useFormatter, useNow, useTimeZone, useTranslations } from 'next-intl';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -39,11 +39,9 @@ export const BoardPeople = createContext<BoardMember[]>([]);
 const isDescribed = (card: BoardCard) =>
   richTextPlainText(card.description).trim() !== '';
 
+/** A date or a checklist; without them, the rest goes beside the title. */
 const hasDetails = (card: BoardCard) =>
-  card.priority !== null ||
-  card.dueDate !== null ||
-  card.checklist.length > 0 ||
-  isDescribed(card);
+  card.dueDate !== null || card.checklist.length > 0;
 
 /** The people a card is assigned to: two avatars, then how many more. */
 function CardAssignees({ card }: { card: BoardCard }) {
@@ -70,61 +68,124 @@ function CardAssignees({ card }: { card: BoardCard }) {
   );
 }
 
+/** Two lines at most, but whole while searching: the match may be further. */
 function CardTitle({ title }: { title: string }) {
-  return <Highlighted text={title} query={use(CardQuery)} />;
+  const query = use(CardQuery);
+  return (
+    <span className={cn(!query && 'line-clamp-2')}>
+      <Highlighted text={title} query={query} />
+    </span>
+  );
 }
 
+/** Above the title for the eye, after it for a screen reader. */
+function CardPriority({ priority }: { priority: Priority | null }) {
+  const t = useTranslations('Board');
+  if (priority === null) return null;
+  return (
+    <span className="order-first flex">
+      <Badge tone={PRIORITY_TONES[priority]}>{t(`priority${priority}`)}</Badge>
+    </span>
+  );
+}
+
+/** A sign of a description, then the card's people, at the end of a line. */
+function CardSigns({ card }: { card: BoardCard }) {
+  const t = useTranslations('Board');
+  return (
+    <>
+      {isDescribed(card) && (
+        <span
+          className="inline-flex items-center text-ink-muted"
+          title={t('hasDescription')}
+        >
+          <AlignLeft aria-hidden strokeWidth={1.75} className={icon} />
+          <span className="sr-only">{t('hasDescription')}</span>
+        </span>
+      )}
+      <CardAssignees card={card} />
+    </>
+  );
+}
+
+/** A ring that fills with the items done, then a check once they all are. */
+function ChecklistRing({ done, total }: { done: number; total: number }) {
+  if (done === total)
+    return (
+      <span
+        aria-hidden
+        className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-brand text-primary-foreground"
+      >
+        <Check strokeWidth={3.5} className="size-2.5" />
+      </span>
+    );
+  const circle = { cx: 8, cy: 8, r: 6, strokeWidth: 2.5, fill: 'none' };
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 16 16"
+      className="size-3.5 shrink-0 -rotate-90"
+    >
+      <circle {...circle} className="stroke-line-strong/45" />
+      <circle
+        {...circle}
+        pathLength={total}
+        strokeDasharray={`${done} ${total}`}
+        className="stroke-brand-text"
+      />
+    </svg>
+  );
+}
+
+/** Closer than this to today, a date needs no year. */
+const HALF_A_YEAR = 183 * 24 * 60 * 60 * 1000;
+
 /**
- * A card's details (no line without any): priority (optional), due date,
- * checklist progress and a sign of a description, then its people.
+ * A card's details (no line without a date nor a checklist): due date,
+ * checklist progress, a sign of a description, then its people.
  */
 function CardMeta({ card }: { card: BoardCard }) {
   const t = useTranslations('Board');
   const format = useFormatter();
-  // Every minute: "Overdue" appears at midnight on a page left open.
+  // Every minute: a date turns overdue at midnight on a page left open.
   const now = useNow({ updateInterval: 60_000 });
   const timeZone = useTimeZone() ?? 'UTC';
   const done = card.checklist.filter((item) => item.done).length;
   const total = card.checklist.length;
-  const described = isDescribed(card);
 
   let due = null;
   if (card.dueDate !== null) {
     const date = new Date(card.dueDate);
     const year = (d: Date) => format.dateTime(d, { year: 'numeric' });
+    const near =
+      year(date) === year(now) ||
+      Math.abs(date.getTime() - now.getTime()) < HALF_A_YEAR;
     const text = format.dateTime(date, {
       day: 'numeric',
       month: 'short',
-      ...(year(date) === year(now) ? {} : { year: 'numeric' }),
+      ...(near ? {} : { year: 'numeric' }),
     });
     const soon = dueSoon(card.dueDate, now, timeZone);
-    due = isOverdue(card.dueDate, now, timeZone) ? (
-      <span className="inline-flex items-center gap-1 text-danger">
-        <Clock aria-hidden strokeWidth={1.75} className={icon} />
-        {t('overdue', { date: text })}
-      </span>
-    ) : (
+    const overdue = isOverdue(card.dueDate, now, timeZone);
+    const Icon = overdue ? Clock : CalendarDays;
+    due = (
       <span
         className={cn(
           'inline-flex items-center gap-1',
+          overdue && 'text-danger',
           soon && 'text-due-soon',
         )}
       >
-        <CalendarDays aria-hidden strokeWidth={1.75} className={icon} />
-        <span className="sr-only">{t('due')} </span>
-        {soon ? t(soon) : text}
+        <Icon aria-hidden strokeWidth={1.75} className={icon} />
+        <span className="sr-only">{t(overdue ? 'overdue' : 'due')} </span>
+        <span>{soon ? t(soon) : text}</span>
       </span>
     );
   }
 
   if (!hasDetails(card)) return null;
   return (
-    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
-      {card.priority !== null && (
-        <Badge tone={PRIORITY_TONES[card.priority]}>
-          {t(`priority${card.priority}`)}
-        </Badge>
-      )}
+    <span className="flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
       {due}
       {total > 0 && (
         <span
@@ -133,29 +194,24 @@ function CardMeta({ card }: { card: BoardCard }) {
             done === total && 'text-brand-text',
           )}
         >
-          <SquareCheck aria-hidden strokeWidth={1.75} className={icon} />
+          <ChecklistRing done={done} total={total} />
           <span className="sr-only">{t('checklist')} </span>
           {`${done}/${total}`}
         </span>
       )}
-      {described && (
-        <span className="inline-flex items-center" title={t('hasDescription')}>
-          <AlignLeft aria-hidden strokeWidth={1.75} className={icon} />
-          <span className="sr-only">{t('hasDescription')}</span>
-        </span>
-      )}
-      <CardAssignees card={card} />
+      <CardSigns card={card} />
     </span>
   );
 }
 
-const face = 'relative mb-[3px] flex flex-col gap-2 rounded-lg text-ink';
+const face = 'relative mb-[3px] flex flex-col gap-1.5 rounded-lg text-ink';
 // At rest; lifted or dashed, the border is 2 px wide (the padding 1 px less).
 const resting = 'border border-edge bg-card px-3 py-2.5 card-relief';
 const thick = 'px-[11px] py-[9px]';
 
 /**
- * A card in its list (design system kb-card): its title, then its details.
+ * A card in its list (design system kb-card): its priority, its title, then
+ * its details.
  * Its title is a link to the card's address that covers the whole card: a
  * click opens the modal in place (`onOpen`), a middle click or Ctrl+click a
  * new tab. It is dragged by the whole card (Space then the arrows from the
@@ -225,14 +281,15 @@ export function BoardCardItem({
             event.preventDefault();
             onOpen();
           }}
-          className="min-w-0 text-sm/5 font-semibold text-ink no-underline wrap-anywhere outline-hidden [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-lg"
+          className="min-w-0 flex-1 text-sm/5 font-semibold text-ink no-underline wrap-anywhere outline-hidden [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-lg"
         >
           <CardTitle title={card.title} />
         </Link>
-        {!hasDetails(card) && <CardAssignees card={card} />}
+        {!hasDetails(card) && <CardSigns card={card} />}
       </span>
       <DescriptionMatch description={card.description} query={use(CardQuery)} />
       <CardMeta card={card} />
+      <CardPriority priority={card.priority} />
     </li>
   );
 }
@@ -253,12 +310,13 @@ export function CardPreview({
       className={cn(face, flat ? resting : cn('card-dragging bg-card', thick))}
     >
       <span className="flex items-center gap-2 text-sm/5 font-semibold">
-        <span className="min-w-0 wrap-anywhere">
+        <span className="min-w-0 flex-1 wrap-anywhere">
           <CardTitle title={card.title} />
         </span>
-        {!hasDetails(card) && <CardAssignees card={card} />}
+        {!hasDetails(card) && <CardSigns card={card} />}
       </span>
       <CardMeta card={card} />
+      <CardPriority priority={card.priority} />
     </div>
   );
 }
