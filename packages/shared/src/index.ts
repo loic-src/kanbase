@@ -161,6 +161,8 @@ export interface Card {
   dueDate: string | null;
   position: number;
   archived: boolean;
+  /** The people in charge of it, all on its board; missing from an API not updated yet. */
+  assigneeIds?: string[];
 }
 
 export interface ChecklistItem {
@@ -311,6 +313,7 @@ export type UpdateCardRequest = Partial<
     | 'dueDate'
     | 'position'
     | 'archived'
+    | 'assigneeIds'
   >
 >;
 

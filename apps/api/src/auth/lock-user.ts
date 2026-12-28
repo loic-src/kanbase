@@ -5,12 +5,14 @@ import type { Prisma, User } from '../generated/prisma/client.js';
  * First step of every transaction that changes how an account signs in, or
  * the links sent for it: they run one after the other, and each reads what
  * the one before left. Always first, so that no two wait for each other.
+ * NO KEY: rows that point to the user (a card assigned to them) can still be
+ * written meanwhile, by a request that already holds the board.
  */
 export async function lockUser(
   tx: Prisma.TransactionClient,
   id: string,
 ): Promise<User> {
-  await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${id}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
   return tx.user.findUniqueOrThrow({ where: { id } });
 }
 

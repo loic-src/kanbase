@@ -35,6 +35,7 @@ model User {
   boards             Board[]
   /// The boards of others this user edits.
   memberships        BoardMember[]
+  assignments        CardAssignee[]
 }
 
 /// The one pending "forgot password" link of a user: a new request replaces it.
@@ -138,8 +139,22 @@ model Card {
   archived    Boolean         @default(false)
   list        List            @relation(fields: [listId], references: [id], onDelete: Cascade)
   checklist   ChecklistItem[]
+  assignees   CardAssignee[]
 
   @@index([listId, position])
+}
+
+/// Someone in charge of a card: the owner of its board or one of its editors.
+/// Not tied to BoardMember, where the owner has no row: MembersService.remove()
+/// and a move to another board take off those who are no longer on it.
+model CardAssignee {
+  cardId String @db.Uuid
+  userId String @db.Uuid
+  card   Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([cardId, userId])
+  @@index([userId])
 }
 
 model ChecklistItem {

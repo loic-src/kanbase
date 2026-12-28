@@ -1,11 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  BOARD_PEOPLE_MAX,
   Priority,
   type CreateCardRequest,
   type RichTextDoc,
   type UpdateCardRequest,
 } from '@kanbase/shared';
 import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsIn,
   IsISO8601,
@@ -81,4 +85,15 @@ export class UpdateCardDto implements UpdateCardRequest {
   @Omittable()
   @IsBoolean()
   archived?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Everyone the card is assigned to, all on its board; replaces the previous ones.',
+  })
+  @Omittable()
+  @IsArray()
+  @ArrayMaxSize(BOARD_PEOPLE_MAX)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  assigneeIds?: string[];
 }
