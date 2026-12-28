@@ -107,6 +107,12 @@ describe('Boards (e2e)', () => {
         expect(res.body.lists.map((l: { title: string }) => l.title)).toEqual(
           expected,
         );
+        // Only the last one says its cards are finished.
+        expect(res.body.lists.map((l: { done: boolean }) => l.done)).toEqual([
+          false,
+          false,
+          true,
+        ]);
       },
     );
 
@@ -202,6 +208,7 @@ describe('Boards (e2e)', () => {
           title: expect.any(String),
           position: expect.any(Number),
           color: expect.any(String),
+          done: expect.any(Boolean),
           cards: [],
         });
       }

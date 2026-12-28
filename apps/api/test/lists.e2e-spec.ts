@@ -55,6 +55,7 @@ describe('Lists (e2e)', () => {
         title: 'Blocked',
         position: 4,
         color: 'VIOLET',
+        done: false,
       });
       expect(titles(await getBoard(ada, board.id))).toEqual([
         'To do',
@@ -122,6 +123,7 @@ describe('Lists (e2e)', () => {
         title: 'Backlog',
         position: list.position,
         color: list.color,
+        done: false,
       });
     });
 
@@ -260,6 +262,38 @@ describe('Lists (e2e)', () => {
       const detail = await getBoard(ada, board.id);
       expect(detail.lists).toHaveLength(3);
       expect(detail.lists[0].color).toBe('TURQUOISE');
+    });
+  });
+
+  describe('done', () => {
+    const statuses = async () =>
+      (await getBoard(ada, board.id)).lists.map((list) => list.done);
+
+    it('marks several lists as done, then one as not done again', async () => {
+      const [, doing] = board.lists;
+      await ada.patch(`/lists/${doing.id}`).send({ done: true }).expect(200);
+      expect(await statuses()).toEqual([false, true, true]);
+
+      await ada.patch(`/lists/${doing.id}`).send({ done: false }).expect(200);
+      expect(await statuses()).toEqual([false, false, true]);
+    });
+
+    it('stays as it is when the list is renamed or moved', async () => {
+      const done = board.lists[2];
+      await ada
+        .patch(`/lists/${done.id}`)
+        .send({ title: 'To check', position: 0.5 })
+        .expect(200);
+
+      expect(await statuses()).toEqual([true, false, false]);
+    });
+
+    it('returns 400 for a null or non-boolean value', async () => {
+      const done = board.lists[2];
+      for (const value of [null, 'false']) {
+        await ada.patch(`/lists/${done.id}`).send({ done: value }).expect(400);
+      }
+      expect(await statuses()).toEqual([false, false, true]);
     });
   });
 

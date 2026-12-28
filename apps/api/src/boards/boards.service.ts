@@ -19,7 +19,7 @@ import { accessibleBy, changeInBoards } from './board-access.js';
 import { boardMembers, membersOf } from './board-members.js';
 import { CreateBoardDto, UpdateBoardDto } from './dto/board.dto.js';
 
-/** A new board's lists, named once in the user's language. */
+/** A new board's lists, named once in the user's language; the last is done. */
 const DEFAULT_LISTS: Record<Locale, string[]> = {
   fr: ['À faire', 'En cours', 'Terminé'],
   en: ['To do', 'In progress', 'Done'],
@@ -81,6 +81,7 @@ export class BoardsService {
             title: listTitle,
             position: index + 1,
             color: COLORS[index],
+            done: index === DEFAULT_LISTS[locale].length - 1,
           })),
         },
       },

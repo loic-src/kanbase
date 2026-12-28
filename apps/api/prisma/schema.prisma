@@ -115,13 +115,15 @@ model BoardInvitation {
 
 /// position: float, so an item can be moved between two others without renumbering.
 model List {
-  id       String @id @default(uuid()) @db.Uuid
-  boardId  String @db.Uuid
+  id       String  @id @default(uuid()) @db.Uuid
+  boardId  String  @db.Uuid
   title    String
   position Float
   /// Chosen in the palette; kept when the list moves.
-  color    Color  @default(TURQUOISE)
-  board    Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  color    Color   @default(TURQUOISE)
+  /// Its cards are finished: nothing is stored on the cards themselves.
+  done     Boolean @default(false)
+  board    Board   @relation(fields: [boardId], references: [id], onDelete: Cascade)
   cards    Card[]
 
   @@index([boardId, position])
