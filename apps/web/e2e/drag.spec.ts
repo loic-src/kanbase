@@ -209,7 +209,7 @@ test('with a filter, a card dropped above a shown one goes right before it', asy
   await signUp(page);
   await openBoard(page);
   // "r": Three and Four show; One and Two, hidden, stay above Three.
-  const filter = page.getByRole('searchbox', { name: 'Filter cards' });
+  const filter = page.getByRole('searchbox', { name: 'Search cards' });
   await filter.fill('r');
   await expect(cardsOf(page, 'To do')).toHaveText([/^Three/]);
   await drag(page, card(page, 'Four'), card(page, 'Three'), 'top');

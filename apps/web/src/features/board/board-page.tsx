@@ -5,11 +5,16 @@ import type { BoardDetail, Color } from '@kanbase/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from 'react';
 import { Button } from '../../components/ui/button';
 import { Count } from '../../components/ui/count';
 import { SearchField } from '../../components/ui/search-field';
-import { Segmented } from '../../components/ui/segmented';
 import { ApiError } from '../../lib/api';
 import { isTechnicalError } from '../../lib/api-errors';
 import { useFailureToast } from '../../lib/use-failure-toast';
@@ -22,11 +27,8 @@ import { BoardDescription, NoBoardDescription } from './board-description';
 import { BoardDnd } from './board-dnd';
 import { BoardPeople, CardQuery } from './board-card-item';
 import { BoardError } from './board-error';
-import {
-  PRIORITY_FILTERS,
-  visibleCards,
-  type PriorityFilter,
-} from './card-filter';
+import { NO_FILTER, NOBODY, visibleCards } from './card-filter';
+import { FilterMenu } from './filter-menu';
 import { ListActionsMenu } from './list-actions-menu';
 import { ListColumn } from './list-column';
 import { NewListColumn } from './new-list-column';
@@ -80,7 +82,7 @@ function focusArchived(cardId: string) {
 /**
  * A board's page: its title, "…" menu (Edit…, Delete or Leave) and
  * description (plain text, edited in "Edit…" only), the card filter
- * (text, priority; not kept), then its lists as columns, where cards and
+ * (text, priorities, people; not kept), then its lists as columns, where cards and
  * lists are added in place (one field open at a time). A card opens in a
  * modal at its own address (`?card=<id>`).
  */
@@ -112,7 +114,8 @@ export function BoardPage({ id }: { id: string }) {
     found ??
     (cardId && cardId === writing && cardId !== left ? lastFound : null);
   const [query, setQuery] = useState('');
-  const [priority, setPriority] = useState<PriorityFilter>('ALL');
+  const [chosen, setChosen] =
+    useState<ComponentProps<typeof FilterMenu>['value']>(NO_FILTER);
   // The one field open on the board: 'list', or the id of a list.
   const [composing, setComposing] = useState<string | null>(null);
   // Cards added under the current filter: shown until it changes.
@@ -348,7 +351,16 @@ export function BoardPage({ id }: { id: string }) {
     router.replace('/boards');
   };
 
-  const filter = { query, priority };
+  const members = isShared(data) ? (data.members ?? []) : [];
+  // Without those who left the board since: their button is gone.
+  const people = new Set(
+    [...chosen.people].filter(
+      (id) =>
+        members.some((member) => member.id === id) ||
+        (id === NOBODY && members.length > 0),
+    ),
+  );
+  const filter = { query, priorities: chosen.priorities, people };
   const archived = archivedCards(data, '').length;
   const returnFocus = () =>
     opener.current?.isConnected ? opener.current : addListButton.current;
@@ -391,8 +403,8 @@ export function BoardPage({ id }: { id: string }) {
         )}
         <div className="mt-1.5 flex flex-wrap items-center gap-3 xl:col-start-2 xl:row-start-2 xl:self-start">
           <SearchField
-            label={t('filter')}
-            clearLabel={t('clearFilter')}
+            label={t('searchCards')}
+            clearLabel={t('clearSearch')}
             value={query}
             onValueChange={(value) => {
               setQuery(value);
@@ -400,15 +412,12 @@ export function BoardPage({ id }: { id: string }) {
             }}
             className="w-60 @max-[40rem]:w-full"
           />
-          <Segmented
-            label={t('priority')}
-            options={PRIORITY_FILTERS.map((value) => ({
-              value,
-              label: t(`priority${value}`),
-            }))}
-            value={priority}
+          <FilterMenu
+            members={members}
+            userId={user.id}
+            value={filter}
             onValueChange={(value) => {
-              setPriority(value);
+              setChosen(value);
               setAdded(new Set());
             }}
           />
@@ -434,7 +443,7 @@ export function BoardPage({ id }: { id: string }) {
         <output aria-live="polite" className="sr-only">
           {movedTo}
         </output>
-        <BoardPeople value={isShared(data) ? (data.members ?? []) : []}>
+        <BoardPeople value={members}>
           <CardQuery value={query}>
             <BoardDnd
               boardId={id}

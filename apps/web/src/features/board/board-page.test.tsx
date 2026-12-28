@@ -191,7 +191,7 @@ describe('BoardPage', () => {
   it('marks the text searched in the titles of the cards shown', async () => {
     await showBoard();
     const filter = screen.getByRole('searchbox', {
-      name: 'Filter cards',
+      name: 'Search cards',
     });
     fireEvent.change(filter, { target: { value: 'QUOTE' } });
     const marks = () =>
@@ -206,7 +206,7 @@ describe('BoardPage', () => {
   it('filters the cards by text, counts follow, Escape brings them back', async () => {
     await showBoard();
     const filter = screen.getByRole('searchbox', {
-      name: 'Filter cards',
+      name: 'Search cards',
     });
     fireEvent.change(filter, { target: { value: 'quote' } });
     expect(cardTitles('To do')).toEqual(['Send the quote']);
@@ -224,12 +224,90 @@ describe('BoardPage', () => {
 
   it('filters the cards by priority', async () => {
     await showBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
     const priority = screen.getByRole('group', { name: 'Priority' });
     fireEvent.click(within(priority).getByRole('button', { name: 'High' }));
     expect(cardTitles('To do')).toEqual(['Send the quote']);
     expect(cardTitles('In progress')).toEqual([]);
-    fireEvent.click(within(priority).getByRole('button', { name: 'All' }));
+    fireEvent.click(within(priority).getByRole('button', { name: 'High' }));
     expect(cardTitles('In progress')).toHaveLength(1);
+    // Alone on the board: nobody to choose from.
+    expect(screen.queryByRole('group', { name: 'Assigned to' })).toBeNull();
+  });
+
+  describe('filtering by person', () => {
+    const person = (id: string, firstName: string, lastName: string) => ({
+      id,
+      firstName,
+      lastName,
+      email: `${id}@example.com`,
+      role: id === 'e1' ? 'OWNER' : 'EDITOR',
+    });
+    const lea = person('e1', 'Léa', 'Bernard');
+    const otherLea = person('e2', 'Léa', 'Roux');
+    const me = person(user.id, 'Camille', 'Martin');
+    const [todo, ...rest] = board.lists;
+    const shared = (members: object[]) => ({
+      ...board,
+      members,
+      lists: [
+        {
+          ...todo!,
+          cards: [
+            { ...card('l1', 'For Léa'), assigneeIds: [lea.id] },
+            { ...card('l1', 'For me'), assigneeIds: [me.id] },
+            { ...card('l1', 'For nobody'), assigneeIds: [] },
+          ],
+        },
+        ...rest,
+      ],
+    });
+    const people = () => screen.getByRole('group', { name: 'Assigned to' });
+    const choose = (name: string) =>
+      fireEvent.click(within(people()).getByRole('button', { name }));
+
+    it('offers oneself first, tells apart two people of one first name', async () => {
+      await showBoard(shared([lea, otherLea, me]));
+      fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+      expect(
+        within(people())
+          .getAllByRole('button')
+          .map((button) => button.querySelector('.truncate')?.textContent),
+      ).toEqual(['Me', 'Nobody', 'Léa B.', 'Léa R.']);
+    });
+
+    it('shows the cards of those chosen, says how many filters, clears them', async () => {
+      await showBoard(shared([lea, me]));
+      fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+      choose('Léa Bernard');
+      // Followed by who it is assigned to.
+      expect(cardTitles('To do')).toEqual([expect.stringMatching(/^For Léa/)]);
+      choose('Nobody');
+      expect(cardTitles('To do')).toEqual([
+        expect.stringMatching(/^For Léa/),
+        'For nobody',
+      ]);
+
+      expect(
+        screen.getByRole('button', { name: 'Filter, 2 active' }),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+      expect(cardTitles('To do')).toHaveLength(3);
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Filter' }),
+      );
+    });
+
+    it('forgets someone who has left the board', async () => {
+      const { queryClient } = await showBoard(shared([lea, otherLea, me]));
+      fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+      choose('Léa Roux');
+      expect(cardTitles('To do')).toEqual([]);
+      act(() => {
+        queryClient.setQueryData(['boards', 'b1'], shared([lea, me]));
+      });
+      await waitFor(() => expect(cardTitles('To do')).toHaveLength(3));
+    });
   });
 
   it.each([404, 400])('says the board is not found on a %i', async (status) => {
@@ -499,7 +577,7 @@ describe('BoardPage', () => {
     it('keeps a card added under a filter until the filter changes', async () => {
       await showBoard();
       fireEvent.change(
-        screen.getByRole('searchbox', { name: 'Filter cards' }),
+        screen.getByRole('searchbox', { name: 'Search cards' }),
         { target: { value: 'quote' } },
       );
       const added = card('l1', 'Call the client');
@@ -529,7 +607,7 @@ describe('BoardPage', () => {
       );
       expect(count('To do')).toContain('2');
       fireEvent.change(
-        screen.getByRole('searchbox', { name: 'Filter cards' }),
+        screen.getByRole('searchbox', { name: 'Search cards' }),
         { target: { value: 'quot' } },
       );
       expect(cardTitles('To do')).toEqual(['Send the quote']);
@@ -1262,6 +1340,7 @@ describe('BoardPage, the card modal', () => {
 
   it('keeps the modal open when a new priority takes the card out of the filter', async () => {
     await showBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Priority' })).getByRole(
         'button',
