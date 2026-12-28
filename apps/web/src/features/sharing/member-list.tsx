@@ -43,7 +43,9 @@ export function MemberList({
           return (
             <PersonRow
               key={member.id}
-              picture={<Avatar initials={initials(member)} />}
+              picture={
+                <Avatar personId={member.id} initials={initials(member)} />
+              }
               name={
                 <>
                   {name}

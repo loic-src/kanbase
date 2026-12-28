@@ -1,15 +1,21 @@
 'use client';
 
-import { richTextPlainText, type Priority } from '@kanbase/shared';
+import {
+  richTextPlainText,
+  type BoardMember,
+  type Priority,
+} from '@kanbase/shared';
 import { AlignLeft, CalendarDays, Clock, SquareCheck } from 'lucide-react';
 import { useFormatter, useNow, useTimeZone, useTranslations } from 'next-intl';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import Link from 'next/link';
 import { createContext, use, useRef, type MouseEvent } from 'react';
+import { AvatarStack } from '../../components/ui/avatar';
 import { Badge } from '../../components/ui/badge';
 import { Highlighted } from '../../components/ui/highlighted';
 import { cn } from '../../lib/utils';
+import { displayName, initials } from '../account/initials';
 import type { BoardCard } from './card-filter';
 import { DescriptionMatch } from './description-match';
 import { motion } from './drag-motion';
@@ -24,17 +30,54 @@ export const PRIORITY_TONES = {
 
 const icon = 'size-3.5 shrink-0';
 
-/**
- * A card's details (no line without any): priority (optional), due date,
- * checklist progress and a sign of a description.
- */
 /** The card filter's text, marked in the titles of the cards shown. */
 export const CardQuery = createContext('');
+
+/** Who a card can be assigned to; nobody on a board of one's own only. */
+export const BoardPeople = createContext<BoardMember[]>([]);
+
+const isDescribed = (card: BoardCard) =>
+  richTextPlainText(card.description).trim() !== '';
+
+const hasDetails = (card: BoardCard) =>
+  card.priority !== null ||
+  card.dueDate !== null ||
+  card.checklist.length > 0 ||
+  isDescribed(card);
+
+/** The people a card is assigned to: two avatars, then how many more. */
+function CardAssignees({ card }: { card: BoardCard }) {
+  const t = useTranslations('Board');
+  const format = useFormatter();
+  const people = use(BoardPeople).filter(({ id }) =>
+    card.assigneeIds?.includes(id),
+  );
+  if (people.length === 0) return null;
+  return (
+    <span className="ml-auto shrink-0">
+      <span className="sr-only">
+        {t('assignedTo', { names: format.list(people.map(displayName)) })}
+      </span>
+      <AvatarStack
+        size="sm"
+        max={2}
+        people={people.map((person) => ({
+          id: person.id,
+          initials: initials(person),
+        }))}
+      />
+    </span>
+  );
+}
 
 function CardTitle({ title }: { title: string }) {
   return <Highlighted text={title} query={use(CardQuery)} />;
 }
 
+/**
+ * A card's details (no line without any): priority (optional), due date,
+ * checklist progress and a sign of a description, then its people.
+ */
 function CardMeta({ card }: { card: BoardCard }) {
   const t = useTranslations('Board');
   const format = useFormatter();
@@ -43,7 +86,7 @@ function CardMeta({ card }: { card: BoardCard }) {
   const timeZone = useTimeZone() ?? 'UTC';
   const done = card.checklist.filter((item) => item.done).length;
   const total = card.checklist.length;
-  const described = richTextPlainText(card.description).trim() !== '';
+  const described = isDescribed(card);
 
   let due = null;
   if (card.dueDate !== null) {
@@ -74,7 +117,7 @@ function CardMeta({ card }: { card: BoardCard }) {
     );
   }
 
-  if (card.priority === null && !due && total === 0 && !described) return null;
+  if (!hasDetails(card)) return null;
   return (
     <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
       {card.priority !== null && (
@@ -101,6 +144,7 @@ function CardMeta({ card }: { card: BoardCard }) {
           <span className="sr-only">{t('hasDescription')}</span>
         </span>
       )}
+      <CardAssignees card={card} />
     </span>
   );
 }
@@ -155,35 +199,38 @@ export function BoardCardItem({
         isDragging ? cn('drag-drop', thick) : resting,
       )}
     >
-      <Link
-        href={href}
-        scroll={false}
-        data-card-id={card.id}
-        aria-roledescription={attributes['aria-roledescription']}
-        aria-describedby={attributes['aria-describedby']}
-        {...listeners}
-        // A long press on a touch screen drags the card: no link menu
-        // (iOS, Android), which would cancel the drag.
-        onTouchStart={(event) => {
-          touched.current = true;
-          listeners?.onTouchStart?.(event);
-        }}
-        onMouseDown={(event) => {
-          touched.current = false;
-          listeners?.onMouseDown?.(event);
-        }}
-        onContextMenu={(event) => {
-          if (touched.current) event.preventDefault();
-        }}
-        onClick={(event: MouseEvent) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-          event.preventDefault();
-          onOpen();
-        }}
-        className="text-sm/5 font-semibold text-ink no-underline wrap-anywhere outline-hidden [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-lg"
-      >
-        <CardTitle title={card.title} />
-      </Link>
+      <span className="flex items-center gap-2">
+        <Link
+          href={href}
+          scroll={false}
+          data-card-id={card.id}
+          aria-roledescription={attributes['aria-roledescription']}
+          aria-describedby={attributes['aria-describedby']}
+          {...listeners}
+          // A long press on a touch screen drags the card: no link menu
+          // (iOS, Android), which would cancel the drag.
+          onTouchStart={(event) => {
+            touched.current = true;
+            listeners?.onTouchStart?.(event);
+          }}
+          onMouseDown={(event) => {
+            touched.current = false;
+            listeners?.onMouseDown?.(event);
+          }}
+          onContextMenu={(event) => {
+            if (touched.current) event.preventDefault();
+          }}
+          onClick={(event: MouseEvent) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            onOpen();
+          }}
+          className="min-w-0 text-sm/5 font-semibold text-ink no-underline wrap-anywhere outline-hidden [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-lg"
+        >
+          <CardTitle title={card.title} />
+        </Link>
+        {!hasDetails(card) && <CardAssignees card={card} />}
+      </span>
       <DescriptionMatch description={card.description} query={use(CardQuery)} />
       <CardMeta card={card} />
     </li>
@@ -205,8 +252,11 @@ export function CardPreview({
     <div
       className={cn(face, flat ? resting : cn('card-dragging bg-card', thick))}
     >
-      <span className="text-sm/5 font-semibold wrap-anywhere">
-        <CardTitle title={card.title} />
+      <span className="flex items-center gap-2 text-sm/5 font-semibold">
+        <span className="min-w-0 wrap-anywhere">
+          <CardTitle title={card.title} />
+        </span>
+        {!hasDetails(card) && <CardAssignees card={card} />}
       </span>
       <CardMeta card={card} />
     </div>

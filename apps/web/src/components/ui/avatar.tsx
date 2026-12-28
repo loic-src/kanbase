@@ -1,9 +1,11 @@
 import { cva, type VariantProps } from 'class-variance-authority';
+import type { CSSProperties } from 'react';
+import { personHue } from '../../lib/colors';
 import { cn } from '../../lib/utils';
 
-/** Design system kb-avatar: initials on brand, with a 2 px side. */
+/** Design system kb-avatar: white initials on the person's color, with a 2 px side. */
 const avatarVariants = cva(
-  'inline-flex shrink-0 items-center justify-center rounded-full bg-brand font-bold tracking-[0.02em] text-primary-foreground uppercase shadow-avatar select-none',
+  'inline-flex shrink-0 items-center justify-center rounded-full bg-(--badge) font-bold tracking-[0.02em] text-primary-foreground uppercase shadow-badge select-none',
   {
     variants: {
       size: {
@@ -18,14 +20,25 @@ const avatarVariants = cva(
 
 /** Decorative: the button or text next to it names the person. */
 export function Avatar({
+  personId,
   initials,
   size,
   className,
-}: { initials: string; className?: string } & VariantProps<
+}: { personId?: string; initials: string; className?: string } & VariantProps<
   typeof avatarVariants
 >) {
   return (
-    <span aria-hidden className={cn(avatarVariants({ size }), className)}>
+    <span
+      aria-hidden
+      style={
+        personId
+          ? ({
+              '--badge': `var(--board-${personHue(personId)})`,
+            } as CSSProperties)
+          : undefined
+      }
+      className={cn(avatarVariants({ size }), className)}
+    >
       {initials}
     </span>
   );
@@ -51,7 +64,13 @@ export function AvatarStack({
   return (
     <span aria-hidden className="flex">
       {people.slice(0, max).map(({ id, initials }) => (
-        <Avatar key={id} initials={initials} size={size} className={over} />
+        <Avatar
+          key={id}
+          personId={id}
+          initials={initials}
+          size={size}
+          className={over}
+        />
       ))}
       {people.length > max && (
         <Avatar

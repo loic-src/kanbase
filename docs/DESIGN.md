@@ -135,7 +135,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 **Priority badge.** 20 px high, 12 px / 600, always with its label: High, Medium, Low. It comes first in a card's details. A card without priority has no badge, and nothing replaces it.
 
-**Avatar.** The user's initials in a `brand` circle, white text: first letter of the first name and of the last name ("Camille Martin" → "CM"; "Jean-Pierre" → "J"); without a name, the first letter of the email. 32 px (24 and 40 px variants). It is decorative: the button that carries it is named after the user. **Several people** overlap slightly, each ringed in `paper`: four at most, then "+2" on a `column` circle.
+**Avatar.** A person's initials in white on a circle of their color, one of the eight board colors. That color is drawn from the person's id: they have the same one everywhere, for everyone, and do not choose it. Two people may share a color; the initials tell them apart. The letters: first letter of the first name and of the last name ("Camille Martin" → "CM"; "Jean-Pierre" → "J"); without a name, the first letter of the email. 32 px (24 and 40 px variants). It is decorative: the button that carries it is named after the user. **Several people** overlap slightly, each ringed in `paper`: four at most, then "+2" on a `column` circle.
 
 **Alert.** An error about a whole form, when it is what was typed that is refused (wrong email or password, too many attempts): a banner at the top of the form, `danger` at 10 % on `card`, a short sentence that says what happened and, if possible, what to do. A field's error goes under the field; a technical problem is never an alert but a toast.
 
@@ -163,6 +163,7 @@ Primary and secondary buttons have the same relief as cards; the others stay fla
 
 - **Title**: at most two lines, then cut.
 - **Details**, in this order and only when they exist: the priority badge; the due date with a calendar icon ("Dec 24"), "Today" or "Tomorrow" in `due-soon` when it is that close, or, once passed, in `danger` with a clock ("Overdue · Dec 2"); the checklist progress ("3/5", in `brand-text` when complete); an icon when the card has a description.
+- **Who it is assigned to**, on a shared board only: their avatars (24 px, ringed in `card`) at the right end of the details, or of the title when there are no details. Two at most, then "+2"; screen readers get every name. When the details already fill the line, the avatars go below it.
 - **Filter match**: when the searched text is in the description, two lines of it show under the title, starting a few words before the match, highlighted in a light orange.
 - **Dragging**: the lifted card gets a 2 px orange outline, lifts by 5 px, tilts by 2° and casts a wider shadow; its landing place is a dashed orange outline the size of the card. From the keyboard: Space to pick up, arrows to move, Space to drop, Escape to cancel.
 - Archived cards are never in a list: they are in the board's Archives.
@@ -206,7 +207,7 @@ These buttons are the exception to the single primary button: each answers its o
 **Card window (modal).** Opens over the board on a dimmed background: `card` background, 800 px wide at most, 56 px from the top, scrolling with the page if it is taller.
 
 - **Header**: the list the card is in ("In list **In progress**", with its slab), then the title, editable in place (22 px / 700, `column` background on hover), and a close button.
-- **Body**, in two columns that stack when space runs out: the description and the checklist on the left; on the right (208 px), Priority, List, Due date, then, under a line, Archive and Delete, kept 16 px apart so a thumb aimed at one doesn't hit the other.
+- **Body**, in two columns that stack when space runs out: the description and the checklist on the left; on the right (208 px), Assigned to (on a shared board only), Priority, Due date, List, then, under a line, Archive and Delete, kept 16 px apart so a thumb aimed at one doesn't hit the other.
 - **An archived card** shows a notice under the header with Restore, and Archive becomes Restore. It stays editable: archiving takes a card off the board, it doesn't freeze it.
 - **Behavior**: when it opens, the focus goes to the window itself, which announces the card's title, without opening a field or a phone keyboard; Tab reaches the title. The focus stays inside; Escape or a click on the background closes it, and the focus returns to the card.
 
@@ -228,6 +229,7 @@ These buttons are the exception to the single primary button: each answers its o
 
 **Menu and select.** A select is a button the width of its container (36 px, `card` background, `line-strong` outline) showing the value and an arrow; it opens a menu just below. A menu is a `card` surface with a thin outline and a light shadow, 32 px items, the chosen option checked on the right, groups separated by a line, and deletion items in `danger`.
 
+- **Assigned to**: the people on the board with their avatar, "Me" first. Several can be checked, so the menu stays open. The closed select shows the avatars, or "Nobody", muted.
 - **Priority**: "None" first, then High, Medium, Low with their badges. Without a priority, the closed select reads "No priority", muted.
 - **List**, in three steps within the same menu, to stay short with many boards: this board's lists, then "Other board…" (a search and the other boards, newest first), then that board's lists. Moving to another board closes the window and a message says where the card went.
 - **Account menu**, three groups separated by a line: "My account", which opens the page; the preferences, "Theme" and "Language"; "Sign out". Each line starts with an icon. The two preferences look alike: their current value on the right, muted, and an arrow opening a step that lists the choices (Light, Dark, System; Français and English, each with its flag, France or United Kingdom, and its name always written). A choice applies at once and returns to the menu, already changed. The name and email are not repeated: they are on the button that opens the menu.

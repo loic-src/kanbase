@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderIntl } from '../../test/intl';
 import { richDoc } from '../../test/rich-text';
-import { BoardCardItem, CardQuery } from './board-card-item';
+import { BoardCardItem, BoardPeople, CardQuery } from './board-card-item';
 import type { BoardCard } from './card-filter';
 
 const card = (overrides: Partial<BoardCard> = {}): BoardCard => ({
@@ -150,6 +150,39 @@ describe('BoardCardItem', () => {
     show({ priority: 'HIGH', dueDate: '2026-12-02T10:00:00.000Z' }, 'fr');
     expect(screen.getByText('Haute')).toBeTruthy();
     expect(text()).toContain('En retard · 2 déc.');
+  });
+});
+
+describe('BoardCardItem, assigned', () => {
+  const people = ['Ada', 'Grace', 'Linus', 'Nina'].map((firstName, i) => ({
+    id: `p${i}`,
+    firstName,
+    lastName: '',
+    email: `${firstName}@example.com`,
+    role: i ? ('EDITOR' as const) : ('OWNER' as const),
+  }));
+  const showFor = (assigneeIds: string[], members = people) =>
+    renderIntl(
+      <BoardPeople value={members}>
+        <ul>
+          <BoardCardItem
+            card={card({ assigneeIds })}
+            href="/boards/b1?card=c1"
+            onOpen={onOpen}
+          />
+        </ul>
+      </BoardPeople>,
+    );
+
+  it('names everyone, and shows two then how many more', () => {
+    showFor(['p0', 'p1', 'p2', 'p3']);
+    expect(text()).toContain('Assigned to Ada, Grace, Linus, and Nina');
+    expect(text()).toMatch(/AG\+2$/);
+  });
+
+  it('shows nobody who is not on the board', () => {
+    showFor(['p0', 'gone'], people.slice(1));
+    expect(text()).toBe('Send the quote');
   });
 });
 

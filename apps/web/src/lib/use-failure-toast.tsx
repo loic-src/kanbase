@@ -9,6 +9,7 @@ import { FailureToast } from '../components/ui/toast';
 export type FailureId =
   | 'cardAdd'
   | 'cardTitle'
+  | 'cardAssignees'
   | 'cardPriority'
   | 'cardDueDate'
   | 'cardMove'

@@ -15,6 +15,7 @@ import { isTechnicalError } from '../../lib/api-errors';
 import { colorHue } from '../../lib/colors';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { useChangeCard } from '../board/queries';
+import { AssigneeSelect } from './assignee-select';
 import { CardDescription } from './card-description';
 import { CardTitleField } from './card-title-field';
 import { Checklist } from './checklist';
@@ -155,6 +156,7 @@ export function CardModal({
             <Checklist boardId={board.id} card={card} />
           </div>
           <div className="@container flex flex-[1_1_208px] flex-col gap-4">
+            <AssigneeSelect board={board} card={card} />
             <PrioritySelect boardId={board.id} card={card} />
             <DueDateField boardId={board.id} card={card} />
             <ListPicker board={board} card={card} onLeaving={onLeaving} />
