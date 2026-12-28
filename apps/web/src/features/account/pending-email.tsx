@@ -38,19 +38,18 @@ export function PendingEmail({
     <Info icon={Mail}>
       <p className="font-semibold">{email}</p>
       <p>{t('pendingEmail')}</p>
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-ink-muted">
         <Button
-          size="sm"
+          variant="link"
           busy={sending}
           disabled={canceling.isPending}
           onClick={() => send(email)}
         >
           {t('sendLink')}
         </Button>
+        <span aria-hidden>·</span>
         <Button
-          variant="ghost"
-          size="sm"
-          className="not-disabled:hover:bg-brand-text/15"
+          variant="link"
           aria-label={t('cancelChange')}
           busy={canceling.isPending}
           onClick={() => void cancel()}

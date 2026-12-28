@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { Button } from '../../components/ui/button';
+import { Info } from '../../components/ui/info';
 import { TextField } from '../../components/ui/text-field';
 import { ApiError } from '../../lib/api';
 import { describeError, isTechnicalError } from '../../lib/api-errors';
@@ -138,13 +139,8 @@ function ConfirmFirst({ email }: { email: string }) {
   const t = useTranslations('Share');
   const { send, sending } = useSendLink();
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-md border border-brand-text/35 bg-brand-text/10 px-3 py-3">
-      <Mail
-        aria-hidden
-        strokeWidth={1.75}
-        className="size-4 shrink-0 text-brand-text"
-      />
-      <p className="m-0 min-w-0 flex-1 basis-48 text-sm/5 wrap-anywhere">
+    <Info icon={Mail}>
+      <p className="m-0">
         {t.rich('confirmFirst', {
           email,
           strong: (chunks) => (
@@ -152,9 +148,14 @@ function ConfirmFirst({ email }: { email: string }) {
           ),
         })}
       </p>
-      <Button size="sm" busy={sending} onClick={() => send(email)}>
+      <Button
+        variant="link"
+        busy={sending}
+        onClick={() => send(email)}
+        className="mt-1 self-start"
+      >
         {t('sendLink')}
       </Button>
-    </div>
+    </Info>
   );
 }
