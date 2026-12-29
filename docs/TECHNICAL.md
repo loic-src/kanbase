@@ -123,6 +123,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `PATCH` | `/lists/:id` | member | renames, moves or recolors a list, or says whether it is done |
 | `DELETE` | `/lists/:id` | member | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
 | `GET` | `/cards/due` | signed in | the cards overdue or due in the coming days on all my boards, most urgent first: not archived, not in a done list, and mine or assigned to nobody |
+| `GET` | `/cards/mine` | signed in | my tasks on all my boards, most urgent first, those without a date last: not archived, not in a done list; every card of a board I am alone on, only those assigned to me on a shared one |
 | `POST` | `/cards` | member | creates a card in a list |
 | `PATCH` | `/cards/:id` | member | edits, moves (list and position), assigns or archives a card |
 | `DELETE` | `/cards/:id` | member | deletes the card |

@@ -37,6 +37,16 @@ export class CardsController {
     return this.cards.due(user.id);
   }
 
+  /**
+   * The user's tasks, the most urgent first, those without a date last: the
+   * open cards of the boards they are alone on, and those assigned to them on
+   * shared ones.
+   */
+  @Get('mine')
+  mine(@CurrentUser() user: User) {
+    return this.cards.mine(user.id);
+  }
+
   @Post()
   create(@CurrentUser() user: User, @Body() body: CreateCardDto) {
     return this.cards.create(user.id, body);

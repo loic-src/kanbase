@@ -141,6 +141,28 @@ describe('Board members (e2e)', () => {
     expect(await assigned(other.id)).toEqual([id.ada, id.grace].sort());
   });
 
+  it('someone removed loses their tasks; alone again, the owner gets them all', async () => {
+    const listId = board.lists[0].id;
+    const card = await ada
+      .post('/cards')
+      .send({ listId, title: 'For Grace' })
+      .expect(201);
+    await ada
+      .patch(`/cards/${card.body.id}`)
+      .send({ assigneeIds: [id.grace] })
+      .expect(200);
+    const tasks = async (agent: TestAgent) =>
+      (await agent.get('/cards/mine').expect(200)).body as object[];
+    expect(await tasks(grace)).toHaveLength(1);
+
+    await ada.delete(path(id.grace)).expect(204);
+    expect(await tasks(grace)).toEqual([]);
+    expect(await tasks(ada)).toEqual([]);
+
+    await ada.delete(path(id.linus)).expect(204);
+    expect(await tasks(ada)).toHaveLength(1);
+  });
+
   it('an editor leaves; leaving again answers 404', async () => {
     await grace.delete(path(id.grace)).expect(204);
     await grace.delete(path(id.grace)).expect(404);
