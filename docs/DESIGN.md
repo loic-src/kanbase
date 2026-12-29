@@ -10,7 +10,7 @@ The design was made before the front end, in Claude Design: a design system with
 
 - **The logo sets the identity.** The logo, "the pile", is three rounded slabs stacked in perspective (turquoise, red, orange), like work moving from list to list. The interface takes its relief and its colors from it, and nothing else competes with them.
 - **Neutral surfaces, color with a purpose.** Backgrounds and text are neutral. Color marks the one main action, focus, movement, danger, or the color a user gave a board or list. It is never decoration.
-- **What you handle is a block.** Cards, board tiles and the main buttons have a solid edge underneath, lift when hovered and sink when pressed.
+- **What you handle is a block.** Cards, board tiles and the main buttons have a solid edge underneath. Cards and tiles lift when hovered; cards and buttons sink when pressed.
 - **One main action per screen.** Exactly one button is filled with the brand color; the others are outlined or plain.
 - **Say errors where their cause is.** A problem with what was typed stays in the form; a technical problem is a message at the bottom of the screen with Retry (see [Interaction rules](#interaction-rules)).
 - **Two themes, one set of rules.** Light and dark follow the same rules; only the values of some colors change (see [Color](#color)).
@@ -68,7 +68,7 @@ The user picks the color of every board and list. These hues carry no meaning ([
 ## Relief and shadows
 
 - **Relief.** Cards, board tiles, the primary and secondary buttons, and the avatar have a solid **edge** underneath: 3 px, or 1.5 to 2 px for small elements. A card's edge is neutral on purpose: a card changes lists, and while it is dragged (orange outline) or focused (turquoise ring) no other color mixes in. A board tile's edge takes the board's color.
-- **Movement.** A block lifts by 2 px on hover (its edge grows) and sinks by 2 px when pressed. Transitions take about 180 ms, and are removed when the system asks for reduced motion.
+- **Movement.** A card or a board tile lifts by 2 px on hover (its edge grows); a button only changes shade. Cards and buttons sink by 2 px when pressed. Transitions take 120 to 180 ms, and are removed when the system asks for reduced motion.
 - **Blurred shadows** only for what floats: the card window, dialogs, menus, panels, toasts; and a very light one under blocks in relief. Never a shadow or an edge on text, a field or a content block such as the sign-in card.
 
 ## Background: the dot grid

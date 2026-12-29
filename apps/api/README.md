@@ -1,6 +1,6 @@
 # Kanbase API
 
-The REST API of [Kanbase](../../README.md): accounts, boards, lists, cards and checklists. NestJS 12, Prisma 7, PostgreSQL 17.
+The REST API of [Kanbase](../../README.md): accounts, boards and the people invited to them, lists, cards and checklists. NestJS 12, Prisma 7, PostgreSQL 17.
 
 - **Live**: https://kanbase-production.up.railway.app
 - **Interactive documentation (Swagger)**: [`/docs`](https://kanbase-production.up.railway.app/docs), and the raw OpenAPI document at `/docs-json`
@@ -45,7 +45,7 @@ Checked at startup: a missing or invalid value stops the API with a message that
 
 ### Emails in development
 
-Signing up, changing one's email and forgetting one's password send an email. Without a key, it is written in the API's console, with its link. To receive real ones, create a free Resend account and set `RESEND_API_KEY` and `EMAIL_FROM=Kanbase <onboarding@resend.dev>` in `.env`: without a domain of your own, Resend delivers only to the address of your Resend account, so sign up in Kanbase with that same address. With a domain, emails go to any address: do not sign up with made-up ones while a key is set, since bounced emails harm the domain's reputation.
+Signing up, changing one's email, forgetting one's password and inviting someone to a board send an email. Without a key, it is written in the API's console, with its link. To receive real ones, create a free Resend account and set `RESEND_API_KEY` and `EMAIL_FROM=Kanbase <onboarding@resend.dev>` in `.env`: without a domain of your own, Resend delivers only to the address of your Resend account, so sign up in Kanbase with that same address. With a domain, emails go to any address: do not sign up with made-up ones while a key is set, since bounced emails harm the domain's reputation.
 
 ## Database
 
@@ -101,7 +101,9 @@ src/
   prisma/            PrismaService
   auth/              accounts, session, global guard, login rate limit, forgotten passwords, confirming emails
   mail/              sending emails (Resend, or the console)
-  boards/ lists/ cards/ checklist/   one module per resource: controller, service, DTOs
+  boards/            boards, their members, who may access them
+  invitations/       inviting to a board, accepting, declining
+  lists/ cards/ checklist/   one module per resource: controller, service, DTOs
   common/            shared validation decorators, position helper
 prisma/              schema and migrations
 test/                end-to-end tests and their helpers (test/support/)
