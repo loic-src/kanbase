@@ -229,7 +229,6 @@ There is no "confirm password" field at sign-up: the eye button already lets you
 ### Later
 
 - Attachments
-- "My tasks": an animation when a group is collapsed or opened
 
 ## Open questions
 
