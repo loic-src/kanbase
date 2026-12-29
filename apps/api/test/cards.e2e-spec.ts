@@ -444,6 +444,85 @@ describe('Cards (e2e)', () => {
     });
   });
 
+  describe('GET /cards/due', () => {
+    /** Noon UTC, `days` from today, as the web app stores a due day. */
+    const dueIn = (days: number) => {
+      const day = new Date();
+      day.setUTCDate(day.getUTCDate() + days);
+      return `${day.toISOString().slice(0, 10)}T12:00:00.000Z`;
+    };
+
+    async function createDue(
+      listId: string,
+      title: string,
+      days: number,
+      changes: object = {},
+    ) {
+      const { id } = await createCard(listId, title);
+      await ada
+        .patch(`/cards/${id}`)
+        .send({ dueDate: dueIn(days), ...changes })
+        .expect(200);
+      return id;
+    }
+
+    async function dueTitles(agent = ada) {
+      const res = await agent.get('/cards/due').expect(200);
+      return (res.body as { title: string }[]).map(({ title }) => title);
+    }
+
+    it('gathers the cards due on all my boards, the most urgent first', async () => {
+      const other = await createBoard(ada, 'Other');
+      await createDue(todoId, 'No priority', 1);
+      await createDue(doingId, 'Low', 1, { priority: 'LOW' });
+      await createDue(other.lists[0].id, 'High', 1, { priority: 'HIGH' });
+      const late = await createDue(other.lists[1].id, 'Late', -3);
+
+      const res = await ada.get('/cards/due').expect(200);
+
+      expect(res.body[0]).toEqual({
+        id: late,
+        title: 'Late',
+        priority: null,
+        dueDate: dueIn(-3),
+        list: {
+          title: 'In progress',
+          board: { id: other.id, title: 'Other', color: 'RED' },
+        },
+      });
+      expect(await dueTitles()).toEqual(['Late', 'High', 'Low', 'No priority']);
+    });
+
+    it('leaves out what is not to be done soon', async () => {
+      await createCard(todoId, 'No date');
+      await createDue(todoId, 'Archived', 0, { archived: true });
+      await createDue(board.lists[2].id, 'Done', 0);
+      await createDue(todoId, 'Far', 30);
+      await createDue(todoId, 'In a week', 7);
+
+      expect(await dueTitles()).toEqual(['In a week']);
+    });
+
+    it('on a shared board, shows my cards and those of nobody', async () => {
+      const graceId = await shareBoard(app, board.id, 'grace@example.com');
+      const { id: adaId } = (await ada.get('/auth/me').expect(200)).body;
+      await createDue(todoId, 'Nobody', 0);
+      await createDue(todoId, 'Ada', 1, { assigneeIds: [adaId] });
+      await createDue(todoId, 'Grace', 2, { assigneeIds: [graceId] });
+      await createDue(todoId, 'Both', 3, { assigneeIds: [adaId, graceId] });
+
+      expect(await dueTitles(ada)).toEqual(['Nobody', 'Ada', 'Both']);
+      expect(await dueTitles(grace)).toEqual(['Nobody', 'Grace', 'Both']);
+    });
+
+    it('shows a stranger nothing', async () => {
+      await createDue(todoId, 'Secret', 0);
+
+      expect(await dueTitles(grace)).toEqual([]);
+      await request(app.getHttpServer()).get('/cards/due').expect(401);
+    });
+  });
+
   describe('DELETE /cards/:id', () => {
     it('deletes the card', async () => {
       const card = await createCard(todoId, 'Card');
