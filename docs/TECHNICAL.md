@@ -24,7 +24,7 @@ Everything is TypeScript, from the database schema to the interface.
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| API | NestJS 12, ESM | Clear modules (accounts, boards, lists, cards, checklist), dependency injection, validation built in. |
+| API | NestJS 12, ESM | Clear modules (accounts, boards, invitations, lists, cards, checklist), dependency injection, validation built in. |
 | Database | PostgreSQL 17 with Prisma 7 | Simple relations; a typed client and versioned migrations generated from one schema. |
 | Authentication | JWT in an `httpOnly` cookie, passwords hashed with argon2id | Little code, everything stays in the API; the browser sends the cookie by itself and scripts cannot read it. |
 | Front end | Next.js 16 (App Router), React 19 | Server rendering for the first paint, and a server-side relay to the API. |
@@ -40,7 +40,7 @@ Everything is TypeScript, from the database schema to the interface.
 
 ## Data model
 
-Five PostgreSQL tables, each a level of the hierarchy, two for the people who share a board or are invited to it, one for those a card is assigned to, and two for the other links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
+Ten PostgreSQL tables: five for the hierarchy, from the user down to the checklist items; two for the people who share a board or are invited to it; one for those a card is assigned to; and two for the other links sent by email. Identifiers are UUIDs. Deleting a row deletes everything below it, from a user down to checklist items.
 
 | Table | Main fields | Contains |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Five PostgreSQL tables, each a level of the hierarchy, two for the people who sh
 
 **Which cards are finished.** The list says it, not the card: every card in a list marked as done is finished, and taking it out reopens it. Several lists of a board can be done. A new board's last list ("Done") is; any other list starts as not done, and renaming a list changes nothing.
 
-**Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Adding or placing an item first locks what holds it (a card's list, for instance), so two items added at the same moment never share a position. Moving a card to another list changes its list and its position in the same request.
+**Ordering, almost never renumbering.** Lists, cards and checklist items carry a decimal `position`. To put an item between two others, the client sends the average of their positions; to put it at the end, the server takes the last position plus one. Nothing else is renumbered, so a move is a single small update. The exception: dropping again and again in the same place halves the gap each time, and a decimal number eventually has no room left. Well before that, the server numbers the items 1, 2, 3… again, in the same order. Two items added at the same moment never share a position, since changes to a board are made one at a time (see below). Moving a card to another list changes its list and its position in the same request.
 
 **One change at a time per board.** Every change to a board, or to anything in it, starts by locking the board's row and raising its version, in the same transaction. Positions, limits and rights are therefore read as they will be when written, even if two people act at the same moment: a card moved to a board someone cannot open, for instance, is already out of their reach. A single lock, always taken first, also means that two requests can never wait for each other. A change takes a few milliseconds, so the queue does not show.
 
@@ -83,7 +83,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 - **Validation.** Every body is validated. An unknown field, a value of the wrong type or out of range, or an identifier that is not a UUID answers **400**. Text is trimmed, then checked against the limits in the [PRD's product rules](PRD.md#product-rules).
 - **Clearing a value.** The optional fields (a card's description, priority and due date, a board's description) are cleared by sending `null`. Other fields cannot be set to `null`.
 - **Defaults on creation.** Without a position, an item goes at the end. Without a color, a board or list takes the next one in the palette ([rules in the PRD](PRD.md#product-rules)). A new board takes a `locale` (`fr` or `en`, English by default) that names its three lists.
-- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session) or for what the user's role on the board does not allow, `400` for a link that no longer works, `404` for a resource you have no access to, or that another request deleted in the meantime, `409` for an email already used a list that is not empty after all, or someone already on the board, `429` after too many wrong passwords or emails, with a `Retry-After` header in seconds. A refused invitation also carries a `code` (`ALREADY_INVITED`, `BOARD_FULL`…), so that the front end can say why without reading the API's message.
+- **Errors**: `401` without a valid session, `403` for a wrong current password (never `401`, which the front end takes for a lost session) or for what the user's role on the board does not allow, `400` for a link that no longer works, `404` for a resource you have no access to, or that another request deleted in the meantime, `409` for an email already used, a list that is not empty after all, or someone already on the board, `429` after too many wrong passwords or emails, with a `Retry-After` header in seconds. A refused invitation also carries a `code` (`ALREADY_INVITED`, `BOARD_FULL`…), so that the front end can say why without reading the API's message.
 
 ### Routes
 

@@ -46,7 +46,7 @@ Each requirement below is written as a user story, followed by the details decid
 Signing up asks for a first name, a last name, an email and a password. The initials of the name are used as the avatar. After signing up, the session is open and the user lands on their (empty) list of boards. A wrong email or password gives the same answer either way, so nobody can find out which emails have an account. Repeated failed sign-ins are blocked for a while (see [Product rules](#product-rules)).
 
 **I confirm my email address.**
-Signing up opens the app at once, and an email welcomes the user with a link to confirm their address, valid for 24 hours. Nothing is blocked in the meantime: a strip above the pages names the address to confirm, with "Send the link again" and "Change it", and goes once it is done. Clicking the link is enough, on any device, signed in or not: the page that opens says the address is confirmed, and still does when opened again later. A new link replaces the previous one. Resetting a forgotten password confirms the address too, since the link was read there. Accounts created before this existed see the strip as well.
+Signing up opens the app at once, and an email welcomes the user with a link to confirm their address, valid for 24 hours. In the meantime, only inviting people to a board has to wait: a strip above the pages names the address to confirm, with "Send the link again" and "Change it", and goes once it is done. Clicking the link is enough, on any device, signed in or not: the page that opens says the address is confirmed, and still does when opened again later. A new link replaces the previous one. Resetting a forgotten password confirms the address too, since the link was read there. Accounts created before this existed see the strip as well.
 
 **I can change my name, my email and my password.**
 A "My account" page, opened from the account menu, shows the name, the email and the password, each with an "Edit" button that opens its own form. Changing the email or the password asks for the current password, so that a session left open is not enough to take over the account. A short message confirms each change, and the new name shows at once in the sidebar.
@@ -90,7 +90,7 @@ The owner removes a member, after confirmation; an editor leaves from the window
 ### Navigation
 
 **I go from board to board from a sidebar.**
-A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, every board in the order chosen on "My boards" (each marked with its color, and an icon if it is shared), a search on board titles, a "+" to create a board, and the account menu at the bottom (my account, theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
+A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, "Due soon" with the number of cards overdue or due today, every board in the order chosen on "My boards" (each marked with its color, and an icon if it is shared), a search on board titles, a "+" to create a board, and the account menu at the bottom (my account, theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
 
 ### Lists
 
@@ -211,13 +211,13 @@ Kanbase is available in **French and English**.
   - errors and network: immediate changes, offline notice, error pages (#45);
   - landing page and production deployment (#47, #51, #53, #54, #57, #60);
   - sidebar and its rail (#55, #59, #61), collapsible lists (#49), board tiles and list slabs refined (#56, #58, #62), spacing (#46, #48, #50, #52);
-  - "My account": change one's name, email and password;
+  - "My account": change one's name, email and password (#75);
   - forgotten passwords: a link by email to choose a new one (#80), and the other devices signed out when the password changes (#81);
-  - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed;
-  - sharing boards: access for several people (#89), invitations by email (#90), boards kept up to date (#91), then the screens.
-  - assigning a card to people on its board: the API (#98), then the screens;
+  - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed (#83);
+  - sharing boards: access for several people (#89), invitations by email (#90), boards kept up to date (#91), then the screens (#92);
+  - assigning a card to people on its board: the API (#98), then the screens (#99) and a filter by person (#100);
   - saying that a list holds finished cards: the API (#103), then the screens (#104);
-  - "Due soon", the cards due soon on all boards: the API (#106), then the page.
+  - "Due soon", the cards due soon on all boards: the API (#106), then the page (#107).
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
