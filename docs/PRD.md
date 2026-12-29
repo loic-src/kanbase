@@ -27,10 +27,10 @@ It is not a tool for managing teams: no organizations, no roles to configure, tw
 | An account with first name, last name, email and password | Attachments and comments |
 | Boards (title, description, color), lists and cards | Seeing others' cursors and typing live |
 | Drag and drop of cards and lists | Notifications and email reminders |
-| A simple checklist on each card | Calendar and timeline views |
-| Due date and priority on cards | Card statistics on board tiles |
-| Archiving cards; searching and sorting boards | A native mobile app |
-| A web interface for computer and phone, in light, dark or system theme | A custom domain name |
+| A simple checklist on each card | A timeline view |
+| Due date and priority on cards | A native mobile app |
+| Archiving cards; searching and sorting boards | A custom domain name |
+| A web interface for computer and phone, in light, dark or system theme | |
 | French and English | |
 | A public landing page showing the app | |
 
@@ -220,17 +220,15 @@ Kanbase is available in **French and English**.
   - assigning a card to people on its board: the API (#98), then the screens (#99) and a filter by person (#100);
   - saying that a list holds finished cards: the API (#103), then the screens (#104);
   - "Due soon", the cards due soon on all boards: the API (#106), then the page (#107);
-  - "My tasks" in its place, every card to do, with or without a date: the API (#110), then the page.
+  - "My tasks" in its place, every card to do, with or without a date: the API (#110), then the page (#111).
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
+- **License**: the code is open source, under the MIT license.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
 
 ### Later
 
 - Attachments
-- A calendar view of due dates
-- Card statistics on board tiles
-- An open-source license for the repository
 
 ## Open questions
 
