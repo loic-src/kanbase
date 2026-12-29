@@ -75,3 +75,34 @@ test('nothing slides on a board when less motion is asked', async ({
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await sliding()).toEqual([]);
 });
+
+test('a card on a board lifts as a tile does, not at once', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { id } = await post<{ id: string }>(page.request, '/boards', {
+    title: 'Freelance',
+  });
+  const board = await page.request.get(`/api/boards/${id}`);
+  const { lists } = (await board.json()) as BoardDetail;
+  await post(page.request, '/cards', {
+    listId: lists[0]!.id,
+    title: 'Call Ada',
+  });
+  const moves = (name: string) =>
+    page
+      .locator('main li', { has: page.getByRole('link', { name }) })
+      .evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [
+          style.transitionProperty,
+          style.transitionDuration.split(',')[0],
+        ];
+      });
+  const same = ['translate, box-shadow, border-color', '0.18s'];
+  await page.goto('/boards');
+  await expect.poll(() => moves('Freelance')).toEqual(same);
+  // dnd-kit writes its own transition on the card.
+  await page.goto(`/boards/${id}`);
+  await expect.poll(() => moves('Call Ada')).toEqual(same);
+});
