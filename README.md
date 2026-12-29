@@ -111,3 +111,7 @@ CLAUDE.md           conventions for the AI assistant
 ## Built with AI
 
 Kanbase is also an exercise in AI-assisted development with Claude Code: specification and design first, one task per branch and per reviewed pull request, tests written before the code. How that worked is described at the end of the [technical design](docs/TECHNICAL.md#how-the-project-is-built).
+
+## License
+
+[MIT](LICENSE)
