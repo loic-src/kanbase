@@ -5,7 +5,7 @@ The REST API of [Kanbase](../../README.md): accounts, boards and the people invi
 - **Live**: https://kanbase-production.up.railway.app
 - **Interactive documentation (Swagger)**: [`/docs`](https://kanbase-production.up.railway.app/docs), and the raw OpenAPI document at `/docs-json`
 
-How the API is designed (routes, rules, security, deployment) is explained in the [technical design](../../docs/TECHNICAL.md).
+How the API is designed (routes, rules, deployment) is explained in the [technical design](../../docs/TECHNICAL.md), and how it protects accounts and data in [SECURITY.md](../../docs/SECURITY.md).
 
 ## Getting started
 
@@ -41,7 +41,7 @@ Checked at startup: a missing or invalid value stops the API with a message that
 | `PORT`         | no       | `3000`                  | listening port (Railway provides it)                                                |
 | `CORS_ORIGIN`  | no       | `http://localhost:3001` | the web app's address: the only origin allowed by CORS, and where links in emails lead                                 |
 | `RESEND_API_KEY`, `EMAIL_FROM` | no |                 | key and sender of the emails, sent with [Resend](https://resend.com); both or neither. Unset: emails show in the console in development, and none can be sent in production |
-| `RELAY_SECRET` | no       |                         | shared with the web app's relay, at least 32 characters, so the API can trust the visitor's IP it sends ([why](../../docs/TECHNICAL.md#security)). Unset: no relayed IP is trusted |
+| `RELAY_SECRET` | no       |                         | shared with the web app's relay, at least 32 characters, so the API can trust the visitor's IP it sends ([why](../../docs/SECURITY.md#knowing-the-visitors-ip)). Unset: no relayed IP is trusted |
 
 ### Emails in development
 
