@@ -329,6 +329,16 @@
     color: var(--ink);
     font-family: var(--font-sans);
   }
+
+  /* Less motion asked: everything changes at once. Important, to win over the
+     utilities; the property rather than the duration, which they set too. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::after,
+    ::before {
+      transition-property: none !important;
+    }
+  }
 }
 
 /*

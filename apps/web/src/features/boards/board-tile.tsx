@@ -47,7 +47,7 @@ export function BoardTile({
   return (
     <li
       style={color}
-      className="board-tile-relief relative flex flex-col overflow-hidden rounded-lg border border-edge bg-card px-4 pb-2 transition-[translate,box-shadow,border-color] duration-180 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-1 has-[a:focus-visible]:outline-brand hover:-translate-y-0.5 hover:border-edge-strong motion-reduce:transition-none"
+      className="board-tile-relief relative flex flex-col overflow-hidden rounded-lg border border-edge bg-card px-4 pb-2 transition-[translate,box-shadow,border-color] duration-180 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-1 has-[a:focus-visible]:outline-brand hover:-translate-y-0.5 hover:border-edge-strong"
     >
       {/* The title in the band ("option C"): it grows with a second line;
           room on its right for the "…" menu. */}

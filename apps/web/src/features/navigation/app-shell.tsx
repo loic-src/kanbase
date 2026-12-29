@@ -93,8 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={cn(
             'sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-line bg-card md:flex',
             collapsed ? 'w-16' : 'w-64',
-            sliding &&
-              'transition-[width] duration-200 ease-out motion-reduce:transition-none',
+            sliding && 'transition-[width] duration-200 ease-out',
           )}
         >
           {collapsed ? (
