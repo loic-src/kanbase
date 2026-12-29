@@ -18,6 +18,28 @@ import { CreateCardDto, UpdateCardDto } from './dto/card.dto.js';
  */
 const DUE_WITHIN_MS = 9 * 24 * 60 * 60 * 1000;
 
+/** Cards from several boards: the most urgent first, each with where it is. */
+const AS_TASKS = {
+  orderBy: [
+    { dueDate: { sort: 'asc', nulls: 'last' } },
+    { priority: { sort: 'desc', nulls: 'last' } },
+    { id: 'asc' },
+  ],
+  select: {
+    id: true,
+    title: true,
+    priority: true,
+    dueDate: true,
+    list: {
+      select: {
+        title: true,
+        color: true,
+        board: { select: { id: true, title: true, color: true } },
+      },
+    },
+  },
+} satisfies Prisma.CardFindManyArgs;
+
 @Injectable()
 export class CardsService {
   constructor(
@@ -33,24 +55,21 @@ export class CardsService {
         list: { done: false, board: accessibleBy(userId) },
         OR: [{ assignees: { none: {} } }, { assignees: { some: { userId } } }],
       },
-      orderBy: [
-        { dueDate: 'asc' },
-        { priority: { sort: 'desc', nulls: 'last' } },
-        { id: 'asc' },
-      ],
-      select: {
-        id: true,
-        title: true,
-        priority: true,
-        dueDate: true,
-        list: {
-          select: {
-            title: true,
-            color: true,
-            board: { select: { id: true, title: true, color: true } },
-          },
-        },
+      ...AS_TASKS,
+    });
+  }
+
+  mine(userId: string) {
+    return this.prisma.card.findMany({
+      where: {
+        archived: false,
+        list: { done: false, board: accessibleBy(userId) },
+        OR: [
+          { list: { board: { members: { none: {} } } } },
+          { assignees: { some: { userId } } },
+        ],
       },
+      ...AS_TASKS,
     });
   }
 

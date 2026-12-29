@@ -177,6 +177,16 @@ export interface DueCard extends Pick<Card, 'id' | 'title' | 'priority'> {
   };
 }
 
+/** GET /cards/mine: a card the user has to do, and where it is. */
+export interface Task extends Pick<
+  Card,
+  'id' | 'title' | 'priority' | 'dueDate'
+> {
+  list: Pick<List, 'title' | 'color'> & {
+    board: Pick<Board, 'id' | 'title' | 'color'>;
+  };
+}
+
 export interface ChecklistItem {
   id: string;
   cardId: string;
