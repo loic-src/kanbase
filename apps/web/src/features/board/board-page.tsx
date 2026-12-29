@@ -17,6 +17,7 @@ import { Count } from '../../components/ui/count';
 import { SearchField } from '../../components/ui/search-field';
 import { ApiError } from '../../lib/api';
 import { isTechnicalError } from '../../lib/api-errors';
+import { useCollapsed } from '../../lib/use-collapsed';
 import { useFailureToast } from '../../lib/use-failure-toast';
 import { RequestAlert } from '../auth/form-errors';
 import { useMe } from '../auth/session';
@@ -46,7 +47,6 @@ import { BOARDS_KEY, boardKey } from '../boards/queries';
 import { DeleteListDialog, type DeletedList } from './delete-list-dialog';
 import { RenameListDialog } from './rename-list-dialog';
 import { useBoardWatch } from './use-board-watch';
-import { useCollapsedLists } from './use-collapsed-lists';
 import { ArchivesDrawer } from '../archives/archives-drawer';
 import { archivedCards } from '../archives/archived-cards';
 import { CardModal } from '../card/card-modal';
@@ -126,7 +126,7 @@ export function BoardPage({ id }: { id: string }) {
     () => board.data?.lists.map((list) => list.id) ?? [],
     [board.data],
   );
-  const collapsedLists = useCollapsedLists(id, listIds);
+  const collapsedLists = useCollapsed(`kanbase-collapsed-lists:${id}`, listIds);
   const [toggled, setToggled] = useState<{ listId: string } | null>(null);
   useEffect(() => {
     if (!toggled) return;

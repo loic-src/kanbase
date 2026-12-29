@@ -9,7 +9,7 @@ import {
 import { useState, type ReactNode } from 'react';
 import { Toaster } from '../components/ui/toast';
 import { sessionLostRedirect } from '../features/auth/redirect';
-import { DUE_KEY } from '../features/due/queries';
+import { TASKS_KEY } from '../features/tasks/queries';
 import { ApiError } from '../lib/api';
 import { hardNavigate } from '../lib/navigate';
 
@@ -37,11 +37,11 @@ export function Providers({ children }: { children: ReactNode }) {
     const client = new QueryClient({
       queryCache: new QueryCache({ onError }),
       mutationCache: new MutationCache({
-        // Almost any change can touch the cards due (a date, a move, a list's
+        // Almost any change can touch the tasks (a date, a move, a list's
         // status, a board joined or deleted); not awaited, nobody waits for it.
         onSuccess: (_data, _variables, _context, mutation) => {
           if (mutation.meta?.signOut !== true)
-            void client.invalidateQueries({ queryKey: DUE_KEY });
+            void client.invalidateQueries({ queryKey: TASKS_KEY });
         },
         // Signing out handles its own 401 (the session was already gone).
         onError: (error, _variables, _context, mutation) => {

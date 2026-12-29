@@ -1,7 +1,7 @@
 'use client';
 
 import type { User } from '@kanbase/shared';
-import { CalendarCheck, LayoutGrid, Plus, Search, Users } from 'lucide-react';
+import { LayoutGrid, ListChecks, Plus, Search, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -18,7 +18,7 @@ import { isShared, sortBoards } from '../boards/board-list';
 import { CreateBoardDialog } from '../boards/create-board-dialog';
 import { useBoards } from '../boards/queries';
 import { useBoardSort } from '../boards/use-board-sort';
-import { useDueGroups } from '../due/queries';
+import { useTasks } from '../tasks/queries';
 
 /**
  * A row of the sidebar, the same for "My boards" and for a board: hover
@@ -30,8 +30,8 @@ const rowClass =
 
 /**
  * What the sidebar holds (design system Sidebar), on a computer as on a
- * phone's menu: the brand and `closeButton`, "My boards", "Due soon" with
- * the number of cards overdue or due today, the boards
+ * phone's menu: the brand and `closeButton`, "My boards", "My tasks" with
+ * their number, the boards
  * in the order of "My boards", each with a dot in its color, ringed for the
  * open one (searched by title, the text searched marked, one created with "+"), the account menu
  * at the foot. `onNavigate`: a link was followed.
@@ -47,12 +47,11 @@ export function SidebarPanel({
 }) {
   const t = useTranslations('Sidebar');
   const tb = useTranslations('Boards');
-  const td = useTranslations('Due');
+  const tk = useTranslations('Tasks');
   const locale = useLocale();
   const pathname = usePathname();
   const boards = useBoards();
-  const { groups: due } = useDueGroups();
-  const pressing = due ? due.overdue.length + due.today.length : 0;
+  const taskCount = useTasks().data?.length ?? 0;
   const [sort] = useBoardSort();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
@@ -113,14 +112,14 @@ export function SidebarPanel({
           {boards.data && <Count>{all.length}</Count>}
         </Link>
         <Link
-          href="/due"
-          aria-current={page('/due')}
+          href="/tasks"
+          aria-current={page('/tasks')}
           onClick={onNavigate}
           className={rowClass}
         >
-          <CalendarCheck aria-hidden strokeWidth={1.75} className="size-4" />
-          <span className="min-w-0 flex-1 truncate">{td('title')}</span>
-          {pressing > 0 && <Count>{pressing}</Count>}
+          <ListChecks aria-hidden strokeWidth={1.75} className="size-4" />
+          <span className="min-w-0 flex-1 truncate">{tk('title')}</span>
+          {taskCount > 0 && <Count>{taskCount}</Count>}
         </Link>
       </div>
       {searching ? (

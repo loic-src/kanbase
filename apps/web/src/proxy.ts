@@ -31,7 +31,7 @@ export const config = {
     '/api/:path*',
     '/boards',
     '/boards/:path*',
-    '/due',
+    '/tasks',
     '/account',
   ],
 };

@@ -7,7 +7,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { BoardDetail, Card } from '@kanbase/shared';
-import { ChevronDown, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   useEffect,
@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Button } from '../../components/ui/button';
+import { Chevron } from '../../components/ui/chevron';
 import { Count } from '../../components/ui/count';
 import { colorHue } from '../../lib/colors';
 import { cn } from '../../lib/utils';
@@ -38,20 +39,6 @@ import { motion } from './drag-motion';
  * and its title written down the strip, which opens it again on a click
  * and still moves by drag.
  */
-
-/** Down while the list is open, a quarter turn to the right once collapsed. */
-function Chevron({ collapsed }: { collapsed: boolean }) {
-  return (
-    <ChevronDown
-      aria-hidden
-      strokeWidth={1.75}
-      className={cn(
-        'transition-transform duration-150',
-        collapsed && '-rotate-90',
-      )}
-    />
-  );
-}
 export function ListColumn({
   boardId,
   list,

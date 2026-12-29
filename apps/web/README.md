@@ -59,7 +59,7 @@ src/
   components/   the brand mark; ui/: UI components (shadcn/ui and hand-written)
   features/     code that belongs to one feature: auth/ (forms, validation, session, redirects),
                 account/ (account menu, the "My account" page), navigation/ (the sidebar, the phone's menu), boards/ (My boards, tiles, board dialogs, search and sort),
-                due/ (the "Due soon" page: the cards due soon on all boards),
+                tasks/ (the "My tasks" page: the cards to do on all boards),
                 board/ (the board page: lists, cards, filter, adding, list menu, drag and drop),
                 card/ (the card modal: its address, title, priority, due date, list, archive, delete, description, checklist),
                 sharing/ (the share window, leaving a board, invitations received, the page of an invitation's link),

@@ -1,10 +1,9 @@
-import type { Board, DueCard, User } from '@kanbase/shared';
+import type { Board, Task, User } from '@kanbase/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../lib/api';
 import { renderIntl } from '../../test/intl';
 import { stubMatchMedia } from '../../test/match-media';
-import { dueDateFromDay, dueDayOf } from '../board/due-date';
 import { BOARD_SORT_KEY } from '../boards/use-board-sort';
 import { SidebarPanel } from './sidebar-panel';
 
@@ -39,26 +38,19 @@ const boards = [
   board('b3', 'Booking app', '2026-11-20T10:00:00.000Z'),
 ];
 
-/** A card due `days` from today. */
-const due = (days: number): DueCard => ({
-  id: `c${days}`,
+const task = (id: string): Task => ({
+  id,
   title: 'Send the quote',
   priority: null,
-  dueDate: dueDateFromDay(
-    dueDayOf(new Date(Date.now() + days * 86_400_000), 'Europe/Paris'),
-  ),
-  list: { title: 'To do', board: boards[0]! },
+  dueDate: null,
+  list: { title: 'To do', color: 'TURQUOISE', board: boards[0]! },
 });
 
-function render(
-  path = '/boards',
-  list: Board[] = boards,
-  dueCards: DueCard[] = [],
-) {
+function render(path = '/boards', list: Board[] = boards, tasks: Task[] = []) {
   pathname = path;
   api.mockImplementation((url: string) => {
     if (url === '/boards') return Promise.resolve(list);
-    if (url === '/cards/due') return Promise.resolve(dueCards);
+    if (url === '/cards/mine') return Promise.resolve(tasks);
     return new Promise(() => {
       // Nothing else is asked.
     });
@@ -101,17 +93,17 @@ describe('SidebarPanel', () => {
     ).toBe('page');
   });
 
-  it('links to the cards due soon, counting those overdue and due today', async () => {
-    render('/due', boards, [due(-2), due(0), due(1)]);
-    const link = await screen.findByRole('link', { name: /^Due soon\s*2$/ });
-    expect(link.getAttribute('href')).toBe('/due');
+  it('links to the tasks, with their count', async () => {
+    render('/tasks', boards, [task('c1'), task('c2')]);
+    const link = await screen.findByRole('link', { name: /^My tasks\s*2$/ });
+    expect(link.getAttribute('href')).toBe('/tasks');
     expect(link.getAttribute('aria-current')).toBe('page');
   });
 
-  it('shows no count when nothing is overdue or due today', async () => {
-    render('/boards', boards, [due(1)]);
+  it('shows no count without a task', async () => {
+    render();
     await boardLinks();
-    expect(screen.getByRole('link', { name: 'Due soon' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'My tasks' })).toBeTruthy();
   });
 
   it('lists the boards in the order of “My boards”, the open one marked', async () => {
