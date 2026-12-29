@@ -176,6 +176,17 @@ function CardMeta({
   );
 }
 
+/**
+ * What dnd-kit writes to keep a card from sliding: at each render here, since
+ * its list of ids is a new one. The card's own transitions leave `transform`
+ * alone, and this would take them away.
+ */
+const STILL = CSS.Transition.toString({
+  property: 'transform',
+  duration: 0,
+  easing: 'linear',
+});
+
 const face = 'relative mb-[3px] flex flex-col gap-1.5 rounded-lg text-ink';
 // At rest; lifted or dashed, the border is 2 px wide (the padding 1 px less).
 const resting = 'border border-edge bg-card px-3 py-2.5 card-relief';
@@ -222,7 +233,7 @@ export function BoardCardItem({
       ref={setNodeRef}
       style={{
         transform: CSS.Translate.toString(transform),
-        transition: motion() ? transition : undefined,
+        transition: motion() && transition !== STILL ? transition : undefined,
       }}
       className={cn(
         face,

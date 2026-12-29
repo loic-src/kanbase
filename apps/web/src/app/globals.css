@@ -292,19 +292,21 @@
   box-shadow:
     0 3px 0 0 var(--card-side),
     0 5px 10px -7px rgb(0 0 0 / 0.2);
+  /* As a board's tile moves (board-tile.tsx); `transform` is dnd-kit's. */
   transition:
-    transform 0.12s,
-    box-shadow 0.12s;
+    translate 180ms var(--ease-in-out),
+    box-shadow 180ms var(--ease-in-out),
+    border-color 180ms var(--ease-in-out);
   /* It opens: lifts on hover, sinks when pressed. */
   &:hover {
-    transform: translateY(-2px);
+    translate: 0 -2px;
     border-color: var(--edge-strong);
     box-shadow:
       0 5px 0 0 var(--card-side),
       0 12px 18px -10px rgb(0 0 0 / 0.28);
   }
   &:active {
-    transform: translateY(2px);
+    translate: 0 2px;
     box-shadow:
       0 1px 0 0 var(--card-side),
       0 2px 4px -3px rgb(0 0 0 / 0.2);
@@ -328,6 +330,16 @@
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-sans);
+  }
+
+  /* Less motion asked: everything changes at once. Important, to win over the
+     utilities; the property rather than the duration, which they set too. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::after,
+    ::before {
+      transition-property: none !important;
+    }
   }
 }
 

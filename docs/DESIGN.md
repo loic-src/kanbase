@@ -68,7 +68,7 @@ The user picks the color of every board and list. These hues carry no meaning ([
 ## Relief and shadows
 
 - **Relief.** Cards, board tiles, the primary and secondary buttons, and the avatar have a solid **edge** underneath: 3 px, or 1.5 to 2 px for small elements. A card's edge is neutral on purpose: a card changes lists, and while it is dragged (orange outline) or focused (turquoise ring) no other color mixes in. A board tile's edge takes the board's color.
-- **Movement.** A card or a board tile lifts by 2 px on hover (its edge grows); a button only changes shade. Cards and buttons sink by 2 px when pressed. Transitions take 120 to 180 ms, and are removed when the system asks for reduced motion.
+- **Movement.** A card or a board tile lifts by 2 px on hover (its edge grows); a button only changes shade. Cards and buttons sink by 2 px when pressed. Cards and tiles move in 180 ms, buttons in 120 ms; these transitions are removed when the system asks for reduced motion.
 - **Blurred shadows** only for what floats: the card window, dialogs, menus, panels, toasts; and a very light one under blocks in relief. Never a shadow or an edge on text, a field or a content block such as the sign-in card.
 
 ## Background: the dot grid

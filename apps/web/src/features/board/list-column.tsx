@@ -46,7 +46,7 @@ function Chevron({ collapsed }: { collapsed: boolean }) {
       aria-hidden
       strokeWidth={1.75}
       className={cn(
-        'transition-transform duration-150 motion-reduce:transition-none',
+        'transition-transform duration-150',
         collapsed && '-rotate-90',
       )}
     />
