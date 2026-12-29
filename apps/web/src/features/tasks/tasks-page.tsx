@@ -160,9 +160,7 @@ function TaskSection({
   const titleId = useId();
   return (
     <section aria-labelledby={titleId}>
-      <div
-        className={cn('flex items-center gap-2 px-0.5', !collapsed && 'mb-2.5')}
-      >
+      <div className="flex items-center gap-2 px-0.5">
         <h2
           id={titleId}
           className={cn(
@@ -185,7 +183,21 @@ function TaskSection({
         </h2>
         <Count>{tasks.length}</Count>
       </div>
-      {!collapsed && <TaskList name={name} tasks={tasks} />}
+      {/* Always there, so that its height can slide between nothing and its own. */}
+      <div
+        inert={collapsed}
+        className={cn(
+          '-mx-2 grid transition-[grid-template-rows,margin] duration-200 ease-out',
+          collapsed ? 'grid-rows-[0fr]' : '-mb-5 grid-rows-[1fr]',
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          {/* Room for the cards' shadows and focus rings, which would be cut. */}
+          <div className="px-2 pt-2.5 pb-5">
+            <TaskList name={name} tasks={tasks} />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

@@ -56,6 +56,10 @@ const groupNames = () =>
     .getAllByRole('heading', { level: 2 })
     .map((heading) => heading.textContent);
 
+/** A folded card stays in the page, but neither Tab nor a screen reader gets to it. */
+const outOfReach = (title: string) =>
+  screen.getByText(title).closest('[inert]') !== null;
+
 beforeEach(() => {
   api.mockReset();
   localStorage.clear();
@@ -144,16 +148,17 @@ describe('TasksPage', () => {
     const { unmount } = show(tasks);
     const overdue = await screen.findByRole('button', { name: 'Overdue' });
     expect(overdue.getAttribute('aria-expanded')).toBe('true');
+    expect(outOfReach('Send the quote')).toBe(false);
 
     fireEvent.click(overdue);
     expect(overdue.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('Send the quote')).toBeNull();
-    expect(screen.getByText('Call the printer')).toBeTruthy();
+    expect(outOfReach('Send the quote')).toBe(true);
+    expect(outOfReach('Call the printer')).toBe(false);
 
     unmount();
     show(tasks);
     await screen.findByText('Call the printer');
-    expect(screen.queryByText('Send the quote')).toBeNull();
+    expect(outOfReach('Send the quote')).toBe(true);
   });
 
   it('says why the cards cannot be loaded', async () => {
