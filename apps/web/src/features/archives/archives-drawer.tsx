@@ -333,7 +333,7 @@ function ArchivedRow({
   return (
     // The whole row opens the card (its title's click area covers it, a
     // card's lift on hover), except its two buttons, set above.
-    <li className="relative flex flex-col gap-2 rounded-md border border-edge bg-card p-3 card-relief has-[[data-row-action]:hover]:transform-none has-[[data-row-action]:active]:transform-none">
+    <li className="relative flex flex-col gap-2 rounded-md border border-edge bg-card p-3 card-relief has-[[data-row-action]:hover]:translate-none has-[[data-row-action]:active]:translate-none">
       <button
         type="button"
         id={titleId}

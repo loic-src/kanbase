@@ -75,7 +75,7 @@ export function ColorSwatches({
             />
             <span
               aria-hidden
-              className="color-swatch inline-flex size-8 items-center justify-center rounded-md text-primary-foreground transition-transform duration-120 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brand group-hover:-translate-y-px motion-reduce:transition-none"
+              className="color-swatch inline-flex size-8 items-center justify-center rounded-md text-primary-foreground transition-transform duration-120 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brand group-hover:-translate-y-px"
             >
               <Check strokeWidth={2.25} className="size-4" />
             </span>
