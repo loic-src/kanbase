@@ -221,7 +221,7 @@ Kanbase is available in **French and English**.
   - saying that a list holds finished cards: the API (#103), then the screens (#104);
   - "Due soon", the cards due soon on all boards: the API (#106), then the page (#107);
   - "My tasks" in its place, every card to do, with or without a date: the API (#110), then the page (#111).
-- **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app; every route of the API explained in Swagger (`/docs`).
+- **Documentation**: product, technical and design documents in the repository (#63), then a security document, with the mockups and the design system brought up to date with the app; every route of the API explained in Swagger (`/docs`).
 - **License**: the code is open source, under the MIT license.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.

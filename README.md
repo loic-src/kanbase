@@ -34,7 +34,8 @@ Kanbase keeps the essentials of a kanban: boards, lists, and cards you move arou
 | Document | What it covers |
 | --- | --- |
 | [Product requirements](docs/PRD.md) | what Kanbase does and why: scope, user stories, product rules, roadmap |
-| [Technical design](docs/TECHNICAL.md) | how it is built: architecture, data model, API, security, deployment, CI/CD |
+| [Technical design](docs/TECHNICAL.md) | how it is built: architecture, data model, API, deployment, CI/CD |
+| [Security](docs/SECURITY.md) | how accounts and data are protected, the known limits, how to report a vulnerability |
 | [Design system](docs/DESIGN.md) | how the interface looks and behaves: colors, typography, components |
 | [API](apps/api/README.md) and [web app](apps/web/README.md) READMEs | running, testing and working on each app |
 | [CLAUDE.md](CLAUDE.md) | the conventions and pitfalls the AI assistant follows |
@@ -101,7 +102,7 @@ apps/
   web/              Next.js front end
 packages/
   shared/           types shared by the front end and the API
-docs/               product, technical and design documents
+docs/               product, technical, security and design documents
 .github/assets/     logo and diagrams used by the documentation
 .github/workflows/  CI
 compose.yaml        Postgres, migrations and API in containers

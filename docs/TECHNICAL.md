@@ -2,7 +2,7 @@
 
 Kanbase is a TypeScript monorepo with two applications: a REST API (NestJS, PostgreSQL) on Railway and a web front end (Next.js) on Vercel. The browser only ever talks to the front end, which relays API calls, so the session cookie stays on one site.
 
-This document explains **how Kanbase is built and why**. What the product does is in [PRD.md](PRD.md); how the interface looks and behaves is in [DESIGN.md](DESIGN.md). Day-to-day instructions (commands, tests, scripts) are in the [README](../README.md) and in each app's README.
+This document explains **how Kanbase is built and why**. What the product does is in [PRD.md](PRD.md); how the interface looks and behaves is in [DESIGN.md](DESIGN.md); how accounts and data are protected is in [SECURITY.md](SECURITY.md). Day-to-day instructions (commands, tests, scripts) are in the [README](../README.md) and in each app's README.
 
 ## Overview
 
@@ -55,7 +55,7 @@ Ten PostgreSQL tables: five for the hierarchy, from the user down to the checkli
 | PasswordResetToken | hash of the token, expiry date; at most one per user | — |
 | EmailConfirmation | address to confirm, hash of the token, expiry date; at most one per user | — |
 
-**Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. They join through an invitation (see [Security](#security)).
+**Who shares a board.** A board has one owner, the user who created it, noted on the board itself; BoardMember holds the other people, its editors. The owner never has a row there. They join through an invitation (see [Invitations](SECURITY.md#invitations)).
 
 **Who a card is assigned to.** Any number of the people on its board, the owner included. The client sends the whole list, which replaces the previous one; someone who is not on the board is refused. Leaving a board, or being removed from it, takes a person off its cards, and a card moved to another board keeps only the people who are on that one too.
 
@@ -134,57 +134,12 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 ## Security
 
-**Sessions.** Signing in returns a JWT valid for 7 days in a cookie that scripts cannot read (`HttpOnly`), sent only to the same site (`SameSite=Lax`), and only over HTTPS in production. A global guard checks it on every request and reloads the user, so a deleted account loses access at once. Routes are protected by default; only those marked public (health, sign-up, sign-in, forgotten password, confirming an address, reading or declining an invitation's link) are not.
+[SECURITY.md](SECURITY.md) explains how accounts and data are protected, the known limits, and how to report a vulnerability. In short:
 
-Each session also carries the account's session version. Raising that number, as changing or resetting the password does, closes every session opened before.
-
-**Passwords** are hashed with argon2id. A failed sign-in gives the same answer in the same time whether the email exists or not, so the response leaks nothing. Changing the email or the password asks for the current password, checked before anything else: without it, the answer does not say whether the new email already has an account. Changing the password raises the session version, which closes every session, then opens a new one for the device in use.
-
-**Forgotten passwords.** The link sent by email holds a random token (32 bytes), of which the database keeps only a hash: reading the database gives no working link.
-
-- *Nobody learns who has an account.* The API answers before it looks for the account and sends the email, so neither the answer nor its timing depends on it. The counterpart: a failure to send is only written in the logs, without the address or the link.
-- *The link stays private.* The token comes after the `#` of the address, a part browsers never send to a server, so it appears in no access log. The address of the site comes from the configuration, never from the request, which could be forged.
-- *It works once.* Using a link deletes its token in the same transaction as the password change; of two simultaneous requests, only one succeeds. Opening the page does not use the link, so mail scanners that visit links do no harm.
-- *It cannot flood a mailbox.* Three emails an hour per address, ten requests an hour per IP, counted in memory like failed sign-ins. An email that could not leave does not count, and the link sent before it keeps working. Changing the password starts the count over, since it cancels the links already sent: an intruder cannot use up the emails the owner needs to come back.
-- *The email never quotes the account's name*: anyone can sign up with someone else's address, and would otherwise choose a text that Kanbase sends them.
-
-**Confirming an address.** The link follows the same rules as the one for forgotten passwords (random token kept as a hash, after the `#`, sent after the answer), with three differences:
-
-- *The click in the email is enough.* The page confirms by itself once it runs in a browser; loading its address confirms nothing. A mail scanner that runs pages could therefore confirm an address in its owner's place: a rare case, accepted to spare everyone a second click.
-- *It can be used again until it expires.* Confirming twice changes nothing, and someone who clicks the email again should not read that something went wrong.
-- *It is tied to an address, not only to an account*: once an email is replaced, the link sent to the old one confirms nothing.
-
-**Changing one's email.** The new address waits in the `EmailConfirmation` row: a change is under way when that row, not expired, names another address than the account's. The same link and the same page then confirm the address and put it in place, in one transaction.
-
-- *A typo or a stolen session takes nothing away.* The current address keeps signing in and receiving "forgot password" links until the new one is confirmed, and an email warns it of the request. The warning leaves first: if it cannot, the change is refused. It does not quote the new address, which whoever asked for the change chose.
-- *Changing or resetting the password cancels it*, so an owner who takes the account back does not lose it a moment later. These transactions start by locking the user's row, so a request begun before the password changed cannot slip in after it. The limit: once an intruder who knows the password has confirmed their own address, the owner can no longer undo it alone.
-- *The new address is not reserved.* It is checked at the request (409) and again at the confirmation, where the database's unique constraint decides. Asking for the link again once another account took it cancels the change (409).
-- *If the link cannot be sent, nothing changes* (503): a previous request stays as it was, and an attempt that sent nothing does not count in the hourly limit.
-- *An address never confirmed is replaced at once*, without a warning: it may be mistyped, and belong to a stranger.
-
-Someone can sign up with an address that is not theirs. The email then says to ignore it, and the real owner can take the account over at any time with "Forgot your password?", which closes the sessions already open. Signing up never fails because of the email; past ten sign-ups an hour from one IP, the welcome email is skipped, so that creating accounts cannot use up the day's emails.
-
-**Invitations.** The link holds a random token kept as a hash, after the `#`, like the others, and is valid for 7 days.
-
-- *Nobody learns who has an account.* An invitation waits in the same way whether or not the address has one, and sending it never looks for an account.
-- *The email cannot carry a message.* It quotes the owner's confirmed address, but neither their name nor the board's title, which are free text; the title shows on the link's page. For the same reason, an address that is valid but reads like a text (`"any text"@domain`) is replaced by "Someone".
-- *It cannot be used to send spam.* Twenty invitation emails a day per account, ten of them at most to one address, counted in memory; and twenty people per board, invitations included.
-- *An address must be proven.* The link proves it, so joining with it also confirms the account's address, which must be the one invited. Without the link, invitations show only to an account whose address is already confirmed: signing up with someone else's address opens nothing.
-- *It can be used again, by the same person.* Once accepted, the invitation is kept, tied to the editor: a second click leads to the board. It is deleted with them when they leave or are removed, along with any other invitation waiting for their address, so an old link never brings anyone back.
-
-The API writes its emails in the language of the `Accept-Language` header, which the front end sets to the one it shows. A header rather than a field: the front end deploys first, and the API still online would refuse a field it does not know.
-
-**A form sent too early.** On a slow network, the pages with a password show before their scripts run, and a browser that sends a form by itself puts its fields, password included, in the address (so in the history and the server logs). Their button therefore stays disabled until the scripts run, which also blocks the Enter key, and the forms are declared as `post`, which never uses the address. What was typed in the meantime is kept.
-
-**Sign-in limit.** Failed sign-ins are counted per pair of IP address and email: an IP alone would block everyone behind the same relay, and an email alone would let anyone lock someone else out. Only failures count, and a success resets the count; resetting a forgotten password resets it on every IP. Attempts still being checked count as failures until they end, so that sending many at once gives no more than five guesses. An IPv6 address counts as its /64 network, which one subscriber holds whole. Changing the email or the password shares the same count, otherwise an open session would give more guesses at the same password. The counters live in memory, which is enough for the single API instance.
-
-**Knowing the client's IP.** On Vercel, every request reaches the API from Vercel's servers, so the API cannot see the visitor's address itself. The front end's relay therefore sends the visitor's IP in a header, along with a secret shared by both sides (`RELAY_SECRET`) in another; the API believes that IP only when the secret matches (compared in constant time), and removes both headers before anything else reads them. The API also trusts exactly one proxy in front of it (Railway's), never more: trusting more would let a client forge its address in `X-Forwarded-For`.
-
-<p align="center">
-  <img src="../.github/assets/diagrams/api-relay.svg" width="880" alt="Sign-in: the browser sends POST /api/auth/login to Next.js, which relays POST /auth/login with the client IP to the API; the API answers with the session cookie, which Next.js passes on as a first-party cookie. Every later request, such as GET /api/boards, goes the same way with the cookie.">
-</p>
-
-**Other measures**: CORS allows only the front end's origin; every environment variable is validated at startup, so a missing secret stops the API with a clear message; the Docker images contain neither npm nor the tools the app doesn't need.
+- the session is a JWT in a cookie that scripts cannot read; routes are protected by default, and every query is filtered by the signed-in user;
+- passwords are hashed with argon2id, and the links sent by email are kept only as hashes;
+- failed sign-ins and emails are limited, by counters kept in memory;
+- the relay vouches for the visitor's IP with a secret shared with the API.
 
 ## Front end
 
@@ -208,7 +163,7 @@ The front end never reads the session token. Before a signed-in page, the relay 
 
 ### Talking to the API
 
-Every call goes through one function (`apiFetch()`) to `/api/*` on the same site. The relay forwards it to the API unchanged, adding the visitor's IP as described in [Security](#security). Errors come back as a typed error with the HTTP status; the interface turns that status into a translated message and never shows the API's own wording.
+Every call goes through one function (`apiFetch()`) to `/api/*` on the same site. The relay forwards it to the API unchanged, adding the visitor's IP as described in [SECURITY.md](SECURITY.md#knowing-the-visitors-ip). Errors come back as a typed error with the HTTP status; the interface turns that status into a translated message and never shows the API's own wording.
 
 TanStack Query holds the data from the server. A request refused by the server (4xx) is not retried; a network or server failure is retried up to twice.
 
@@ -249,6 +204,8 @@ The theme (light, dark, or following the system) is stored in the browser and ap
 ### Languages
 
 The language comes from a cookie, then from the browser's preference, then defaults to English; pages are rendered per request in that language. Both languages are loaded in the browser, so switching changes every text at once without a page load. The texts live in one French and one English file; a test checks that both have the same keys, and a misspelled key fails the type check. Dates are formatted in the Paris time zone on the server and in the browser alike, so both render the same text.
+
+The API writes its emails in the language of the `Accept-Language` header, which the front end sets to the one it shows. A header rather than a field: the front end deploys first, and the API still online would refuse a field it does not know.
 
 ## Testing
 
