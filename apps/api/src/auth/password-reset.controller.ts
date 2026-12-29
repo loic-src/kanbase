@@ -10,14 +10,13 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
-  ApiBadRequestResponse,
   ApiNoContentResponse,
-  ApiServiceUnavailableResponse,
+  ApiOperation,
   ApiTags,
-  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { DEFAULT_LOCALE } from '@kanbase/shared';
 import type { Request, Response } from 'express';
+import { ApiErrors } from '../common/api-docs.decorator.js';
 import { clientIp } from '../common/client-ip.js';
 import { refuseTooMany } from '../common/too-many-requests.js';
 import {
@@ -44,13 +43,20 @@ export class PasswordResetController {
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Ask for a link to choose a new password',
+    description:
+      'Emailed if the address has an account, and valid for 1 hour; it replaces the previous one. At most 3 emails an hour per address: past that, none is sent, and the answer stays the same.',
+  })
   @ApiAcceptedResponse({
-    description: 'Same answer whether or not the email has an account',
+    description:
+      'Received. The answer does not say whether the address has an account.',
   })
-  @ApiTooManyRequestsResponse({
-    description: 'Too many requests from this IP (see Retry-After)',
+  @ApiErrors({
+    400: 'A field of the body is not valid.',
+    429: 'More than 10 requests in an hour from this IP address.',
+    503: 'Emails are not set up.',
   })
-  @ApiServiceUnavailableResponse({ description: 'Emails are not set up' })
   forgotPassword(
     @Body() { email, locale = DEFAULT_LOCALE }: ForgotPasswordDto,
     @Req() req: Request,
@@ -67,9 +73,16 @@ export class PasswordResetController {
   @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiNoContentResponse()
-  @ApiBadRequestResponse({
-    description: 'Link expired, replaced or already used',
+  @ApiOperation({
+    summary: 'Choose a new password by the link',
+    description:
+      'The link works once. Every device is signed out, and this one is not signed in. It also confirms the address, since the link was read there, and cancels a change of email under way.',
+  })
+  @ApiNoContentResponse({
+    description: 'Changed: sign in with the new password.',
+  })
+  @ApiErrors({
+    400: 'A field of the body is not valid, or the link has expired, was replaced or was already used.',
   })
   async resetPassword(
     @Body() { token, password }: ResetPasswordDto,

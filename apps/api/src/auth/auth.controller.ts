@@ -13,18 +13,18 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
-  ApiConflictResponse,
-  ApiCookieAuth,
   ApiCreatedResponse,
-  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
-  ApiServiceUnavailableResponse,
+  ApiOperation,
   ApiTags,
-  ApiTooManyRequestsResponse,
-  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
+import {
+  ApiEmailLanguage,
+  ApiErrors,
+  ApiSession,
+} from '../common/api-docs.decorator.js';
 import { clientIp } from '../common/client-ip.js';
 import { requestLocale } from '../common/request-locale.js';
 import { refuseTooMany } from '../common/too-many-requests.js';
@@ -67,8 +67,20 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @ApiCreatedResponse({ type: UserResponseDto })
-  @ApiConflictResponse({ description: 'Email already registered' })
+  @ApiOperation({
+    summary: 'Create an account',
+    description:
+      'And sign in: the answer sets the session cookie. A welcome email with a link to confirm the address follows; if it cannot be sent, the account is created all the same.',
+  })
+  @ApiEmailLanguage()
+  @ApiCreatedResponse({
+    type: UserResponseDto,
+    description: 'The account created.',
+  })
+  @ApiErrors({
+    400: 'A field of the body is not valid.',
+    409: 'The address already has an account.',
+  })
   async register(
     @Body() body: RegisterDto,
     @Req() req: Request,
@@ -84,11 +96,15 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: UserResponseDto })
-  @ApiUnauthorizedResponse({ description: 'Invalid email or password' })
-  @ApiTooManyRequestsResponse({
-    description:
-      'Too many failed sign-ins for this email from this IP (see Retry-After)',
+  @ApiOperation({
+    summary: 'Sign in',
+    description: 'The answer sets the session cookie, valid for 7 days.',
+  })
+  @ApiOkResponse({ type: UserResponseDto, description: 'The user signed in.' })
+  @ApiErrors({
+    400: 'A field of the body is not valid.',
+    401: 'Wrong email or password: the answer does not say which.',
+    429: '5 failed attempts in 15 minutes for this email from this IP address.',
   })
   async login(
     @Body() body: CredentialsDto,
@@ -104,22 +120,35 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiCookieAuth()
-  @ApiNoContentResponse()
+  @ApiSession()
+  @ApiOperation({
+    summary: 'Sign out',
+    description: 'Clears the session cookie of this device.',
+  })
+  @ApiNoContentResponse({ description: 'Signed out.' })
   logout(@Res({ passthrough: true }) res: Response): void {
     res.clearCookie(SESSION_COOKIE, this.cookieOptions);
   }
 
   @Get('me')
-  @ApiCookieAuth()
-  @ApiOkResponse({ type: UserResponseDto })
+  @ApiSession()
+  @ApiOperation({ summary: 'Read the account of the user' })
+  @ApiOkResponse({ type: UserResponseDto, description: 'The user signed in.' })
   me(@CurrentUser() user: User): Promise<UserResponseDto> {
     return this.answer(user);
   }
 
   @Patch('me')
-  @ApiCookieAuth()
-  @ApiOkResponse({ type: UserResponseDto })
+  @ApiSession()
+  @ApiOperation({
+    summary: 'Change one’s name',
+    description: 'Both the first and the last name are required.',
+  })
+  @ApiOkResponse({
+    type: UserResponseDto,
+    description: 'The account as changed.',
+  })
+  @ApiErrors({ 400: 'A field of the body is not valid.' })
   async updateProfile(
     @CurrentUser() user: User,
     @Body() body: UpdateProfileDto,
@@ -128,19 +157,25 @@ export class AuthController {
   }
 
   @Patch('email')
-  @ApiCookieAuth()
+  @ApiSession()
+  @ApiOperation({
+    summary: 'Change one’s email address',
+    description:
+      'A link is sent to the new address, which waits in pendingEmail until it is opened; the current address is told of the request. An address that was never confirmed is replaced at once.',
+  })
+  @ApiEmailLanguage()
   @ApiOkResponse({
     type: UserResponseDto,
     description:
-      'The new email waits in pendingEmail until confirmed, or replaces at once an email never confirmed',
+      'The account, with the new address in email or in pendingEmail.',
   })
-  @ApiForbiddenResponse({ description: 'Wrong current password' })
-  @ApiConflictResponse({ description: 'Email already registered' })
-  @ApiTooManyRequestsResponse({
-    description:
-      'Too many wrong passwords, sign-ins included, or too many links asked for',
+  @ApiErrors({
+    400: 'A field of the body is not valid.',
+    403: 'Wrong current password.',
+    409: 'The new address already has an account.',
+    429: '5 wrong passwords in 15 minutes, failed sign-ins included, or more than 3 links asked for in an hour.',
+    503: 'The email could not be sent, or emails are not set up: nothing changes.',
   })
-  @ApiServiceUnavailableResponse({ description: 'The email could not be sent' })
   async changeEmail(
     @CurrentUser() user: User,
     @Body() body: ChangeEmailDto,
@@ -172,13 +207,17 @@ export class AuthController {
 
   @Patch('password')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiCookieAuth()
-  @ApiNoContentResponse({
-    description: 'Changed; every other session is signed out',
+  @ApiSession()
+  @ApiOperation({
+    summary: 'Change one’s password',
+    description:
+      'Signs out every other device; this one gets a new session cookie. Cancels a change of email under way and any link to reset the password.',
   })
-  @ApiForbiddenResponse({ description: 'Wrong current password' })
-  @ApiTooManyRequestsResponse({
-    description: 'Too many wrong passwords, sign-ins included',
+  @ApiNoContentResponse({ description: 'Changed.' })
+  @ApiErrors({
+    400: 'A field of the body is not valid.',
+    403: 'Wrong current password.',
+    429: '5 wrong passwords in 15 minutes, failed sign-ins included.',
   })
   async changePassword(
     @CurrentUser() user: User,

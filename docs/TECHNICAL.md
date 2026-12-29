@@ -75,7 +75,7 @@ The schema is `apps/api/prisma/schema.prisma`.
 
 ## API
 
-A REST API with JSON bodies. Its interactive documentation (Swagger) is served at [`/docs`](https://kanbase-production.up.railway.app/docs), with every request and response body and examples. It is at `/docs` rather than `/api` so it is not confused with the front end's relay.
+A REST API with JSON bodies. Its interactive documentation (Swagger) is served at [`/docs`](https://kanbase-production.up.railway.app/docs), which explains every route: what it does, what it expects, what it answers and when it refuses. A test checks that no route or field is left without an explanation, and that the routes shown as needing a session are those that do. It is at `/docs` rather than `/api` so it is not confused with the front end's relay.
 
 ### Conventions
 

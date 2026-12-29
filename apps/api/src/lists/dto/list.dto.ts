@@ -11,11 +11,11 @@ import { PositionField } from '../../common/position-field.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
 
 export class CreateListDto implements CreateListRequest {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ format: 'uuid', description: 'The board to put it on.' })
   @IsUUID()
   boardId: string;
 
-  @TextField(100, 'To do')
+  @TextField(100, 'To do', 'Title of the list.')
   title: string;
 
   @PositionField()
@@ -27,7 +27,7 @@ export class CreateListDto implements CreateListRequest {
 
 export class UpdateListDto implements UpdateListRequest {
   @Omittable()
-  @TextField(100, 'To do')
+  @TextField(100, 'To do', 'Title of the list.')
   title?: string;
 
   @PositionField()

@@ -9,16 +9,17 @@ import {
   Res,
 } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
-  ApiConflictResponse,
-  ApiCookieAuth,
   ApiNoContentResponse,
   ApiOkResponse,
-  ApiServiceUnavailableResponse,
+  ApiOperation,
   ApiTags,
-  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import {
+  ApiEmailLanguage,
+  ApiErrors,
+  ApiSession,
+} from '../common/api-docs.decorator.js';
 import { requestLocale } from '../common/request-locale.js';
 import { refuseTooMany } from '../common/too-many-requests.js';
 import type { User } from '../generated/prisma/client.js';
@@ -39,8 +40,18 @@ export class EmailConfirmationController {
   @Public()
   @Post('confirm')
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: ConfirmedEmailDto })
-  @ApiBadRequestResponse({ description: 'Link expired or replaced' })
+  @ApiOperation({
+    summary: 'Confirm an email address by the link',
+    description:
+      'Signed in or not. If the address was waiting to replace the one of the account, it does now. The link can be opened again until it expires, 24 hours after it was sent.',
+  })
+  @ApiOkResponse({
+    type: ConfirmedEmailDto,
+    description: 'The address confirmed.',
+  })
+  @ApiErrors({
+    400: 'The token is not valid, the link has expired or was replaced, or another account took the address meanwhile.',
+  })
   async confirm(
     @Body() { token }: ConfirmEmailDto,
   ): Promise<ConfirmedEmailDto> {
@@ -49,19 +60,21 @@ export class EmailConfirmationController {
 
   @Post('confirmation')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiCookieAuth()
+  @ApiSession()
+  @ApiOperation({
+    summary: 'Send the confirmation link again',
+    description:
+      'To the address waiting to replace the current one, or else to the current one if it is not confirmed. The previous link stops working.',
+  })
+  @ApiEmailLanguage()
   @ApiNoContentResponse({
-    description:
-      'A new link is sent, to the pending email if any, unless nothing is left to confirm',
+    description: 'Sent, unless there was nothing left to confirm.',
   })
-  @ApiConflictResponse({
-    description:
-      'Another account took the pending email: the change is canceled',
+  @ApiErrors({
+    409: 'Another account took the address meanwhile: the change is canceled.',
+    429: 'More than 3 links asked for in an hour.',
+    503: 'The email could not be sent, or emails are not set up.',
   })
-  @ApiTooManyRequestsResponse({
-    description: 'Too many links asked for (see Retry-After)',
-  })
-  @ApiServiceUnavailableResponse({ description: 'The email could not be sent' })
   async sendAgain(
     @CurrentUser() user: User,
     @Req() req: Request,
@@ -73,8 +86,15 @@ export class EmailConfirmationController {
 
   @Delete('confirmation')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiCookieAuth()
-  @ApiNoContentResponse({ description: 'No change of email is pending' })
+  @ApiSession()
+  @ApiOperation({
+    summary: 'Cancel a change of email',
+    description:
+      'The address in pendingEmail is forgotten, and its link stops working.',
+  })
+  @ApiNoContentResponse({
+    description: 'Canceled, or there was none under way.',
+  })
   async cancelChange(@CurrentUser() user: User): Promise<void> {
     await this.confirmation.cancelChange(user);
   }

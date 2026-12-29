@@ -22,14 +22,14 @@ const storable = (value: unknown): unknown =>
           : part,
       );
 
-const EXAMPLE = {
+export const RICH_TEXT_EXAMPLE = {
   type: 'doc',
   content: [
     {
       type: 'paragraph',
       content: [
-        { type: 'text', text: 'Galerie en ' },
-        { type: 'text', text: 'trois colonnes', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'Gallery in ' },
+        { type: 'text', text: 'three columns', marks: [{ type: 'bold' }] },
       ],
     },
   ],
@@ -45,7 +45,7 @@ export const RichTextField = () =>
       type: 'object',
       additionalProperties: true,
       nullable: true,
-      example: EXAMPLE,
+      example: RICH_TEXT_EXAMPLE,
       description:
         `A Tiptap document; null clears it. Nodes: paragraph, heading (level 1-6), bulletList, orderedList, listItem, blockquote, codeBlock, horizontalRule, hardBreak, text. ` +
         `Marks: bold, italic, strike, code, link (http, https or mailto). At most ${DESCRIPTION_MAX} characters of text and ${RICH_TEXT_JSON_MAX} of JSON; never empty.`,

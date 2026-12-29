@@ -25,11 +25,11 @@ import { TextField } from '../../common/text-field.decorator.js';
 const PRIORITIES = Object.values(Priority);
 
 export class CreateCardDto implements CreateCardRequest {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ format: 'uuid', description: 'The list to put it in.' })
   @IsUUID()
   listId: string;
 
-  @TextField(200, 'Write the specs')
+  @TextField(200, 'Write the specs', 'Title of the card.')
   title: string;
 
   @PositionField()
@@ -46,7 +46,7 @@ export class UpdateCardDto implements UpdateCardRequest {
   listId?: string;
 
   @Omittable()
-  @TextField(200, 'Write the specs')
+  @TextField(200, 'Write the specs', 'Title of the card.')
   title?: string;
 
   @RichTextField()
@@ -62,9 +62,11 @@ export class UpdateCardDto implements UpdateCardRequest {
   priority?: Priority | null;
 
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     format: 'date-time',
-    description: 'null clears it.',
+    example: '2026-12-25T12:00:00.000Z',
+    description: 'An ISO 8601 date; null clears it.',
   })
   @IsOptional()
   @IsISO8601({ strict: true })
@@ -81,12 +83,17 @@ export class UpdateCardDto implements UpdateCardRequest {
   @PositionField()
   position?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'true puts the card in the archives, false takes it out.',
+  })
   @Omittable()
   @IsBoolean()
   archived?: boolean;
 
   @ApiPropertyOptional({
+    format: 'uuid',
+    maxItems: BOARD_PEOPLE_MAX,
+    uniqueItems: true,
     description:
       'Everyone the card is assigned to, all on its board; replaces the previous ones.',
   })

@@ -28,11 +28,11 @@ export class AppController {
       'Checks that the API is running and that the database answers a test query.',
   })
   @ApiOkResponse({
-    description: 'API and database are up',
+    description: 'The API and the database are up.',
     type: HealthResponseDto,
   })
   @ApiServiceUnavailableResponse({
-    description: 'The database did not answer',
+    description: 'The database did not answer in time.',
     type: HealthResponseDto,
   })
   async health(

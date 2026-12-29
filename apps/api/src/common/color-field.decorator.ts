@@ -9,7 +9,8 @@ export const ColorField = () =>
   applyDecorators(
     ApiPropertyOptional({
       enum: COLORS,
-      description: 'Omitted at creation: the color after the previous one.',
+      description:
+        'A color of the palette. At creation, omit it to get the one after the previous.',
     }),
     Omittable(),
     IsIn(COLORS),
