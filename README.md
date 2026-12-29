@@ -35,7 +35,7 @@ Kanbase keeps the essentials of a kanban: boards, lists, and cards you move arou
 | --- | --- |
 | [Product requirements](docs/PRD.md) | what Kanbase does and why: scope, user stories, product rules, roadmap |
 | [Technical design](docs/TECHNICAL.md) | how it is built: architecture, data model, API, deployment, CI/CD |
-| [Security](docs/SECURITY.md) | how accounts and data are protected, the known limits, how to report a vulnerability |
+| [Security](docs/SECURITY.md) | how accounts and data are protected, the known limits |
 | [Design system](docs/DESIGN.md) | how the interface looks and behaves: colors, typography, components |
 | [API](apps/api/README.md) and [web app](apps/web/README.md) READMEs | running, testing and working on each app |
 | [CLAUDE.md](CLAUDE.md) | the conventions and pitfalls the AI assistant follows |

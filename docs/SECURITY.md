@@ -10,12 +10,6 @@ This document explains **how Kanbase protects accounts and data, and where that 
 - **Guessing is slowed down**: after five wrong passwords, an address is blocked for 15 minutes on the network they came from.
 - **Nothing reaches production unchecked**: every change goes through a reviewed pull request, tests and security scans.
 
-## Reporting a vulnerability
-
-[Open an issue](https://github.com/loic-src/kanbase/issues/new) saying only that you found a security problem, **without any detail**: issues are public. The maintainer will agree with you on a private way to send what you found, how to reproduce it and what it allows. Try it on your own accounts and boards only, never on someone else's data.
-
-Kanbase is a personal project, without a bounty or a guaranteed response time. Only the version online, built from `main`, is maintained.
-
 ## Access to data
 
 A board has an owner and editors. Editors can change everything on it, but not delete it nor remove someone else.

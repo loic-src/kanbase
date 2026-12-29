@@ -8,7 +8,7 @@ apps/web/         Next.js 16 (App Router), the front end
 packages/shared/  types shared by the front end and the API, compiled by tsc to dist/
 ```
 
-This file keeps only the rules and the pitfalls. The rest is in `docs/`: `PRD.md` (the product: user stories, product rules, roadmap), `TECHNICAL.md` (architecture, the API and its rules, deployment, CI), `SECURITY.md` (how accounts and data are protected, known limits, reporting; GitHub shows it as the security policy) and `DESIGN.md` (the interface: tokens, components, behaviors). The READMEs present the project and explain how to run it. Do not copy those documents here.
+This file keeps only the rules and the pitfalls. The rest is in `docs/`: `PRD.md` (the product: user stories, product rules, roadmap), `TECHNICAL.md` (architecture, the API and its rules, deployment, CI), `SECURITY.md` (how accounts and data are protected, known limits; GitHub shows it as the security policy) and `DESIGN.md` (the interface: tokens, components, behaviors). The READMEs present the project and explain how to run it. Do not copy those documents here.
 
 ## Commands
 

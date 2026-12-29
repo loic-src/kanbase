@@ -134,7 +134,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 
 ## Security
 
-[SECURITY.md](SECURITY.md) explains how accounts and data are protected, the known limits, and how to report a vulnerability. In short:
+[SECURITY.md](SECURITY.md) explains how accounts and data are protected, and the known limits. In short:
 
 - the session is a JWT in a cookie that scripts cannot read; routes are protected by default, and every query is filtered by the signed-in user;
 - passwords are hashed with argon2id, and the links sent by email are kept only as hashes;
