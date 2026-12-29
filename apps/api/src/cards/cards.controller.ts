@@ -29,15 +29,6 @@ export class CardsController {
   constructor(private readonly cards: CardsService) {}
 
   /**
-   * The cards overdue or due in the coming days on all the user's boards, the
-   * most urgent first: open ones, theirs or assigned to nobody.
-   */
-  @Get('due')
-  due(@CurrentUser() user: User) {
-    return this.cards.due(user.id);
-  }
-
-  /**
    * The user's tasks, the most urgent first, those without a date last: the
    * open cards of the boards they are alone on, and those assigned to them on
    * shared ones.

@@ -1,7 +1,7 @@
 'use client';
 
 import type { User } from '@kanbase/shared';
-import { CalendarCheck, LayoutGrid, Plus } from 'lucide-react';
+import { LayoutGrid, ListChecks, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -22,7 +22,7 @@ const itemClass =
 
 /**
  * The collapsed sidebar on a computer (design system Sidebar, the rail):
- * the logo, `expandButton`, "My boards", "Due soon", "+", one badge per board
+ * the logo, `expandButton`, "My boards", "My tasks", "+", one badge per board
  * (its color and two initials) in the order of "My boards", the
  * account at the foot. Each entry is named in a tooltip, a badge by the
  * board's full title.
@@ -36,7 +36,7 @@ export function SidebarRail({
 }) {
   const t = useTranslations('Sidebar');
   const tb = useTranslations('Boards');
-  const td = useTranslations('Due');
+  const tk = useTranslations('Tasks');
   const locale = useLocale();
   const pathname = usePathname();
   const boards = useBoards();
@@ -71,14 +71,14 @@ export function SidebarRail({
             <LayoutGrid aria-hidden strokeWidth={1.75} className="size-4" />
           </Link>
         </WithTooltip>
-        <WithTooltip label={td('title')}>
+        <WithTooltip label={tk('title')}>
           <Link
-            href="/due"
-            aria-label={td('title')}
-            aria-current={page('/due')}
+            href="/tasks"
+            aria-label={tk('title')}
+            aria-current={page('/tasks')}
             className={itemClass}
           >
-            <CalendarCheck aria-hidden strokeWidth={1.75} className="size-4" />
+            <ListChecks aria-hidden strokeWidth={1.75} className="size-4" />
           </Link>
         </WithTooltip>
         <div aria-hidden className="my-1.5 h-px w-8 bg-line" />

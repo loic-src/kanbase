@@ -1,4 +1,4 @@
-import type { DueCard } from '@kanbase/shared';
+import type { Task } from '@kanbase/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   act,
@@ -13,35 +13,42 @@ import { renderIntl } from '../../test/intl';
 import { ME_KEY } from '../auth/session';
 import { dueDateFromDay } from '../board/due-date';
 import { boardKey } from '../boards/queries';
-import { DuePage } from './due-page';
-import { DUE_KEY } from './queries';
+import { TasksPage } from './tasks-page';
+import { TASKS_KEY } from './queries';
 
 vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
   apiFetch: vi.fn(),
 }));
+let search = '';
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(search),
+}));
 const api = vi.mocked(apiFetch);
 
 const user = { id: 'u1', email: 'camille@example.com' };
 
-const card = (id: string, title: string, day: string): DueCard => ({
+const card = (id: string, title: string, day: string | null): Task => ({
   id,
   title,
   priority: null,
-  dueDate: dueDateFromDay(day),
+  dueDate: day && dueDateFromDay(day),
   list: {
     title: 'In progress',
+    color: 'RED',
     board: { id: 'b1', title: 'Launch', color: 'RED' },
   },
 });
 
-/** Answers the user, then the cards due (an Error rejects). */
-function show(due: DueCard[] | Error, prepare?: (client: QueryClient) => void) {
+/** Answers the user, then the tasks (an Error rejects). */
+function show(tasks: Task[] | Error, prepare?: (client: QueryClient) => void) {
   api.mockImplementation((path: string) => {
     if (path === '/auth/me') return Promise.resolve(user);
-    return due instanceof Error ? Promise.reject(due) : Promise.resolve(due);
+    return tasks instanceof Error
+      ? Promise.reject(tasks)
+      : Promise.resolve(tasks);
   });
-  return renderIntl(<DuePage />, 'en', {}, prepare);
+  return renderIntl(<TasksPage />, 'en', {}, prepare);
 }
 
 const groupNames = () =>
@@ -51,6 +58,8 @@ const groupNames = () =>
 
 beforeEach(() => {
   api.mockReset();
+  localStorage.clear();
+  search = '';
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
 });
@@ -58,7 +67,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('DuePage', () => {
+describe('TasksPage', () => {
   it('groups the cards by day, without the empty groups', async () => {
     show([
       card('c1', 'Send the quote', '2026-12-07'),
@@ -94,29 +103,73 @@ describe('DuePage', () => {
     expect(client.getQueryState(boardKey('b1'))?.isInvalidated).toBe(true);
   });
 
-  it('says when nothing is due in the next seven days', async () => {
-    // The API looks a little further ahead.
-    show([card('c1', 'Later', '2026-12-17')]);
+  it('says when there is nothing to do', async () => {
+    show([]);
     expect(
-      await screen.findByRole('heading', { name: 'Nothing due soon' }),
+      await screen.findByRole('heading', { name: 'Nothing to do' }),
     ).toBeTruthy();
-    expect(screen.queryByText('Later')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Show' })).toBeNull();
+  });
+
+  it('counts the tasks with a date and without, whichever are shown', async () => {
+    search = 'view=undated';
+    show([
+      card('c1', 'Send the quote', '2026-12-09'),
+      card('c2', 'Renew the domain', '2027-06-01'),
+      card('c3', 'Find a logo', null),
+    ]);
+
+    expect(await screen.findByText('Find a logo')).toBeTruthy();
+    expect(screen.queryByText('Send the quote')).toBeNull();
+    const tabs = within(screen.getByRole('group', { name: 'Show' }));
+    expect(
+      tabs.getAllByRole('button').map((button) => button.textContent),
+    ).toEqual(['All3', 'With a date2', 'No date1']);
+    expect(tabs.getByRole('button', { pressed: true }).textContent).toBe(
+      'No date1',
+    );
+  });
+
+  it('says when no task is of the kind chosen', async () => {
+    search = 'view=undated';
+    show([card('c1', 'Send the quote', '2026-12-09')]);
+    expect(await screen.findByText('No tasks here.')).toBeTruthy();
+  });
+
+  it('folds a group, and remembers it', async () => {
+    const tasks = [
+      card('c1', 'Send the quote', '2026-12-07'),
+      card('c2', 'Call the printer', '2026-12-09'),
+    ];
+    const { unmount } = show(tasks);
+    const overdue = await screen.findByRole('button', { name: 'Overdue' });
+    expect(overdue.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(overdue);
+    expect(overdue.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Send the quote')).toBeNull();
+    expect(screen.getByText('Call the printer')).toBeTruthy();
+
+    unmount();
+    show(tasks);
+    await screen.findByText('Call the printer');
+    expect(screen.queryByText('Send the quote')).toBeNull();
   });
 
   it('says why the cards cannot be loaded', async () => {
     show(new ApiError(500, undefined));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.queryByText('Nothing due soon')).toBeNull();
+    expect(screen.queryByText('Nothing to do')).toBeNull();
   });
 
   it('keeps the cards shown when a reload fails', async () => {
     const cards = [card('c1', 'Send the quote', '2026-12-09')];
     show(new ApiError(500, undefined), (client) => {
       client.setQueryData(ME_KEY, user);
-      client.setQueryData(DUE_KEY, cards);
+      client.setQueryData(TASKS_KEY, cards);
     });
     await waitFor(() =>
-      expect(api).toHaveBeenCalledWith('/cards/due', expect.anything()),
+      expect(api).toHaveBeenCalledWith('/cards/mine', expect.anything()),
     );
     await act(async () => {});
 
@@ -130,7 +183,7 @@ describe('DuePage', () => {
     const cards = [card('c1', 'Send the quote', '2026-12-09')];
     show(cards, (client) => {
       client.setQueryData(ME_KEY, user);
-      client.setQueryData(DUE_KEY, cards);
+      client.setQueryData(TASKS_KEY, cards);
     });
     await act(async () => {});
     expect(groupNames()).toEqual(['Today']);

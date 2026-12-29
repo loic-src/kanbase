@@ -368,8 +368,8 @@ for (const locale of ['fr', 'en'] as const) {
       await expect(
         page.getByRole('heading', { level: 1, name: BOARD[locale].title }),
       ).toBeVisible();
-      // The sidebar's count of cards due, loaded apart: the late one.
-      await expect(page.locator('nav a[href="/due"]')).toHaveText(/1$/);
+      // The sidebar's count of tasks, loaded apart: Camille's own.
+      await expect(page.locator('nav a[href="/tasks"]')).toHaveText(/3$/);
       // Nothing hovered or focused.
       await page.mouse.move(0, 899);
       await page.evaluate(() =>

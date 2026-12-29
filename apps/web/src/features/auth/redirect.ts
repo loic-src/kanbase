@@ -5,7 +5,7 @@ export const HOME = '/boards';
 /** The page of an emailed invitation, signed in or not. */
 export const INVITATION = '/invitation';
 /** Pages that need a session, with everything under them. */
-export const PROTECTED = ['/boards', '/due', '/account'];
+export const PROTECTED = ['/boards', '/tasks', '/account'];
 const AUTH_PAGES = [
   '/login',
   '/signup',

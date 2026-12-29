@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useCollapsedLists } from './use-collapsed-lists';
+import { useCollapsed } from './use-collapsed';
 
 const L1 = '11111111-1111-4111-8111-111111111111';
 const L2 = '22222222-2222-4222-8222-222222222222';
@@ -12,9 +12,9 @@ beforeEach(() => {
 });
 
 const collapsed = (lists = [L1, L2], boardId = 'b1') =>
-  renderHook(() => useCollapsedLists(boardId, lists));
+  renderHook(() => useCollapsed(`kanbase-collapsed-lists:${boardId}`, lists));
 
-describe('useCollapsedLists', () => {
+describe('useCollapsed', () => {
   it('starts with every list open', () => {
     const { result } = collapsed();
     expect(result.current.isCollapsed(L1)).toBe(false);

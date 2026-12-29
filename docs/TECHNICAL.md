@@ -67,7 +67,7 @@ Ten PostgreSQL tables: five for the hierarchy, from the user down to the checkli
 
 **Rich text.** A card's description is stored as the editor's own document (Tiptap JSON, in a `jsonb` column), not as Markdown or HTML: what the user sees while writing is exactly what is stored, with no conversion back and forth. The API accepts only the formatting the editor offers (paragraphs, headings, lists, quotes, code blocks, horizontal rules, line breaks; bold, italic, strikethrough, code and links to `http`, `https` or `mailto` addresses) and refuses anything else, as well as a description with no text (send `null` to clear it) or one over 10,000 characters of text or 1,000,000 characters of JSON (short lines cost far more JSON than text). The two things PostgreSQL cannot store, a NUL character or half an emoji cut by another program, are replaced by "�" instead of being refused. The same check lives in `packages/shared`, so the front end's tests verify the editor against the API's own rule.
 
-**Due dates** are stored at noon UTC, so a day stays the same day in every time zone from UTC−11 to UTC+11. What "today" is depends on where the user is: the API gives the cards due in the coming 9 days, and leaves it to the client to count the days and keep those it shows.
+**Due dates** are stored at noon UTC, so a day stays the same day in every time zone from UTC−11 to UTC+11. What "today" is depends on where the user is: the API gives the dates, and leaves it to the client to count the days.
 
 **Migrations** must stay compatible with the version still online: a column is added, the code using it deployed, and only then is the old one removed. This matters because the front end deploys before the database migration runs (see [Deployment](#deployment)).
 
@@ -122,7 +122,6 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/lists` | member | creates a list in a board |
 | `PATCH` | `/lists/:id` | member | renames, moves or recolors a list, or says whether it is done |
 | `DELETE` | `/lists/:id` | member | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
-| `GET` | `/cards/due` | signed in | the cards overdue or due in the coming days on all my boards, most urgent first: not archived, not in a done list, and mine or assigned to nobody |
 | `GET` | `/cards/mine` | signed in | my tasks on all my boards, most urgent first, those without a date last: not archived, not in a done list; every card of a board I am alone on, only those assigned to me on a shared one |
 | `POST` | `/cards` | member | creates a card in a list |
 | `PATCH` | `/cards/:id` | member | edits, moves (list and position), assigns or archives a card |
@@ -199,7 +198,7 @@ The API writes its emails in the language of the `Accept-Language` header, which
 | `/confirm-email` | confirm one's address (`#token=`, from the email), signed in or not |
 | `/invitation` | join a board or decline (`#token=`, from the email), signed in or not |
 | `/boards` | "My boards" (signed in) |
-| `/due` | "Due soon": the cards due soon on all boards (signed in) |
+| `/tasks` | "My tasks": the cards to do on all boards (signed in); `?view=dated` or `?view=undated` shows only those with a date, or without |
 | `/account` | "My account": name, email, password (signed in) |
 | `/boards/<id>` | a board (signed in); `?card=<id>` opens a card on top of it |
 
@@ -228,7 +227,7 @@ An open board asks the API for its version, and loads again only if the one show
 - *The share window follows too*: the members come with the board, and the owner's list of invitations is loaded again at each new version, which any answer raises.
 - *Losing access* (removed, or the board deleted) replaces the board with "This board is no longer available" at the next check, and the board leaves the sidebar.
 - *"My boards" follows too*, more slowly: while it is shown and the tab is visible, the boards and the invitations received are loaded again every 30 seconds. An invitation is rare, and its email already tells.
-- *"Due soon"*, the page and its number in the sidebar, is loaded again after every change saved in this browser, whatever it is: a date, a move, a list's status or a deleted board can all change it. What others change shows within 30 seconds on the page; elsewhere, the number catches up at the next change, or when the tab is shown again.
+- *"My tasks"*, the page and its number in the sidebar, is loaded again after every change saved in this browser, whatever it is: a date, a move, a list's status or a deleted board can all change it. What others change shows within 30 seconds on the page; elsewhere, the number catches up at the next change, or when the tab is shown again.
 - *A check that fails says nothing*: the "Connection lost" notice already does.
 
 The limit: when two people edit the same description at once, the last one saved wins.

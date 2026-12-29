@@ -12,52 +12,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { cardAssignees, withAssigneeIds } from './card-assignees.js';
 import { CreateCardDto, UpdateCardDto } from './dto/card.dto.js';
 
-/**
- * How far ahead the cards due are given. The web app shows 7 days, counted in
- * its own time zone: the rest is a margin.
- */
-const DUE_WITHIN_MS = 9 * 24 * 60 * 60 * 1000;
-
-/** Cards from several boards: the most urgent first, each with where it is. */
-const AS_TASKS = {
-  orderBy: [
-    { dueDate: { sort: 'asc', nulls: 'last' } },
-    { priority: { sort: 'desc', nulls: 'last' } },
-    { id: 'asc' },
-  ],
-  select: {
-    id: true,
-    title: true,
-    priority: true,
-    dueDate: true,
-    list: {
-      select: {
-        title: true,
-        color: true,
-        board: { select: { id: true, title: true, color: true } },
-      },
-    },
-  },
-} satisfies Prisma.CardFindManyArgs;
-
 @Injectable()
 export class CardsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly lists: ListsService,
   ) {}
-
-  due(userId: string) {
-    return this.prisma.card.findMany({
-      where: {
-        archived: false,
-        dueDate: { lte: new Date(Date.now() + DUE_WITHIN_MS) },
-        list: { done: false, board: accessibleBy(userId) },
-        OR: [{ assignees: { none: {} } }, { assignees: { some: { userId } } }],
-      },
-      ...AS_TASKS,
-    });
-  }
 
   mine(userId: string) {
     return this.prisma.card.findMany({
@@ -69,7 +29,24 @@ export class CardsService {
           { assignees: { some: { userId } } },
         ],
       },
-      ...AS_TASKS,
+      orderBy: [
+        { dueDate: { sort: 'asc', nulls: 'last' } },
+        { priority: { sort: 'desc', nulls: 'last' } },
+        { id: 'asc' },
+      ],
+      select: {
+        id: true,
+        title: true,
+        priority: true,
+        dueDate: true,
+        list: {
+          select: {
+            title: true,
+            color: true,
+            board: { select: { id: true, title: true, color: true } },
+          },
+        },
+      },
     });
   }
 

@@ -24,7 +24,7 @@ Kanbase keeps the essentials of a kanban: boards, lists, and cards you move arou
 - Boards in the color of your choice, searchable and sortable, each starting with three lists: to do, in progress, done
 - Lists and cards moved by drag and drop, with the mouse, on a touch screen or from the keyboard
 - Cards with a rich-text description, a checklist, a due date and an optional priority
-- A "Due soon" page gathering the cards overdue or due within a week, from all your boards
+- A "My tasks" page gathering your cards to do from all your boards, by due date
 - Boards shared by email: the people you invite can change everything on them and be assigned to cards, and see each other's changes within seconds
 - A filter on each board, and archives to put cards aside without losing them
 - French and English; light, dark or system theme; usable on a phone

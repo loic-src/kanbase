@@ -123,14 +123,20 @@
     "sharedBy": "Shared by {name}",
     "sharedWith": "Shared with {names}"
   },
-  "Due": {
-    "title": "Due soon",
+  "Tasks": {
+    "title": "My tasks",
+    "show": "Show",
+    "all": "All",
+    "dated": "With a date",
+    "undated": "No date",
     "overdue": "Overdue",
     "today": "Today",
     "tomorrow": "Tomorrow",
     "week": "Next 7 days",
-    "emptyTitle": "Nothing due soon",
-    "emptyText": "Cards that are overdue or due within 7 days show up here."
+    "later": "Later",
+    "noneShown": "No tasks here.",
+    "emptyTitle": "Nothing to do",
+    "emptyText": "Your cards to do show up here. On a shared board, only those assigned to you."
   },
   "Account": {
     "title": "My account",

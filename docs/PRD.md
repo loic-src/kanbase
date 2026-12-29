@@ -90,7 +90,7 @@ The owner removes a member, after confirmation; an editor leaves from the window
 ### Navigation
 
 **I go from board to board from a sidebar.**
-A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, "Due soon" with the number of cards overdue or due today, every board in the order chosen on "My boards" (each marked with its color, and an icon if it is shared), a search on board titles, a "+" to create a board, and the account menu at the bottom (my account, theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
+A sidebar on the left of every signed-in page shows the logo, "My boards" with the number of boards, "My tasks" with their number, every board in the order chosen on "My boards" (each marked with its color, and an icon if it is shared), a search on board titles, a "+" to create a board, and the account menu at the bottom (my account, theme, language, sign out). It can be collapsed into a narrow rail showing each board as a colored badge with its initials, the full name in a tooltip. The choice to collapse is remembered on that device. On a phone, a menu button opens the sidebar as a panel.
 
 ### Lists
 
@@ -103,11 +103,13 @@ A dashed column after the last list adds a list in place. A list is renamed in a
 
 **I can collapse a list** into a narrow vertical strip showing its color, its number of cards and its title, and open it again with a click. This is remembered in the browser, per board, rather than on the server: on a shared board, each person keeps their own view. A collapsed list can still be moved and still receives cards dropped on it.
 
-### Due soon
+### My tasks
 
-**I see what is due soon on all my boards, in one place.** "Due soon", under "My boards" in the sidebar, gathers the cards by day: overdue, today, tomorrow, and the next 7 days. Each shows its title, its priority, its date, its board and its list, the most urgent first. A click opens the card on its board; the browser's Back button returns to the list. The number in the sidebar counts the cards overdue or due today, and disappears when there are none.
+**I see everything I have to do on all my boards, in one place.** "My tasks", under "My boards" in the sidebar, gathers the cards by day: overdue, today, tomorrow, the next 7 days, later, then those without a date. Each shows its title, its priority, its date, its board and its list, the most urgent first. A click opens the card on its board; the browser's Back button returns to the list. The number in the sidebar counts them all, and disappears when there are none.
 
-Cards without a due date, archived, or in a done list are left out. On a shared board, so are those assigned only to other people: a card assigned to nobody shows for everyone.
+**I can see only the tasks with a date, or only those without one**, so that the second do not get lost under the first. Each group can also be folded, which the browser remembers.
+
+On a board I am alone on, every card is my task. On a shared board, only those assigned to me are: a card assigned to nobody is in nobody's tasks. Cards archived or in a done list are left out.
 
 ### Cards
 
@@ -217,7 +219,8 @@ Kanbase is available in **French and English**.
   - sharing boards: access for several people (#89), invitations by email (#90), boards kept up to date (#91), then the screens (#92);
   - assigning a card to people on its board: the API (#98), then the screens (#99) and a filter by person (#100);
   - saying that a list holds finished cards: the API (#103), then the screens (#104);
-  - "Due soon", the cards due soon on all boards: the API (#106), then the page (#107).
+  - "Due soon", the cards due soon on all boards: the API (#106), then the page (#107);
+  - "My tasks" in its place, every card to do, with or without a date: the API (#110), then the page.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.
