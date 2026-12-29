@@ -170,7 +170,11 @@ export interface Card {
 /** GET /cards/due: a card to finish soon, or overdue, and where it is. */
 export interface DueCard extends Pick<Card, 'id' | 'title' | 'priority'> {
   dueDate: string;
-  list: Pick<List, 'title'> & { board: Pick<Board, 'id' | 'title' | 'color'> };
+  list: Pick<List, 'title'> & {
+    /** Missing from an API not updated yet. */
+    color?: Color;
+    board: Pick<Board, 'id' | 'title' | 'color'>;
+  };
 }
 
 export interface ChecklistItem {

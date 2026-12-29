@@ -487,6 +487,7 @@ describe('Cards (e2e)', () => {
         dueDate: dueIn(-3),
         list: {
           title: 'In progress',
+          color: 'RED',
           board: { id: other.id, title: 'Other', color: 'RED' },
         },
       });

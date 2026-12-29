@@ -123,6 +123,15 @@
     "sharedBy": "Shared by {name}",
     "sharedWith": "Shared with {names}"
   },
+  "Due": {
+    "title": "Due soon",
+    "overdue": "Overdue",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "week": "Next 7 days",
+    "emptyTitle": "Nothing due soon",
+    "emptyText": "Cards that are overdue or due within 7 days show up here."
+  },
   "Account": {
     "title": "My account",
     "name": "Name",

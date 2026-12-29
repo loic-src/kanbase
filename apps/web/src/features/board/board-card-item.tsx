@@ -5,8 +5,8 @@ import {
   type BoardMember,
   type Priority,
 } from '@kanbase/shared';
-import { AlignLeft, CalendarDays, Check, Clock } from 'lucide-react';
-import { useFormatter, useNow, useTimeZone, useTranslations } from 'next-intl';
+import { AlignLeft, Check } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import Link from 'next/link';
@@ -19,7 +19,7 @@ import { displayName, initials } from '../account/initials';
 import type { BoardCard } from './card-filter';
 import { DescriptionMatch } from './description-match';
 import { motion } from './drag-motion';
-import { dueSoon, isOverdue } from './due-date';
+import { DueLabel } from './due-label';
 
 /** The badge tone of each priority. */
 export const PRIORITY_TONES = {
@@ -137,9 +137,6 @@ function ChecklistRing({ done, total }: { done: number; total: number }) {
   );
 }
 
-/** Closer than this to today, a date needs no year. */
-const HALF_A_YEAR = 183 * 24 * 60 * 60 * 1000;
-
 /**
  * A card's details (no line without a date nor a checklist): due date,
  * checklist progress, a sign of a description, then its people. In a `done`
@@ -153,47 +150,15 @@ function CardMeta({
   done: boolean;
 }) {
   const t = useTranslations('Board');
-  const format = useFormatter();
-  // Every minute: a date turns overdue at midnight on a page left open.
-  const now = useNow({ updateInterval: 60_000 });
-  const timeZone = useTimeZone() ?? 'UTC';
   const done = card.checklist.filter((item) => item.done).length;
   const total = card.checklist.length;
-
-  let due = null;
-  if (card.dueDate !== null) {
-    const date = new Date(card.dueDate);
-    const year = (d: Date) => format.dateTime(d, { year: 'numeric' });
-    const near =
-      year(date) === year(now) ||
-      Math.abs(date.getTime() - now.getTime()) < HALF_A_YEAR;
-    const text = format.dateTime(date, {
-      day: 'numeric',
-      month: 'short',
-      ...(near ? {} : { year: 'numeric' }),
-    });
-    const soon = finished ? null : dueSoon(card.dueDate, now, timeZone);
-    const overdue = !finished && isOverdue(card.dueDate, now, timeZone);
-    const Icon = overdue ? Clock : CalendarDays;
-    due = (
-      <span
-        className={cn(
-          'inline-flex items-center gap-1',
-          overdue && 'text-danger',
-          soon && 'text-due-soon',
-        )}
-      >
-        <Icon aria-hidden strokeWidth={1.75} className={icon} />
-        <span className="sr-only">{t(overdue ? 'overdue' : 'due')} </span>
-        <span>{soon ? t(soon) : text}</span>
-      </span>
-    );
-  }
 
   if (!hasDetails(card)) return null;
   return (
     <span className="flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs/4 font-semibold text-ink-muted">
-      {due}
+      {card.dueDate !== null && (
+        <DueLabel dueDate={card.dueDate} finished={finished} />
+      )}
       {total > 0 && (
         <span
           className={cn(

@@ -103,6 +103,12 @@ A dashed column after the last list adds a list in place. A list is renamed in a
 
 **I can collapse a list** into a narrow vertical strip showing its color, its number of cards and its title, and open it again with a click. This is remembered in the browser, per board, rather than on the server: on a shared board, each person keeps their own view. A collapsed list can still be moved and still receives cards dropped on it.
 
+### Due soon
+
+**I see what is due soon on all my boards, in one place.** "Due soon", under "My boards" in the sidebar, gathers the cards by day: overdue, today, tomorrow, and the next 7 days. Each shows its title, its priority, its date, its board and its list, the most urgent first. A click opens the card on its board; the browser's Back button returns to the list. The number in the sidebar counts the cards overdue or due today, and disappears when there are none.
+
+Cards without a due date, archived, or in a done list are left out. On a shared board, so are those assigned only to other people: a card assigned to nobody shows for everyone.
+
 ### Cards
 
 **I can add a card with just a title, at the bottom of a list.**
@@ -210,7 +216,8 @@ Kanbase is available in **French and English**.
   - confirming one's email address, with a welcome email (#82), and a new email that takes effect once confirmed;
   - sharing boards: access for several people (#89), invitations by email (#90), boards kept up to date (#91), then the screens.
   - assigning a card to people on its board: the API (#98), then the screens;
-  - saying that a list holds finished cards: the API (#103), then the screens.
+  - saying that a list holds finished cards: the API (#103), then the screens (#104);
+  - "Due soon", the cards due soon on all boards: the API (#106), then the page.
 - **Documentation**: product, technical and design documents in the repository (#63), with the mockups and the design system brought up to date with the app.
 
 There is no "confirm password" field at sign-up: the eye button already lets you check what you typed.

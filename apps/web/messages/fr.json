@@ -123,6 +123,15 @@
     "sharedBy": "Partagé par {name}",
     "sharedWith": "Partagé avec {names}"
   },
+  "Due": {
+    "title": "Mes échéances",
+    "overdue": "En retard",
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "week": "7 prochains jours",
+    "emptyTitle": "Rien à rendre bientôt",
+    "emptyText": "Les cartes en retard ou à rendre dans les 7 jours s’affichent ici."
+  },
   "Account": {
     "title": "Mon compte",
     "name": "Nom",
