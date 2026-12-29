@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
@@ -26,6 +27,15 @@ import { CreateCardDto, UpdateCardDto } from './dto/card.dto.js';
 @Controller('cards')
 export class CardsController {
   constructor(private readonly cards: CardsService) {}
+
+  /**
+   * The cards overdue or due in the coming days on all the user's boards, the
+   * most urgent first: open ones, theirs or assigned to nobody.
+   */
+  @Get('due')
+  due(@CurrentUser() user: User) {
+    return this.cards.due(user.id);
+  }
 
   @Post()
   create(@CurrentUser() user: User, @Body() body: CreateCardDto) {

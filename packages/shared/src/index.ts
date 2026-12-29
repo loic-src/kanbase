@@ -167,6 +167,12 @@ export interface Card {
   assigneeIds?: string[];
 }
 
+/** GET /cards/due: a card to finish soon, or overdue, and where it is. */
+export interface DueCard extends Pick<Card, 'id' | 'title' | 'priority'> {
+  dueDate: string;
+  list: Pick<List, 'title'> & { board: Pick<Board, 'id' | 'title' | 'color'> };
+}
+
 export interface ChecklistItem {
   id: string;
   cardId: string;

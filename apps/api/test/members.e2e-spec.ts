@@ -87,10 +87,16 @@ describe('Board members (e2e)', () => {
       .post(`/cards/${card.body.id}/checklist`)
       .send({ text: 'Item' })
       .expect(201);
+    await grace
+      .patch(`/cards/${card.body.id}`)
+      .send({ dueDate: new Date().toISOString() })
+      .expect(200);
+    expect((await grace.get('/cards/due').expect(200)).body).toHaveLength(1);
 
     await ada.delete(path(id.grace)).expect(204);
 
     expect((await grace.get('/boards').expect(200)).body).toEqual([]);
+    expect((await grace.get('/cards/due').expect(200)).body).toEqual([]);
     await grace.get(`/boards/${board.id}`).expect(404);
     await grace.get(path()).expect(404);
     await grace

@@ -67,7 +67,7 @@ Five PostgreSQL tables, each a level of the hierarchy, two for the people who sh
 
 **Rich text.** A card's description is stored as the editor's own document (Tiptap JSON, in a `jsonb` column), not as Markdown or HTML: what the user sees while writing is exactly what is stored, with no conversion back and forth. The API accepts only the formatting the editor offers (paragraphs, headings, lists, quotes, code blocks, horizontal rules, line breaks; bold, italic, strikethrough, code and links to `http`, `https` or `mailto` addresses) and refuses anything else, as well as a description with no text (send `null` to clear it) or one over 10,000 characters of text or 1,000,000 characters of JSON (short lines cost far more JSON than text). The two things PostgreSQL cannot store, a NUL character or half an emoji cut by another program, are replaced by "�" instead of being refused. The same check lives in `packages/shared`, so the front end's tests verify the editor against the API's own rule.
 
-**Due dates** are stored at noon UTC, so a day stays the same day in every time zone from UTC−11 to UTC+11.
+**Due dates** are stored at noon UTC, so a day stays the same day in every time zone from UTC−11 to UTC+11. What "today" is depends on where the user is: the API gives the cards due in the coming 9 days, and leaves it to the client to count the days and keep those it shows.
 
 **Migrations** must stay compatible with the version still online: a column is added, the code using it deployed, and only then is the old one removed. This matters because the front end deploys before the database migration runs (see [Deployment](#deployment)).
 
@@ -122,6 +122,7 @@ A REST API with JSON bodies. Its interactive documentation (Swagger) is served a
 | `POST` | `/lists` | member | creates a list in a board |
 | `PATCH` | `/lists/:id` | member | renames, moves or recolors a list, or says whether it is done |
 | `DELETE` | `/lists/:id` | member | deletes the list and its cards; with `?onlyIfEmpty=true`, refuses a list that has some |
+| `GET` | `/cards/due` | signed in | the cards overdue or due in the coming days on all my boards, most urgent first: not archived, not in a done list, and mine or assigned to nobody |
 | `POST` | `/cards` | member | creates a card in a list |
 | `PATCH` | `/cards/:id` | member | edits, moves (list and position), assigns or archives a card |
 | `DELETE` | `/cards/:id` | member | deletes the card |
