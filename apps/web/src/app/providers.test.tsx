@@ -2,6 +2,7 @@ import { onlineManager, useMutation, useQuery } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLogout } from '../features/auth/session';
+import { useDueCards } from '../features/due/queries';
 import { ApiError, apiFetch } from '../lib/api';
 import { hardNavigate } from '../lib/navigate';
 import { Providers } from './providers';
@@ -52,7 +53,33 @@ function Rename() {
   );
 }
 
+function Due() {
+  useDueCards();
+  return null;
+}
+const dueLoads = () =>
+  api.mock.calls.filter(([path]) => path === '/cards/due').length;
+
 describe('Providers', () => {
+  it('loads the cards due again after a change, not after signing out', async () => {
+    api.mockResolvedValue([]);
+    render(
+      <Providers>
+        <Due />
+        <Rename />
+        <SignOut />
+      </Providers>,
+    );
+    await waitFor(() => expect(dueLoads()).toBe(1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    await waitFor(() => expect(dueLoads()).toBe(2));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(dueLoads()).toBe(2);
+  });
+
   it('sends to sign in when the session is gone, then back here', async () => {
     api.mockRejectedValue(new ApiError(401, undefined));
     render(

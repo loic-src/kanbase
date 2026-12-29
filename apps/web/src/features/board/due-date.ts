@@ -25,17 +25,25 @@ export function isOverdue(
   return dueDayOf(dueDate, timeZone) < dueDayOf(now, timeZone);
 }
 
+/** Calendar days from today to the due day: negative once overdue. */
+export function daysUntil(
+  dueDate: string,
+  now: Date,
+  timeZone: string,
+): number {
+  // Both at noon UTC: whole days, even when the clocks change.
+  const noon = (date: string | Date) =>
+    Date.parse(dueDateFromDay(dueDayOf(date, timeZone)));
+  return (noon(dueDate) - noon(now)) / 86_400_000;
+}
+
 /** Whether a card is due today or tomorrow, the two days named as such. */
 export function dueSoon(
   dueDate: string,
   now: Date,
   timeZone: string,
 ): 'today' | 'tomorrow' | null {
-  const due = dueDayOf(dueDate, timeZone);
-  const today = dueDayOf(now, timeZone);
-  if (due === today) return 'today';
-  // The day after on the calendar, not 24 hours later (the clocks change).
-  const next = new Date(dueDateFromDay(today));
-  next.setUTCDate(next.getUTCDate() + 1);
-  return due === dueDayOf(next, 'UTC') ? 'tomorrow' : null;
+  const days = daysUntil(dueDate, now, timeZone);
+  if (days === 0) return 'today';
+  return days === 1 ? 'tomorrow' : null;
 }

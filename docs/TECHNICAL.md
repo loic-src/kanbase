@@ -198,6 +198,7 @@ The API writes its emails in the language of the `Accept-Language` header, which
 | `/confirm-email` | confirm one's address (`#token=`, from the email), signed in or not |
 | `/invitation` | join a board or decline (`#token=`, from the email), signed in or not |
 | `/boards` | "My boards" (signed in) |
+| `/due` | "Due soon": the cards due soon on all boards (signed in) |
 | `/account` | "My account": name, email, password (signed in) |
 | `/boards/<id>` | a board (signed in); `?card=<id>` opens a card on top of it |
 
@@ -226,6 +227,7 @@ An open board asks the API for its version, and loads again only if the one show
 - *The share window follows too*: the members come with the board, and the owner's list of invitations is loaded again at each new version, which any answer raises.
 - *Losing access* (removed, or the board deleted) replaces the board with "This board is no longer available" at the next check, and the board leaves the sidebar.
 - *"My boards" follows too*, more slowly: while it is shown and the tab is visible, the boards and the invitations received are loaded again every 30 seconds. An invitation is rare, and its email already tells.
+- *"Due soon"*, the page and its number in the sidebar, is loaded again after every change saved in this browser, whatever it is: a date, a move, a list's status or a deleted board can all change it. What others change shows within 30 seconds on the page; elsewhere, the number catches up at the next change, or when the tab is shown again.
 - *A check that fails says nothing*: the "Connection lost" notice already does.
 
 The limit: when two people edit the same description at once, the last one saved wins.

@@ -46,6 +46,7 @@ export class CardsService {
         list: {
           select: {
             title: true,
+            color: true,
             board: { select: { id: true, title: true, color: true } },
           },
         },

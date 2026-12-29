@@ -46,6 +46,7 @@ describe('protectedRedirect', () => {
     expect(protectedRedirect('/account', '', false)).toBe(
       '/login?next=%2Faccount',
     );
+    expect(protectedRedirect('/due', '', false)).toBe('/login?next=%2Fdue');
   });
 
   it('lets a session through', () => {

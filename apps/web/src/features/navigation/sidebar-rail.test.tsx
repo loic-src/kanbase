@@ -99,6 +99,13 @@ describe('SidebarRail', () => {
     ).toBe('page');
   });
 
+  it('links to the cards due soon', () => {
+    render('/due');
+    const link = screen.getByRole('link', { name: 'Due soon' });
+    expect(link.getAttribute('href')).toBe('/due');
+    expect(link.getAttribute('aria-current')).toBe('page');
+  });
+
   it('shows one badge per board, in the order of “My boards”, the open one marked', async () => {
     render('/boards/b2');
     const links = await badges();
