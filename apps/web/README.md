@@ -36,7 +36,7 @@ To change them, copy `.env.example` to `.env.local`.
 | `npm run test:watch`   | the same, in watch mode                                                          |
 | `npm run test:e2e:web` | Playwright, from the repository root after `npm run build`: the real API and app |
 
-Playwright starts the built API on port 3100, with its own database (`kanbase_web_test`, migrated on startup), and the built front end on port 3101, so it never touches the development database or servers. It refuses a database whose name does not end with `_test`; set `E2E_DATABASE_URL` to use another server. First time: `npx playwright install chromium` in `apps/web`.
+Playwright starts the built API on port 3100, with its own database (`kanbase_web_test`, migrated on startup), and the built front end on port 3101, with a small server on port 3102 that keeps the emails instead of sending them, so it never touches the development database or servers. It refuses a database whose name does not end with `_test`; set `E2E_DATABASE_URL` to use another server. First time: `npx playwright install chromium` in `apps/web`.
 
 ## Other scripts
 
