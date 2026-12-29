@@ -9,7 +9,7 @@ import { PositionField } from '../../common/position-field.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
 
 export class CreateChecklistItemDto implements CreateChecklistItemRequest {
-  @TextField(500, 'Review the PR')
+  @TextField(500, 'Review the PR', 'What is to be done.')
   text: string;
 
   @PositionField()
@@ -18,10 +18,10 @@ export class CreateChecklistItemDto implements CreateChecklistItemRequest {
 
 export class UpdateChecklistItemDto implements UpdateChecklistItemRequest {
   @Omittable()
-  @TextField(500, 'Review the PR')
+  @TextField(500, 'Review the PR', 'What is to be done.')
   text?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Whether it is checked.' })
   @Omittable()
   @IsBoolean()
   done?: boolean;

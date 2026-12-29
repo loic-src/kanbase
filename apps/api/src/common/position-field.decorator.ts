@@ -8,7 +8,7 @@ export function PositionField() {
   return applyDecorators(
     ApiPropertyOptional({
       description:
-        'Sort key. Omit to append at the end; to move between two items, send the average of their positions.',
+        'Sort key. At creation, omit it to append at the end. To move between two items, send the average of their positions.',
       example: 1.5,
     }),
     Omittable(),

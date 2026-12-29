@@ -9,7 +9,7 @@ import { PasswordField } from '../../common/password-field.decorator.js';
 import { LinkTokenField } from '../../common/link-token-field.decorator.js';
 
 export class ForgotPasswordDto implements ForgotPasswordRequest {
-  @EmailField()
+  @EmailField('The address of the account.')
   email: string;
 
   @LocaleField('Language of the email.')

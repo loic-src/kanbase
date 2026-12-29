@@ -5,7 +5,7 @@ import { PasswordField } from '../../common/password-field.decorator.js';
 import { TextField } from '../../common/text-field.decorator.js';
 
 export class CredentialsDto implements AuthCredentials {
-  @EmailField()
+  @EmailField('The address of the account.')
   email: string;
 
   @CurrentPasswordField()
@@ -14,15 +14,15 @@ export class CredentialsDto implements AuthCredentials {
 
 // Not a CredentialsDto: a subclass would keep its looser password.
 export class RegisterDto implements RegisterRequest {
-  @EmailField()
+  @EmailField('The address to sign in with.')
   email: string;
 
   @PasswordField()
   password: string;
 
-  @TextField(50, 'Ada')
+  @TextField(50, 'Ada', 'First name.')
   firstName: string;
 
-  @TextField(50, 'Lovelace')
+  @TextField(50, 'Lovelace', 'Last name.')
   lastName: string;
 }

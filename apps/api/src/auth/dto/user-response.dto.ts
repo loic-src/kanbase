@@ -3,10 +3,13 @@ import type { User as SharedUser } from '@kanbase/shared';
 import type { User } from '../../generated/prisma/client.js';
 
 export class UserResponseDto implements SharedUser {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ format: 'uuid', description: 'Id of the user.' })
   id: string;
 
-  @ApiProperty({ example: 'ada@example.com' })
+  @ApiProperty({
+    example: 'ada@example.com',
+    description: 'The address to sign in with.',
+  })
   email: string;
 
   @ApiProperty({ description: 'Whether the user confirmed their address.' })
@@ -31,7 +34,10 @@ export class UserResponseDto implements SharedUser {
   })
   lastName: string;
 
-  @ApiProperty({ format: 'date-time' })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'When the account was created.',
+  })
   createdAt: string;
 
   /** Keeps passwordHash out of every response. */

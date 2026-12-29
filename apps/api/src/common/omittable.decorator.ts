@@ -1,3 +1,5 @@
+import { applyDecorators } from '@nestjs/common';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ValidateIf } from 'class-validator';
 
 /**
@@ -6,4 +8,7 @@ import { ValidateIf } from 'class-validator';
  * fields that can really be cleared with null.
  */
 export const Omittable = () =>
-  ValidateIf((_object, value: unknown) => value !== undefined);
+  applyDecorators(
+    ApiPropertyOptional(),
+    ValidateIf((_object, value: unknown) => value !== undefined),
+  );

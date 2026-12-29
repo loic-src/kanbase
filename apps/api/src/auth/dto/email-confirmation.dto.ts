@@ -8,6 +8,9 @@ export class ConfirmEmailDto implements ConfirmEmailRequest {
 }
 
 export class ConfirmedEmailDto implements ConfirmedEmail {
-  @ApiProperty({ example: 'ada@example.com' })
+  @ApiProperty({
+    example: 'ada@example.com',
+    description: 'The address confirmed, now the one of the account.',
+  })
   email: string;
 }

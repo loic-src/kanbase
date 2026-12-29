@@ -4,9 +4,14 @@ import { Transform } from 'class-transformer';
 import { IsEmail, MaxLength } from 'class-validator';
 
 /** A required email, trimmed and lowercased: how it is stored and compared. */
-export function EmailField() {
+export function EmailField(description: string, example = 'ada@example.com') {
   return applyDecorators(
-    ApiProperty({ example: 'ada@example.com' }),
+    ApiProperty({
+      format: 'email',
+      maxLength: 254,
+      example,
+      description: `${description} Trimmed and lowercased.`,
+    }),
     Transform(({ value }: { value: unknown }) =>
       typeof value === 'string' ? value.trim().toLowerCase() : value,
     ),

@@ -17,10 +17,11 @@ import { TextField } from '../../common/text-field.decorator.js';
 function DescriptionField() {
   return applyDecorators(
     ApiPropertyOptional({
+      type: String,
       nullable: true,
       maxLength: 280,
       example: 'Showcase site for the studio: gallery, pricing, contact.',
-      description: 'Plain text, trimmed; blank or null clears it.',
+      description: 'Plain text, trimmed; blank or null means none.',
     }),
     Transform(({ value }: { value: unknown }) =>
       typeof value === 'string' ? value.trim() || null : value,
@@ -33,13 +34,13 @@ function DescriptionField() {
 }
 
 export class CreateBoardDto implements CreateBoardRequest {
-  @TextField(100, 'Freelance')
+  @TextField(100, 'Freelance', 'Title of the board.')
   title: string;
 
   @DescriptionField()
   description?: string | null;
 
-  @LocaleField('Language of the default lists, at creation only.')
+  @LocaleField('Language of the default lists.')
   locale?: Locale;
 
   @ColorField()
@@ -49,7 +50,7 @@ export class CreateBoardDto implements CreateBoardRequest {
 // Not PartialType(): it adds @IsOptional(), which would let null through.
 export class UpdateBoardDto implements UpdateBoardRequest {
   @Omittable()
-  @TextField(100, 'Freelance')
+  @TextField(100, 'Freelance', 'Title of the board.')
   title?: string;
 
   @DescriptionField()

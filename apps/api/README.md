@@ -93,7 +93,8 @@ docker build -f apps/api/Dockerfile --target migrate .   # applies the migration
 
 ```
 src/
-  main.ts            startup, Swagger
+  main.ts            startup
+  api-docs.ts        the Swagger document: presentation, session, groups of routes
   app.setup.ts       global setup: CORS, cookies, validation, proxy (shared with the tests)
   app.controller.ts  GET /health
   config/            environment variable validation

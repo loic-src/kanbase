@@ -8,7 +8,12 @@ import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
  */
 export const CurrentPasswordField = () =>
   applyDecorators(
-    ApiProperty({ maxLength: 128, example: 'correct-horse' }),
+    ApiProperty({
+      minLength: 1,
+      maxLength: 128,
+      example: 'correct-horse',
+      description: 'The password of the account.',
+    }),
     IsString(),
     IsNotEmpty(),
     MaxLength(128),
