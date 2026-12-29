@@ -292,9 +292,11 @@
   box-shadow:
     0 3px 0 0 var(--card-side),
     0 5px 10px -7px rgb(0 0 0 / 0.2);
+  /* As a board's tile moves (board-tile.tsx). */
   transition:
-    transform 0.12s,
-    box-shadow 0.12s;
+    transform 180ms var(--ease-in-out),
+    border-color 180ms var(--ease-in-out),
+    box-shadow 180ms var(--ease-in-out);
   /* It opens: lifts on hover, sinks when pressed. */
   &:hover {
     transform: translateY(-2px);
